@@ -1,0 +1,13 @@
+.erp-object-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.erp-object-card{min-width:0;padding:16px;border:1px solid var(--line);border-radius:8px}
+.erp-object-card h3{margin:0}.erp-object-card .panel-heading button{flex:none}
+.erp-object-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.erp-object-row>div{min-width:0;overflow-wrap:anywhere}.erp-object-row p{margin:2px 0 0}
+.erp-work-record{align-items:flex-start}.erp-work-record .actions{margin-top:12px}
+#erp-object-form fieldset{border:0;padding:0;margin:0;min-width:0}
+@media(max-width:900px){.erp-object-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.erp-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.erp-object-row{align-items:flex-start;flex-direction:column}.erp-work-record .actions{gap:8px}}
+.erp-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.erp-kpi-grid>div{padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--cloud)}
+.erp-kpi-grid strong{display:block;font-size:24px}.erp-kpi-grid span{color:#58717c;font-size:13px}

@@ -1,0 +1,35 @@
+/* Current workbench extension: quiet account-scoped operational tables. */
+.business-scope{font-size:13px;color:#666;margin:4px 0 16px}
+.business-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #dedede;padding:0 0 12px;margin-bottom:20px}
+.business-tabs button{background:transparent;color:#555;border:0;padding:7px 10px;border-radius:5px}
+.business-tabs button[aria-pressed="true"]{background:#eaeaea;color:#181818;font-weight:600}
+.business-table-wrap{overflow:auto}
+.business-table{width:100%;border-collapse:collapse;font-size:13px}
+.business-table th{font-size:12px;font-weight:500;color:#666;text-align:left;padding:10px 12px;border-bottom:1px solid #ccc;white-space:nowrap}
+.business-table td{padding:12px;border-bottom:1px solid #e6e6e6;vertical-align:top;line-height:1.6}
+.business-table td.business-number{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.business-table tr:focus-within{background:#f4f4f4}
+.business-search{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.business-search label{min-width:150px}
+.business-search input,.business-search select{width:100%}
+.business-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:0;margin:12px 0 24px;border-top:1px solid #ddd;border-bottom:1px solid #ddd}
+.business-metrics>div{padding:14px 12px 14px 0}
+.business-metrics span{display:block;color:#666;font-size:12px;margin-bottom:6px}
+.business-metrics strong{font-size:23px;font-weight:500;font-variant-numeric:tabular-nums}
+.business-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:20px 0}
+.business-facts dt{font-size:12px;color:#666}.business-facts dd{margin:4px 0;overflow-wrap:anywhere}
+.business-total{text-align:right;font-size:18px;font-variant-numeric:tabular-nums}
+.business-form-grid{display:flex;flex-direction:column;gap:14px}
+.business-form-grid label{display:block}
+.business-form-grid input,.business-form-grid select,.business-form-grid textarea{width:100%;box-sizing:border-box}
+.business-form-grid input[type="checkbox"]{width:auto}
+.business-line{padding:16px;margin:14px 0;border:1px solid #dedede;border-radius:5px}
+.business-line .business-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.business-line p{margin:0 0 12px;color:#555}
+.business-line button{margin-top:12px}
+#business-lines{width:100%}
+#sales-lines{width:100%}
+#business-body .panel{margin-top:20px}
+#business-body .panel h2{font-size:17px;margin:0 0 12px}
+@media(max-width:640px){.business-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.business-metrics strong{font-size:19px}.business-search{align-items:stretch}.business-search label{flex:1 1 100%}.business-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px}.business-tabs button{white-space:nowrap}.business-form-grid input,.business-form-grid select,.business-form-grid textarea{font-size:16px}.business-table th,.business-table td{padding:9px 8px}}
+

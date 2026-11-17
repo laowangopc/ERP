@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}确认票据信息{% endblock %}{% block content %}
+<a class="back" href="/receipts/{{ receipt_id }}">← 返回编辑页面</a><header class="page-heading"><div><p class="eyebrow">核对后确认</p><h1>确认票据信息</h1><p class="muted">本页为已保存内容。编辑页中未保存的修改不会进入本次确认。</p></div></header>
+<div class="review-desk">{{ evidence() }}<section class="paper fields-pane"><h2>已保存的票据信息</h2>{% if state!='CONFIRMED' %}<p>分类候选：{{ classification }}</p>{% endif %}
+{{ recognition_feedback() }}{{ field_summary() }}
+{% if state=='REVIEW_REQUIRED' %}<form method="post" action="/receipts/{{ receipt_id }}/confirm" data-confirm-form><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="row_version" value="{{ row_version }}"><input type="hidden" name="association_snapshot" value="{{ association_snapshot }}"><input type="hidden" name="archive_intent" value="archive">
+{% for key,value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value if value is not none else '' }}" readonly>{% endfor %}
+{% if archive_period %}<p class="notice">此前归档月份：{{ archive_period }}。本次请重新选择月份。</p>{% endif %}
+<label>归档月份<input name="archive_period" type="month" required></label><label>再次输入密码以确认<input name="confirm_password" type="password" autocomplete="current-password" required></label><button type="submit">确认票据并按所选月份归档</button></form>{% else %}<p class="success">这张票据已经确认。</p>{% endif %}</section></div>{{ histories() }}{% include "adjustment_relations.html" %}{% endblock %}

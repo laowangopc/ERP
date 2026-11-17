@@ -1,0 +1,45 @@
+// Visible correction forms on a task-owned synthetic loopback fixture only.
+async (page) => {
+  if(page.url()!=='http://127.0.0.1:18874/')throw new Error('Dedicated synthetic fixture required');
+  const errors=[],b=name=>page.getByRole('button',{name,exact:true}),f=name=>page.getByLabel(name,{exact:true});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1366,height:950});
+  await f('账户密码').fill('Synthetic-Test-2026!');await b('登录工作台').click();
+  await b('人力事项 人').click();await b('查看办理').click();await b('转正与任职记录').click();
+  await page.locator('.wf-case-intro h3').filter({hasText:'虚构当前岗位'}).waitFor();
+  await b('更正历史任职记录').click();
+  await page.getByText('只补记这段历史的更正，不改变后续任职和当前资料。',{exact:false}).waitFor();
+  await f('更正后岗位').fill('虚构历史更正岗位');
+  await f('更正批准依据或决定编号').fill('FICTIONAL-CORRECTION-HISTORY');
+  await f('更正原因').fill('仅更正早期录入错误，不撤回后续已发生的变更');
+  await f('我已核对以上内容，确认记录本次操作。').check();
+  await b('确认保存更正').click();
+  await page.getByText('请至少选择一件已核对的原件。',{exact:true}).last().waitFor();
+  if(!await page.locator('#emp-correction').isVisible())throw new Error('Validation lost correction form');
+  await f('合成任职批准依据.txt').check();await b('确认保存更正').click();
+  await page.locator('.wf-case-intro h3').filter({hasText:'虚构当前岗位'}).waitFor();
+  await page.getByText('仅更正历史记录，不改变后续或当前任职资料。',{exact:true}).waitFor();
+  await b('更正当前任职资料').click();
+  await f('更正后岗位').fill('虚构当前更正岗位');
+  await f('更正批准依据或决定编号').fill('FICTIONAL-CORRECTION-CURRENT');
+  await f('更正原因').fill('按已核准依据更正当前岗位，未来计划另行核对');
+  await f('合成任职批准依据.txt').check();await f('我已核对以上内容，确认记录本次操作。').check();
+  await page.screenshot({path:'output/playwright/assignment-correction-form-desktop.png'});
+  await page.setViewportSize({width:390,height:844});
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth||document.querySelector('dialog').scrollWidth>document.querySelector('dialog').clientWidth+1))throw new Error('Narrow correction form overflow');
+  await page.screenshot({path:'output/playwright/assignment-correction-form-mobile.png'});
+  await b('确认保存更正').click();
+  await page.locator('.wf-case-intro h3').filter({hasText:'虚构当前更正岗位'}).waitFor();
+  await page.getByText('当前任职资料已更正，请撤销原计划并重新登记核准的变更。',{exact:true}).waitFor();
+  if(await page.locator('.wf-timeline > li').count()!==5)throw new Error('Original or correction history lost');
+  const text=await page.locator('#dialog-body').innerText();
+  if(/幂等|版本号|snapshot|base_revision|expected_event_id|assignment\.correction|scope|undefined/.test(text))throw new Error('Internal terms leaked');
+  await page.screenshot({path:'output/playwright/assignment-correction-history-mobile.png'});
+  await page.setViewportSize({width:1366,height:950});
+  await page.screenshot({path:'output/playwright/assignment-correction-history-desktop.png'});
+  await b('关闭详情').click();await b('提醒与跟进').click();await f('提醒所属职能').selectOption('people');await b('检查更新').click();
+  await page.locator('.rem-record').filter({hasText:'核对任职变更'}).waitFor();
+  await page.screenshot({path:'output/playwright/assignment-correction-reminder.png'});
+  if(errors.length)throw new Error(errors.join(';'));
+  return {status:'PASS',pageErrors:errors,passed:['historical-only correction','evidence required and recoverable error','current correction','original history retained','future plan blocked','proactive reminder','desktop','390px form and history','internal-copy scan']};
+}

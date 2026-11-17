@@ -1,0 +1,5 @@
+Synthetic receipt fixture S22
+Issuer: 测试供应商 S22
+Buyer: 测试公司
+Document type: retail_office_platform
+Total: CNY 123.45

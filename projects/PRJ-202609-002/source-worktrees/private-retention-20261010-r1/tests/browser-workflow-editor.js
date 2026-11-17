@@ -1,0 +1,47 @@
+// CLI run-code on the same synthetic browser instance after browser-workflows.js.
+async (page) => {
+  if(page.url()!=='http://127.0.0.1:8874/')throw new Error('Dedicated SOP test instance required');
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const field=name=>page.getByLabel(name,{exact:true});
+  const dialog=page.getByRole('dialog');
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+  await page.reload();await button('流程办理 办').click();
+  await button('流程模板').click();await button('自建模板').click();
+  await field('模板编号').fill('DEMO-EDITOR-'+Date.now());
+  await field('模板名称').fill('测试自建流程');
+  await field('适用目的与范围').fill('仅验证自建模板与材料步骤编辑');
+  await field('步骤名称').fill('核对输入');
+  await field('办理及完成要求').fill('测试人员核对材料完整性');
+  await button('增加材料').click();
+  if(await field('模板名称').inputValue()!=='测试自建流程')throw new Error('Adding field lost unsaved input');
+  await field('材料名称').fill('测试原件编号');
+  await page.locator('input[name="sm-0"]').check();
+  await button('增加步骤').click();
+  await field('步骤名称').nth(1).fill('本人确认');
+  await field('办理及完成要求').nth(1).fill('对照前一步记录确认结果');
+  await page.locator('input[name="sp-1"]').check();
+  await button('保存草稿').click();
+  await dialog.getByRole('heading',{name:'测试自建流程',exact:true}).waitFor();
+  await button('修改草稿').click();
+  await field('模板名称').fill('测试自建流程（修订）');
+  await button('保存草稿').click();
+  await button('核对并启用').click();
+  await field('核对说明').fill('已核对测试模板的材料和顺序');
+  await field('我已核对以上内容，确认记录本次操作。').check();
+  await dialog.getByRole('button',{name:'核对并启用',exact:true}).click();
+  await button('建立新版本').click();
+  if(await field('模板编号').getAttribute('readonly')===null)throw new Error('Revision allows code change');
+  await field('适用目的与范围').fill('新版仅用于验证版本保留');
+  await button('保存草稿').click();
+  await dialog.getByText('行政 · 第 2 版 · 待核对',{exact:true}).waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await button('修改草稿').click();
+  if(await page.evaluate(()=>document.querySelector('dialog').scrollWidth>document.querySelector('dialog').clientWidth+1))throw new Error('Editor overflow');
+  await page.screenshot({path:'output/playwright/sop-editor-mobile.png'});
+  await button('关闭详情').click();
+  await page.setViewportSize({width:1366,height:950});
+  if(errors.length)throw new Error('Browser errors: '+errors.join('; '));
+  return {status:'PASS',passed:['custom template','editable materials and dependencies','save draft','publish','version two remains draft','mobile editor layout'],errors};
+}

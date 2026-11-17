@@ -1,0 +1,39 @@
+{
+  "schema": "prj002-office-input-plan/1",
+  "authorization": "synthetic-only",
+  "real_data": false,
+  "master_data": {
+    "organization": [
+      {"code":"TEST-ORG-A","name":"虚构研发一部"},
+      {"code":"TEST-ORG-B","name":"虚构运营二部"}
+    ],
+    "supplier": [{"code":"TEST-SUP-01","name":"虚构办公供应商"}],
+    "cost_center": [{"code":"TEST-CC-01","name":"虚构公共职能成本中心"}],
+    "project": [{"code":"TEST-PRJ-01","name":"虚构业务建设项目"}]
+  },
+  "documents": [
+    {"id":"TEST-INV-01","number":"901202611020001","kind":"invoice","date":"2026-09-30","amount":"120.00","purpose":"虚构办公耗材"},
+    {"id":"TEST-INV-02","number":"901202611020002","kind":"invoice","date":"2026-10-01","amount":"80.50","purpose":"虚构出差交通"},
+    {"id":"TEST-RCPT-01","number":"TEST-RCPT-20261102-01","kind":"receipt","date":"2026-10-02","amount":"20.00","purpose":"虚构停车收据"}
+  ],
+  "expected": {
+    "distinct_document_total":"220.50",
+    "invoice_total":"200.50",
+    "receipt_total":"20.00",
+    "same_invoice_image_formats":"JPG and PNG encode TEST-INV-01; confirm as the same invoice before summing",
+    "no_self_approval":true,
+    "roles":["admin","employee","employee2","reviewer","finance"]
+  },
+  "checks": [
+    "master CRUD/references/history; current account changes",
+    "PDF/scan-PDF/PNG/JPG native ingest; OCR suggestions; human edits and original hashes",
+    "reviewed Excel row import; source row/column and amount preservation",
+    "employee submit, other reviewer approve/return; no self approval",
+    "finance settlement, locked receipt; reverse, recheck and reapprove",
+    "purchase submit, approve, order, partial receive, stock/assets, return/correct",
+    "cross-month organization/supplier/project/cost-center filters and separate financial totals",
+    "work item -> native observer workflow -> reminder -> private rule guide -> frozen report",
+    "Excel and Chinese report browser downloads, SHA256 and old-history byte preservation",
+    "restart/revocation/stale versions/failed writes; immutable report access checks"
+  ]
+}

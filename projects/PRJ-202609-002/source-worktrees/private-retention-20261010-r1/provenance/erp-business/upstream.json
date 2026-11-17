@@ -1,0 +1,63 @@
+[
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-fms/src/main/java/cn/iocoder/yudao/module/fms/service/voucher/FmsVoucherServiceImpl.java",
+    "adoption": "Python/Decimal port; source retained; framework adapters replaced",
+    "sha256": "d0ecfa5aaeb5bbe4d06fdaa8ccd8ab25da775a1ac34abde150bc383a177a6c16"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-erp/src/main/java/cn/iocoder/yudao/module/erp/service/purchase/ErpPurchaseInServiceImpl.java",
+    "adoption": "Python/Decimal port; source retained; framework adapters replaced",
+    "sha256": "aa91e83f8dfa30485ec1e4f31fd3628e3f7cd20944c7a61a37ad28d2b4ca0ac7"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-erp/src/main/java/cn/iocoder/yudao/module/erp/service/stock/ErpStockRecordServiceImpl.java",
+    "adoption": "Python/Decimal port; source retained; framework adapters replaced",
+    "sha256": "023f735e0f09737048da0b03c9309eb0dad5a053b966ff3653710905d1760c05"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-erp/src/main/java/cn/iocoder/yudao/module/erp/service/sale/ErpSaleOutServiceImpl.java",
+    "sha256": "1b682d0f13e1b1c96ac80975867e139da512efda96a0724966de1726d8213ae4",
+    "git_blob_sha": "a26e97cef415fde8a6be7cd90f1d362686511e09",
+    "adoption": "Python/Decimal routine port; original retained; framework adapters replaced"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-erp/src/main/java/cn/iocoder/yudao/module/erp/service/sale/ErpSaleOrderServiceImpl.java",
+    "sha256": "ef98f1b180c3fb7e1952075b8d7f6a08299db98555ad44e235a79e4d39a4eff4",
+    "git_blob_sha": "7902b31d7f2c0d796473a66e117477e2cf5d58b8",
+    "adoption": "Python/Decimal routine port; original retained; framework adapters replaced"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-erp/src/main/java/cn/iocoder/yudao/module/erp/service/finance/ErpFinanceReceiptServiceImpl.java",
+    "sha256": "d192420594aac98ec59c8e2b7afe83f6b30d009dea8b58b183ca14ad535f0f64",
+    "git_blob_sha": "050f0ae8eb6b596cacbb0e9d743e5a60e32fea71",
+    "adoption": "Python/Decimal routine port; original retained; framework adapters replaced"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-fms/src/main/java/cn/iocoder/yudao/module/fms/service/closing/FmsClosingVoucherServiceImpl.java",
+    "sha256": "5e3aa73230a64ff112da02e9c44482dd86642f3962f150b4b16b36637b23b55c",
+    "git_blob_sha": "4ec2c9d54a54c7b72834fef10a9cc5e363dc4191",
+    "adoption": "Python/Decimal reverse-balance amount port; one configured result account; preserved scopes; regeneration/deletion replaced with retained correction approvals"
+  },
+  {
+    "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+    "repository": "https://github.com/YunaiV/ruoyi-vue-pro",
+    "path": "yudao-module-fms/src/main/java/cn/iocoder/yudao/module/fms/service/closing/FmsClosingPeriodServiceImpl.java",
+    "sha256": "a50506bace8eae4e7a2f1139d37a0de543e0d86d8c2433c5b40b679bf488bf59",
+    "git_blob_sha": "2167efb3e1d6a81c437873d52624b8cb83e2bdca",
+    "adoption": "Reference only: source closing-order and preclosing checks reviewed; no full period-service runtime copied"
+  }
+]

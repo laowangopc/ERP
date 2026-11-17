@@ -1,0 +1,11 @@
+{
+  "id": "V202",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n专票候选字段测试\nV202  |  landscape-items\n仅用于软件验证  |  V202  第 1/1 页\n票据类型：专票候选\n开票方：合成样本供应方 V202\n开票日期：2026-08-15\n币种：CNY\n发票号码：SYN-V2-V202\n未税金额：1,000.00\n税额：130.00\n价税合计：1,130.00\n合成商品明细\n未税金额（元）\n测试设备 A\n400.00\n测试设备 B\n600.00\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

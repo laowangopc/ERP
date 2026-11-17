@@ -1,0 +1,4 @@
+- id: agent-presets
+  config:
+    default: finance
+    includeUserRoot: true

@@ -1,0 +1,11 @@
+{
+  "id": "V210",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n分类冲突字段测试\nV210  |  classification-conflict\n仅用于软件验证  |  V210  第 1/1 页\n票据类型：普通发票\n开票方：合成样本供应方 V210\n开票日期：2026-08-15\n币种：CNY\n发票号码：SYN-V2-V210\n未税金额：200.00\n税额：12.00\n价税合计：212.00\n票面是普通发票；测试分类响应将故意返回交通凭证。\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

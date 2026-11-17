@@ -1,0 +1,5 @@
+Synthetic receipt fixture S10
+Issuer: 测试供应商 S10
+Buyer: 测试公司
+Document type: special_invoice_candidate
+Total: CNY 123.45

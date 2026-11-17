@@ -1,0 +1,111 @@
+{
+  "repository": "https://github.com/SuruchBoss/Cwork",
+  "commit": "16bf189249ec926373ef2bcd4db072dfc7ce84d3",
+  "license": "Apache-2.0",
+  "originals": [
+    {
+      "path": "LICENSE",
+      "sha": "acb3c1f66e91806fb291576af880bdac88294055",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/LICENSE",
+      "local": "provenance/hr-workforce/LICENSE",
+      "adoption": "Preserved license/attribution",
+      "sha256": "b63029f74fb9e8a830dfd4d0f7e513910d6c8bb05ba90f472d30c46285412f2a"
+    },
+    {
+      "path": "NOTICE",
+      "sha": "93d5f6622bb5c8e183bd35a279bba505b6090818",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/NOTICE",
+      "local": "provenance/hr-workforce/NOTICE",
+      "adoption": "Preserved license/attribution",
+      "sha256": "c595bd48fb799e948ce4d134ed687fe34c4ccf883ecdc2426efaf46c0f732842"
+    },
+    {
+      "path": "backend/src/modules/attendance/domain/roster.ts",
+      "sha": "623c8f870f1fabc91fb2da898bff1f2035390c8a",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/attendance/domain/roster.ts",
+      "local": "provenance/hr-workforce/roster.ts",
+      "adoption": "Python inclusive-date overlap and roster precedence port",
+      "sha256": "66a4f1dc71867bac2a7af1ee84208ff50723cc19e91a1ca86f67d45ac02e236a"
+    },
+    {
+      "path": "backend/src/modules/attendance/domain/attendance-calculator.ts",
+      "sha": "ac7bc8a3f875b7fa23157c4dd1b7ac086e348ec4",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/attendance/domain/attendance-calculator.ts",
+      "local": "provenance/hr-workforce/attendance-calculator.ts",
+      "adoption": "Modified Python port of selected daily empty-day, work/break, lateness/early and overtime-candidate rules -> core/attendance_rules.py; paired sessions, explicit anomalies, no default shift, explicit leave/break basis; actual day service calls this reducer",
+      "sha256": "d836650acd1fc9389bad8c15b5d2a17e451b28017728e83ed03031a3c2416cf9"
+    },
+    {
+      "path": "backend/src/core/utils/date.util.ts",
+      "sha": "34196b8290ec145f3cbbad70560c8acb46023a32",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/core/utils/date.util.ts",
+      "local": "provenance/hr-workforce/date.util.ts",
+      "adoption": "Reference only: calendar date vs aware instant and upstream Math.round minute basis reviewed; Python modified port floors total elapsed seconds instead",
+      "sha256": "43b1e27cfad37ec82e42701ced17342bd723d48691856e8f5e6ca6ee03818f47"
+    },
+    {
+      "path": "backend/src/modules/performance/domain/kpi-scoring.ts",
+      "sha": "1fe37bc1edb0dbfaf8f88f60be749b041043235e",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/performance/domain/kpi-scoring.ts",
+      "local": "provenance/hr-workforce/kpi-scoring.ts",
+      "sha256": "9b7f7f8a2be48e60f84207f9367bf49bfc750bd5d23522fa46b21bbbc031ec71",
+      "adoption": "Modified Python port of achievement/weighted KPI/competency/overall/grade arithmetic -> core/performance_rules.py; called by current retained appraisal source/business service"
+    },
+    {
+      "path": "backend/src/modules/performance/dto/performance.dto.ts",
+      "sha": "0e1fa30e4123df6fe935c99559da94bc9463b614",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/performance/dto/performance.dto.ts",
+      "local": "provenance/hr-workforce/performance.dto.ts",
+      "sha256": "1019ae7411d7784ec32e43e50389e472728623c81e3070df857d1dbd899a7d91",
+      "adoption": "Reference only: typed DTO/workflow/money rounding inspected; original framework/status replacement/currency runtime not adopted"
+    },
+    {
+      "path": "backend/src/modules/performance/performance.service.ts",
+      "sha": "59948a771e1f0c594ce8e7467dfc83120f0a0cb3",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/performance/performance.service.ts",
+      "local": "provenance/hr-workforce/performance.service.ts",
+      "sha256": "6cabc537ceea69bca4a95e555244dfe5c04f31a6c6051ce4bc5024c63691e06b",
+      "adoption": "Reference only: typed DTO/workflow/money rounding inspected; original framework/status replacement/currency runtime not adopted"
+    },
+    {
+      "path": "backend/src/core/utils/money.util.ts",
+      "sha": "14ee3c25068f00b3df5f9252017696fa630677a3",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/core/utils/money.util.ts",
+      "local": "provenance/hr-workforce/money.util.ts",
+      "sha256": "611f645e6df8c98faf7089d42964b6f30acf8246090e1db725b338591f8b4843",
+      "adoption": "Reference only: typed DTO/workflow/money rounding inspected; original framework/status replacement/currency runtime not adopted"
+    },
+    {
+      "path": "backend/src/modules/payroll/compensation.service.ts",
+      "sha": "2ff789757d4c9cfe191fa7ca2e4b4ac445244d37",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/payroll/compensation.service.ts",
+      "local": "provenance/hr-workforce/compensation.service.ts",
+      "sha256": "ba255fbfcf044fb31c352adac3e9bf267ef424eaeac5070bc0cb818373c5bfa0",
+      "adoption": "Reference only: effective-dated compensation and recurring-item source inspected; original effectiveTo overwrite, Thai defaults and framework runtime not imported"
+    },
+    {
+      "path": "backend/src/modules/payroll/domain/payroll-calculator.ts",
+      "sha": "252ae2aca1a8882f7da6a4d75365157e443ec231",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/payroll/domain/payroll-calculator.ts",
+      "local": "provenance/hr-workforce/payroll-calculator.ts",
+      "sha256": "fc08e735025a2c7c641a58797e8c0b11915bfea01f2b08fa1f34b482d3b013f1",
+      "adoption": "Selected modified Python/Decimal port: sumLines/gross/deduction/employer/net totals"
+    },
+    {
+      "path": "backend/src/modules/payroll/domain/thai-tax.ts",
+      "sha": "1bf650402aab4ac6b0c0524d3fd8d1d6b5cd2961",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/payroll/domain/thai-tax.ts",
+      "local": "provenance/hr-workforce/thai-tax.ts",
+      "sha256": "74ff384c27c329971aa882e423d010299aff48360aae29941d861da0ffcfac58",
+      "adoption": "Selected generic applyBrackets port only; all Thai tables/tax projections/social-security/whole-baht behavior reference only and not imported into runtime"
+    },
+    {
+      "path": "backend/src/modules/payroll/domain/year-to-date.ts",
+      "sha": "90d760da46e841d6c20af4dea38ae58afc824f4f",
+      "url": "https://github.com/SuruchBoss/Cwork/blob/16bf189249ec926373ef2bcd4db072dfc7ce84d3/backend/src/modules/payroll/domain/year-to-date.ts",
+      "local": "provenance/hr-workforce/year-to-date.ts",
+      "adoption": "Modified add/sum partition port -> core/payroll_receipt_rules.py; explicit current-employer opening plus independently confirmed personal receipts; no default missing-zero, previous-employer merge, Thai SSO/projection or filing behavior",
+      "sha256": "900e1d4f5a135ba4e509de14503a1e813a6435777c394810557e7aba62c9429d"
+    }
+  ]
+}

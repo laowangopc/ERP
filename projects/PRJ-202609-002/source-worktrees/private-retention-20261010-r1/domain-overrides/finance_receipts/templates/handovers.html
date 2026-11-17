@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}月度交接{% endblock %}{% block content %}
+<header class="page-heading"><div><p class="eyebrow">本人登记实际办理结果</p><h1>月度交接</h1><p>按月查看交付、签收、补件与最终接收，历史资料和办理说明始终保留。</p></div></header>
+<section class="paper"><h2>选择交接月份</h2><form method="get" action="/handover" class="month-selector"><label>交接月份<input type="month" name="period" required></label><button type="submit">打开本月交接</button></form><p><a href="/monthly">返回月度交付核对票据及月包</a></p><p class="muted">本工作台只留存你的实际办理记录，不会自动发送资料，也不代表代账机构已记账或报税。</p></section>
+<section class="paper receipt-list" aria-label="月度交接记录"><h2>已有交接</h2>{% for row in records %}<article class="receipt-row"><div class="receipt-name"><a href="/handovers/{{ row.id }}">{{ row.period }} 月度交接</a><p>接收方：{{ row.recipient }}</p></div><div><span class="status">{{ row.state_label }}</span></div><div><a class="button secondary" href="/handovers/{{ row.id }}">打开交接记录</a></div></article>{% else %}<div class="empty"><h3>尚未建立交接</h3><p>先选择月份，再填写实际接收机构和联系人。</p></div>{% endfor %}</section>
+{% endblock %}

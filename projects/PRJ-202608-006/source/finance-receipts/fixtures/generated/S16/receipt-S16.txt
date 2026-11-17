@@ -1,0 +1,5 @@
+Synthetic receipt fixture S16
+Issuer: 测试供应商 S16
+Buyer: 测试公司
+Document type: hotel_catering
+Total: CNY 123.45

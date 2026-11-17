@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>职能工作台 · 测试版</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/erp.css"><link rel="stylesheet" href="/static/erp_attribution.css"><link rel="stylesheet" href="/static/office.css"><link rel="stylesheet" href="/static/ia_shell.css"><script src="/static/office.js" defer></script><script src="/static/office_money.js" defer></script><script src="/static/office_procurement.js" defer></script><script src="/static/office_inventory.js" defer></script><script src="/static/office_receipts.js" defer></script><script src="/static/office_sheets.js" defer></script><script src="/static/office_review.js" defer></script><script src="/static/office_contracts.js" defer></script><script src="/static/office_attribution.js" defer></script><script src="/static/office_work_items.js" defer></script><script src="/static/office_workflows.js" defer></script><script src="/static/office_agents.js" defer></script><link rel="stylesheet" href="/static/office_business.css"><script src="/static/office_business.js" defer></script><script src="/static/office_employee_advance_forms.js" defer></script><script src="/static/office_social_payroll_forms.js" defer></script><script src="/static/office_sales_forms.js" defer></script><script src="/static/office_budget_forms.js" defer></script><script src="/static/office_payroll_forms.js" defer></script><script src="/static/office_payroll.js" defer></script><script src="/static/office_obligations.js" defer></script><script src="/static/office_service_forms.js" defer></script><script src="/static/office_service_cash_forms.js" defer></script><script src="/static/office_purchase_change_forms.js" defer></script><script src="/static/office_purchase_advance_forms.js" defer></script><script src="/static/office_settlement_forms.js" defer></script><script src="/static/office_period_sources.js" defer></script><script src="/static/office_cash_forms.js" defer></script><script src="/static/office_conclusion_forms.js" defer></script><script src="/static/office_people.js" defer></script><script src="/static/office_employment.js" defer></script><script src="/static/office_leave.js" defer></script><script src="/static/office_roster.js" defer></script><script src="/static/office_attendance.js" defer></script><script src="/static/office_performance.js" defer></script><script src="/static/office_compensation.js" defer></script><script src="/static/office_salary_slips.js" defer></script><script src="/static/office_payroll_receipts.js" defer></script><script src="/static/office_employee_advances.js" defer></script><script src="/static/office_recruitment.js" defer></script><script src="/static/office_private.js" defer></script><script src="/static/office_business_forms.js" defer></script><script src="/static/app.js" defer></script><script src="/static/workflows.js" defer></script><script src="/static/reminders.js" defer></script><script src="/static/employment.js" defer></script><script src="/static/recruitment.js" defer></script><script src="/static/time_requests.js" defer></script><script src="/static/people_policies.js" defer></script><script src="/static/people_policy_workflow.js" defer></script><script src="/static/labor_contracts.js" defer></script><script src="/static/assets.js" defer></script><script src="/static/purchases.js" defer></script><script src="/static/cashbook.js" defer></script></head>
+<body class="office-workbench">
+<script src="/static/finance_accounts.js" defer></script>
+<script src="/static/workflow_recurring.js" defer></script>
+<script src="/static/recruitment_agent.js" defer></script>
+<script src="/static/payroll_agent.js" defer></script>
+<script src="/static/private_people.js" defer></script>
+<script src="/static/private_candidates.js" defer></script>
+<script src="/static/leave_balances.js" defer></script>
+<script src="/static/time_policy.js" defer></script>
+<script src="/static/payroll.js" defer></script>
+<script src="/static/stock.js" defer></script>
+<script src="/static/bank.js" defer></script>
+<script src="/static/obligations.js" defer></script>
+<script src="/static/reimbursements.js" defer></script>
+<script src="/static/finance_forecast.js" defer></script>
+<script src="/static/finance_forecast_agent.js" defer></script>
+<script src="/static/finance_planning.js" defer></script>
+<script src="/static/legal.js" defer></script>
+<script src="/static/legal_library.js" defer></script>
+<script src="/static/legal_resolution.js" defer></script>
+<script src="/static/seals.js" defer></script>
+<script src="/static/meetings.js" defer></script>
+<script src="/static/renewals.js" defer></script>
+<script src="/static/subscription_billing.js" defer></script>
+<script src="/static/documents.js" defer></script>
+<script src="/static/service_requests.js" defer></script>
+<script src="/static/harness.js" defer></script>
+<script src="/static/agent_context.js" defer></script>
+<script src="/static/agent_request.js" defer></script>
+<script src="/static/employee_materials.js" defer></script>
+<script src="/static/offboarding_expenses.js" defer></script>
+<script src="/static/erp.js" defer></script>
+<script src="/static/erp_attribution.js" defer></script>
+<script src="/static/offboarding_settlement.js" defer></script>
+<div id="login" class="login-wrap">
+  <section class="login-card"><h1>职能工作台</h1><p class="muted">把票据、合同、人员和行政事项放回各自的位置。</p>
+  <form id="login-form"><label>账户<input name="username" value="admin" autocomplete="username" required></label><label>账户密码<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label><button class="primary" type="submit">登录工作台</button></form>
+  <p id="sso-login" hidden><a class="primary" href="/api/identity/start">使用统一账号登录</a></p>
+  <p id="login-error" role="alert"></p><p id="login-scope" class="small muted">正在连接工作台…</p></section>
+</div>
+<div id="workspace" class="workspace" hidden>
+  <aside class="sidebar" id="office-sidebar"><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="30" height="30" fill="none"><path d="M8 3h12l6 6v19H8zM20 3v7h6M4 8v21h17M12 15h9M12 20h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div>职能工作台<small>公司日常事务</small></div><button id="office-menu-toggle" type="button" aria-controls="office-navigation" aria-expanded="false">菜单</button></div>
+  <nav id="office-navigation" aria-label="职能导航">
+  <div class="ia-nav-primary" data-ia-platform hidden>
+    <p class="ia-nav-kicker">工作空间</p>
+    <button data-page="office-work" data-ia-top class="nav ia-nav-top active"><span>工作台</span><small>待办、异常、最近处理</small></button>
+    <button data-page="office-business" data-ia-top class="nav ia-nav-top"><span>业务办理</span><small>采购、库存、财务链路</small></button>
+    <button data-page="erp" data-ia-top class="nav ia-nav-top"><span>基础资料</span><small>组织、供应商、项目、账套</small></button>
+    <button data-page="office-attribution" data-ia-top class="nav ia-nav-top"><span>报表与审计</span><small>汇总、报告、处理轨迹</small></button>
+    <button data-page="office-people" data-ia-top class="nav ia-nav-top"><span>人员与薪资</span><small>员工、假勤、薪资核对</small></button>
+    <button data-page="office-workflows" data-ia-top class="nav ia-nav-top"><span>流程中心</span><small>流程、提醒、跨域工作项</small></button>
+    <button data-page="office-agents" data-ia-top class="nav ia-nav-top"><span>智能助手</span><small>带上下文核对业务</small></button>
+  </div>
+  <div class="ia-nav-secondary" data-ia-platform hidden>
+    <p class="ia-nav-kicker">常用入口</p>
+    <button data-page="office-money" data-ia-secondary class="nav">财务登记</button>
+    <button data-page="office-inventory" data-ia-secondary class="nav">库存查询</button>
+    <button data-page="office-receipts" data-ia-secondary class="nav">票据收件箱</button>
+  </div>
+  <div class="ia-nav-legacy" data-ia-legacy>
+    <p class="nav-caption">历史入口</p>
+    <button data-page="office-agents" class="nav" hidden>业务 Agent 工作台</button><button data-page="office" class="nav" hidden>业务办理</button><button data-page="office-workflows" class="nav" hidden>流程、提醒与助手</button><button data-page="office-work" class="nav" hidden>我的工作项</button><button data-page="office-attribution" class="nav" hidden>归属与月份汇总</button><button data-page="office-people" class="nav" hidden>员工与人事</button><button data-page="office-business" class="nav" hidden>采购、库存与财务</button><button data-page="office-money" class="nav" hidden>财务登记</button><button data-page="office-inventory" class="nav" hidden>公共库存</button><button data-page="office-receipts" class="nav" hidden>我的票据</button>
+  </div>
+  <div class="ia-nav-classic" data-ia-classic>
+    <button data-page="overview" class="nav active">工作总览</button><button data-page="erp" class="nav">职能公共资料</button><button data-page="workflows" class="nav" aria-label="流程办理 办">流程办理 <span aria-hidden="true">办</span></button><button data-page="reminders" class="nav">提醒与跟进</button><button data-page="monitoring" class="nav">运行监控</button><p class="nav-caption">我的职能夹</p><button data-page="agents" class="nav" aria-label="智能体中心 智">智能体中心 <span aria-hidden="true">智</span></button><button data-page="finance" class="nav" aria-label="财务票据 票">财务票据 <span aria-hidden="true">票</span></button><button data-page="legal" class="nav" aria-label="合同法务 合">合同法务 <span aria-hidden="true">合</span></button><button data-page="people" class="nav" aria-label="人力事项 人">人力事项 <span aria-hidden="true">人</span></button><button data-page="admin" class="nav" aria-label="行政事务 行">行政事务 <span aria-hidden="true">行</span></button>
+  </div>
+</nav>
+  <div class="sidebar-note">先核对，再办理。<br>每一步都有记录。</div></aside>
+  <main><header class="topbar"><span id="runtime-label">公司事务工作区</span><div><span class="account">admin</span><button id="change-password" class="quiet">修改密码</button><button id="logout" class="quiet">退出登录</button></div></header>
+  <div class="test-notice">仅使用测试资料。云端处理需先确认；付款、签约和用印仍在线下办理。</div><section id="ia-context" class="ia-context" data-ui="ia-shell" hidden><div class="ia-context-line"><div><p id="ia-context-kicker" class="ia-context-kicker">当前工作空间</p><strong id="ia-context-title">工作台</strong><span id="ia-context-description"></span></div><div id="ia-context-actions" class="ia-context-actions"></div></div><nav id="ia-context-nav" class="ia-context-nav" aria-label="当前模块入口"></nav></section>
+  <section class="page-heading"><div><span id="eyebrow" hidden aria-hidden="true">待办与记录</span><h1 id="page-title">今天，把这些事办完</h1><p id="page-description" class="muted"></p></div><div id="page-actions" class="actions"></div></section>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <div id="content"></div>
+  </main>
+</div>
+<dialog id="detail"><header class="dialog-heading"><h2 id="dialog-title">事项详情</h2><button id="close-dialog" class="quiet" aria-label="关闭详情">关闭</button></header><div id="dialog-error" role="alert"></div><div id="dialog-body"></div></dialog>
+</body></html>

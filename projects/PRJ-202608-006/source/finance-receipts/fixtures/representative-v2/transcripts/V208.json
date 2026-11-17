@@ -1,0 +1,11 @@
+{
+  "id": "V208",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n金额冲突字段测试\nV208  |  conflicting-amounts\n仅用于软件验证  |  V208  第 1/1 页\n票据类型：普通发票\n开票方：合成样本供应方 V208\n开票日期：2026-08-15\n币种：CNY\n发票号码：SYN-V2-V208\n未税金额：100.00\n税额：6.00\n价税合计：105.99\n三项金额故意不一致，用于检验确定性校验。\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

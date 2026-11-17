@@ -1,0 +1,5 @@
+Synthetic receipt fixture S06
+Issuer: 测试供应商 S06
+Buyer: 测试公司
+Document type: ordinary_invoice
+Total: CNY 123.45

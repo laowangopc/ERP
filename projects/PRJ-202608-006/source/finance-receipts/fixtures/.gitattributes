@@ -1,0 +1,5 @@
+# Generated evidence must retain exact bytes on every checkout.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary

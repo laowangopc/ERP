@@ -1,0 +1,15 @@
+{
+  "id": "V204",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n住宿费用明细\nV204  |  two-page-hotel\n仅用于软件验证  |  V204  第 1/2 页\n票据类型：住宿凭证\n开票方：合成样本供应方 V204\n开票日期：2026-08-15\n币种：CNY\n住宿项目\n金额（元）\n合成房费 / 第一晚\n499.00\n合成房费 / 第二晚\n499.00\n本页为明细，最终支付总额见第2页。\n"
+    },
+    {
+      "page_number": 2,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n住宿费用汇总\nV204  |  two-page-hotel\n仅用于软件验证  |  V204  第 2/2 页\n汇总项目\n金额（元）\n住宿费用小计\n998.00\n其他费用\n0.00\n支付金额：998.00\n金额仅在本页作为最终支付金额出现。\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

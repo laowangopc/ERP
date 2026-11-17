@@ -1,0 +1,21 @@
+{
+  "fixture_format": "function-harness-test-assets/1",
+  "runtime_manifest": {
+    "bytes": 90006,
+    "sha256": "1c731644cbb7a98b01ca1a9b31f62c6ddb74ab64bc5e3e850199f36f01fc6be7"
+  },
+  "sdk_and_node_payload_bytes": 109184526,
+  "runtime_archive": {
+    "path": "function-harness-runtime-rc8-node26.11.1-win64-r1.zip",
+    "bytes": 40826193,
+    "sha256": "d88e8cc294b8e4dc8ff64be3ba1135e1295f4b755d7828f6adb73c1a9cbb2821"
+  },
+  "purpose": "Pinned reusable public asset; set PRJ002_TEST_HARNESS_BUNDLE to its existing ordinary local directory.",
+  "toolchain": {
+    "node": "26.11.1",
+    "harness_sdk": "0.1.0-rc.8",
+    "cordis": "4.0.1"
+  },
+  "model_weights_required": false,
+  "network_download_or_install_performed": false
+}

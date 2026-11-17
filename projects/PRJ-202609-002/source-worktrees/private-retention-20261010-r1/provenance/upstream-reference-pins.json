@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-09-14",
+  "scope": "Public source and license reference pins; not deployment-selected versions, not full dependency clearance.",
+  "repositories": [
+    {
+      "repository": "frappe/hrms",
+      "source": "https://github.com/frappe/hrms",
+      "reference_commit": "307f07d9eb8fc814bdcb065785b614ed3589c337",
+      "root_license_reported": "GPL-3.0",
+      "license_path": "license.txt",
+      "license_blob_sha": "a238a97b060d8bf487880f88de6114e795f9fba4",
+      "license_url": "https://github.com/frappe/hrms/blob/307f07d9eb8fc814bdcb065785b614ed3589c337/license.txt",
+      "adoption_status": "reference_only",
+      "copied_code": [],
+      "deployed": false
+    },
+    {
+      "repository": "frappe/erpnext",
+      "source": "https://github.com/frappe/erpnext",
+      "reference_commit": "fe25746febc8731bbbc0880dcb18d528dcf08a63",
+      "root_license_reported": "GPL-3.0",
+      "license_path": "license.txt",
+      "license_blob_sha": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "license_url": "https://github.com/frappe/erpnext/blob/fe25746febc8731bbbc0880dcb18d528dcf08a63/license.txt",
+      "adoption_status": "reference_only",
+      "copied_code": [],
+      "deployed": false
+    },
+    {
+      "repository": "Open-Source-Legal/OpenContracts",
+      "source": "https://github.com/Open-Source-Legal/OpenContracts",
+      "reference_commit": "c75da0541ad5f5d4703c91173e9df0291fc39752",
+      "root_license_reported": "MIT",
+      "license_path": "LICENSE",
+      "license_blob_sha": "762b912b7bcb86e1b7ce883da4064b2d794c09b9",
+      "license_url": "https://github.com/Open-Source-Legal/OpenContracts/blob/c75da0541ad5f5d4703c91173e9df0291fc39752/LICENSE",
+      "adoption_status": "reference_only",
+      "copied_code": [],
+      "deployed": false
+    },
+    {
+      "repository": "docling-project/docling",
+      "source": "https://github.com/docling-project/docling",
+      "reference_commit": "5ea6490ffdc57b2fd7de5cc436f2d0a22f2214d4",
+      "root_license_reported": "MIT",
+      "license_path": "LICENSE",
+      "license_blob_sha": "6684a401bf0f700fd37104ab7c8da340036f7166",
+      "license_url": "https://github.com/docling-project/docling/blob/5ea6490ffdc57b2fd7de5cc436f2d0a22f2214d4/LICENSE",
+      "adoption_status": "reference_only",
+      "copied_code": [],
+      "deployed": false
+    },
+    {
+      "repository": "paperless-ngx/paperless-ngx",
+      "source": "https://github.com/paperless-ngx/paperless-ngx",
+      "reference_commit": "cb2506900e5e2e7ea5febc7b526da3d0429c14b8",
+      "root_license_reported": "GPL-3.0",
+      "license_path": "LICENSE",
+      "license_blob_sha": "733c072369ca77331f392c40da7404c85c36542c",
+      "license_url": "https://github.com/paperless-ngx/paperless-ngx/blob/cb2506900e5e2e7ea5febc7b526da3d0429c14b8/LICENSE",
+      "adoption_status": "reference_only",
+      "copied_code": [],
+      "deployed": false
+    }
+  ],
+  "inspected_files": [
+    {
+      "repository": "frappe/hrms",
+      "path": "hrms/hr/doctype/employee_onboarding/employee_onboarding.py",
+      "reference_commit": "307f07d9eb8fc814bdcb065785b614ed3589c337",
+      "git_blob_sha": "7106f0c2044e3d358ffbde26ad801c623cd752e0",
+      "url": "https://github.com/frappe/hrms/blob/307f07d9eb8fc814bdcb065785b614ed3589c337/hrms/hr/doctype/employee_onboarding/employee_onboarding.py"
+    },
+    {
+      "repository": "frappe/hrms",
+      "path": "hrms/hr/doctype/employee_separation/employee_separation.py",
+      "reference_commit": "307f07d9eb8fc814bdcb065785b614ed3589c337",
+      "git_blob_sha": "b94f6f80e8c8595e01742eba8b03f6b2077fdd8c",
+      "url": "https://github.com/frappe/hrms/blob/307f07d9eb8fc814bdcb065785b614ed3589c337/hrms/hr/doctype/employee_separation/employee_separation.py"
+    },
+    {
+      "repository": "frappe/erpnext",
+      "path": "erpnext/assets/doctype/asset_movement/asset_movement.py",
+      "reference_commit": "fe25746febc8731bbbc0880dcb18d528dcf08a63",
+      "git_blob_sha": "74ac5e55ee3b4114678bb39c54c0c003a998e660",
+      "url": "https://github.com/frappe/erpnext/blob/fe25746febc8731bbbc0880dcb18d528dcf08a63/erpnext/assets/doctype/asset_movement/asset_movement.py"
+    },
+    {
+      "repository": "frappe/erpnext",
+      "path": "erpnext/stock/doctype/material_request/material_request.py",
+      "reference_commit": "fe25746febc8731bbbc0880dcb18d528dcf08a63",
+      "git_blob_sha": "e502ceb5c82f7f43349dcf5ce517f6bf9c728f4d",
+      "url": "https://github.com/frappe/erpnext/blob/fe25746febc8731bbbc0880dcb18d528dcf08a63/erpnext/stock/doctype/material_request/material_request.py"
+    },
+    {
+      "repository": "Open-Source-Legal/OpenContracts",
+      "path": "opencontractserver/extracts/models.py",
+      "reference_commit": "c75da0541ad5f5d4703c91173e9df0291fc39752",
+      "git_blob_sha": "97857083da03fbad5b1066c207651178dc5ca608",
+      "url": "https://github.com/Open-Source-Legal/OpenContracts/blob/c75da0541ad5f5d4703c91173e9df0291fc39752/opencontractserver/extracts/models.py"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "V203",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据\nV203 交通凭证\n票据类型：交通凭证\n开票方：合成样本供应方 V203\n开票日期：2026-08-15\n币种：CNY\n支付金额：0.01\nEND-V203\n不可报销或付款\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

@@ -1,0 +1,12 @@
+.attribution-refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.attribution-refs dt{font-size:12px;color:#58717c}.attribution-refs dd{margin:0;overflow-wrap:anywhere}
+.attribution-panel{border-top:1px solid var(--line);padding-top:18px}
+.attribution-history{padding:12px 0;border-bottom:1px solid var(--line)}
+.attribution-table{overflow-x:auto}.attribution-table table{border-collapse:collapse;width:100%;min-width:640px}
+.attribution-table th,.attribution-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+.attribution-report{padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.attribution-report h3{font-size:15px}.attribution-download{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none}
+.attribution-monthly td{min-width:210px;vertical-align:top}.attribution-monthly th{vertical-align:top;min-width:160px}
+.attribution-monthly th:first-child{position:sticky;left:0;background:var(--panel,#fff);z-index:1}
+.attribution-monthly p{margin:6px 0}.attribution-monthly small{font-weight:400}
+@media(max-width:560px){.attribution-refs{grid-template-columns:1fr}}

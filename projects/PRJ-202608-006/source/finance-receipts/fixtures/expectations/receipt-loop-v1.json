@@ -1,0 +1,989 @@
+{
+  "schema_version": "registered-sample-loop/v1",
+  "expected_counts": {
+    "inputs": 30,
+    "receipts": 28,
+    "confirmed": 26,
+    "closed_duplicate_sources": 1,
+    "rejected_sources": 1,
+    "pending_manual": 2
+  },
+  "samples": [
+    {
+      "id": "S01",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S01",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S01",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S01",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S02",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S02",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S02",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S02",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S03",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S03",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S03",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S03",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S04",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S04",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S04",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S04",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S05",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S05",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S05",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S05",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S06",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S06",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S06",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S06",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S07",
+      "source_truth": {
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S07",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S07",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S07",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S08",
+      "source_truth": {
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S08",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S08",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S08",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S09",
+      "source_truth": {
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S09",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S09",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S09",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S10",
+      "source_truth": {
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S10",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "special_invoice_candidate",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S10",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S10",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S11",
+      "source_truth": {
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S11",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S11",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "travel"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S12",
+      "source_truth": {
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S12",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S12",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "travel"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S13",
+      "source_truth": {
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S13",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S13",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "travel"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S14",
+      "source_truth": {
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S14",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "transport",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S14",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "travel"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S15",
+      "source_truth": {
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S15",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S15",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "lodging"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S16",
+      "source_truth": {
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S16",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S16",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "lodging"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S17",
+      "source_truth": {
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S17",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S17",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "lodging"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S18",
+      "source_truth": {
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S18",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "hotel_dining",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S18",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "lodging"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S19",
+      "source_truth": {
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S19",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S19",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "retail"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S20",
+      "source_truth": {
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S20",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S20",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "retail"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S21",
+      "source_truth": {
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S21",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S21",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "retail"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S22",
+      "source_truth": {
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S22",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "retail_office_platform",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S22",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "retail"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S23",
+      "source_truth": {
+        "document_kind": "bank_payment",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S23",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "bank_payment",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S23",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "banking"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S24",
+      "source_truth": {
+        "document_kind": "bank_payment",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S24",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "bank_payment",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S24",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "banking"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S25",
+      "source_truth": {
+        "document_kind": "bank_payment",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S25",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "bank_payment",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S25",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "banking"
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED"
+    },
+    {
+      "id": "S26",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S01",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S01",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {},
+      "manual_provenance": null,
+      "period": null,
+      "expected_outcome": "CLOSED_DUPLICATE",
+      "duplicate_of": "S01"
+    },
+    {
+      "id": "S27",
+      "source_truth": {
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S27",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": "ordinary_invoice",
+        "expense_category_candidate": null,
+        "issuer_name": "测试供应商 S27",
+        "invoice_number": null,
+        "issue_date": "2026-08-27",
+        "currency": "CNY",
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": 12345
+      },
+      "manual_supplement": {
+        "expense_category_candidate": "office",
+        "invoice_number": "SIMULATED-USER-S27",
+        "subtotal_fen": 12345,
+        "tax_fen": 0
+      },
+      "manual_provenance": "synthetic-user-input-not-source",
+      "period": "2026-08",
+      "expected_outcome": "CONFIRMED_ARCHIVED",
+      "same_name_as": "S01"
+    },
+    {
+      "id": "S28",
+      "source_truth": {
+        "document_kind": null,
+        "expense_category_candidate": null,
+        "issuer_name": null,
+        "invoice_number": null,
+        "issue_date": null,
+        "currency": null,
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": null
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": null,
+        "expense_category_candidate": null,
+        "issuer_name": null,
+        "invoice_number": null,
+        "issue_date": null,
+        "currency": null,
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": null
+      },
+      "manual_supplement": {},
+      "manual_provenance": null,
+      "period": null,
+      "expected_outcome": "PENDING_MANUAL"
+    },
+    {
+      "id": "S29",
+      "source_truth": {
+        "document_kind": null,
+        "expense_category_candidate": null,
+        "issuer_name": null,
+        "invoice_number": null,
+        "issue_date": null,
+        "currency": null,
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": null
+      },
+      "expected_candidate": null,
+      "manual_supplement": {},
+      "manual_provenance": null,
+      "period": null,
+      "expected_outcome": "REJECTED_INPUT"
+    },
+    {
+      "id": "S30",
+      "source_truth": {
+        "document_kind": null,
+        "expense_category_candidate": null,
+        "issuer_name": null,
+        "invoice_number": null,
+        "issue_date": null,
+        "currency": null,
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": null
+      },
+      "expected_candidate": {
+        "schema_version": "receipt-fields/v1",
+        "document_kind": null,
+        "expense_category_candidate": null,
+        "issuer_name": null,
+        "invoice_number": null,
+        "issue_date": null,
+        "currency": null,
+        "subtotal_fen": null,
+        "tax_fen": null,
+        "total_fen": null
+      },
+      "manual_supplement": {},
+      "manual_provenance": null,
+      "period": null,
+      "expected_outcome": "PENDING_MANUAL"
+    }
+  ]
+}

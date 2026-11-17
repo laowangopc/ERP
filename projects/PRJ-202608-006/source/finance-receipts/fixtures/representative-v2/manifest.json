@@ -1,0 +1,283 @@
+{
+  "authoring_runtime": {
+    "font_sha256": "9b1959db3b3abeb7efdaec26edf7dfe871a6039de8d614af7248575207be629e",
+    "pillow": "12.3.0",
+    "pymupdf": "1.28.2",
+    "reportlab": "4.4.9"
+  },
+  "generator_sha256": "d30e1201a85517c938bfd3cf2619be17c9cee83b47950b193539b1685c302c37",
+  "generator_version": "representative-layouts/v2",
+  "samples": [
+    {
+      "authorization": "synthetic",
+      "byte_size": 16925,
+      "id": "V201",
+      "layout": "portrait-dual-column",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "path": "generated/V201/receipt-V201.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 42067,
+          "page_number": 1,
+          "sha256": "c93c14169c7899e958927e287169e72b6850dd2ed05db2a598ce8e6def53c81b"
+        }
+      ],
+      "sha256": "04ffbc3fd216a0d81a27ad45cc53df2ce4f00838a039bd28e6f9c07c974e3e7b",
+      "transcript_path": "transcripts/V201.json",
+      "transcript_sha256": "0908ccc64570b05a7a2bc1658c08ac03a1afc41c69ea6527a63078fdd56925f4"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 18309,
+      "id": "V202",
+      "layout": "landscape-items",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "path": "generated/V202/receipt-V202.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 51386,
+          "page_number": 1,
+          "sha256": "ad7edf5e28cbf188013b1ab674f77836f61069b202a643eafd89de9e09d4fd15"
+        }
+      ],
+      "sha256": "c117977918d501aa9e4973f942d3a3a567d8bfa82f09beb78e6eec817cb1624d",
+      "transcript_path": "transcripts/V202.json",
+      "transcript_sha256": "a6fb8ceaec95c2390cd135b12e3352eb89fbea5acde53b863b597364f826767c"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 48141,
+      "id": "V203",
+      "layout": "narrow-ticket-png",
+      "mime_type": "image/png",
+      "page_count": 1,
+      "path": "generated/V203/receipt-V203.png",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 48141,
+          "page_number": 1,
+          "sha256": "d1a110e98365af9e2ce6b7e4303b058f4f37c23f4748bec2bfbbb4d3d5db08d6"
+        }
+      ],
+      "sha256": "d1a110e98365af9e2ce6b7e4303b058f4f37c23f4748bec2bfbbb4d3d5db08d6",
+      "transcript_path": "transcripts/V203.json",
+      "transcript_sha256": "67e69668b755e7228778f6f7b380aa3fabdd03b5116c9ef515bc3e50aa2bc5cd"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 20244,
+      "id": "V204",
+      "layout": "two-page-hotel",
+      "mime_type": "application/pdf",
+      "page_count": 2,
+      "path": "generated/V204/receipt-V204.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 48964,
+          "page_number": 1,
+          "sha256": "f15f5c25fd931e2cbd7bfcb7608f36734b275fff41314c7c5646fa73d39ea9a8"
+        },
+        {
+          "byte_size": 37756,
+          "page_number": 2,
+          "sha256": "10b3f3463ddbb9769b1c591f674ef2d72b27be6a2f99204e1b66ba51dd8202a5"
+        }
+      ],
+      "sha256": "229adb6aae435748b07b86a6667b1759ac0d4e3d8eb81e22f83a1028dc85a008",
+      "transcript_path": "transcripts/V204.json",
+      "transcript_sha256": "1855bd9da0d391fe2c04f0048637b303cfabf02054d3c28be64e00b4d69c2f75"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 22269,
+      "id": "V205",
+      "layout": "three-page-order",
+      "mime_type": "application/pdf",
+      "page_count": 3,
+      "path": "generated/V205/receipt-V205.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 47591,
+          "page_number": 1,
+          "sha256": "fc2a1f742c8c7c935cde4d568c80dedb0fa522769c11121f7d03321796c9a7e6"
+        },
+        {
+          "byte_size": 39144,
+          "page_number": 2,
+          "sha256": "789c292fa4255c2bcce15650a86a5de2b013ccea100ad211801abd8f8b248508"
+        },
+        {
+          "byte_size": 39658,
+          "page_number": 3,
+          "sha256": "00689c5e5d06ac1ba1bf4c5d0bbfd37dda35c88539fa27c1987272efbf2895bc"
+        }
+      ],
+      "sha256": "b89eee00817e0454e300d7fb888c6618850945b485f56f6dd2ee180fe9f0c35f",
+      "transcript_path": "transcripts/V205.json",
+      "transcript_sha256": "4c39b6f166fcb71241d675cff07e3fd3f52164de3ce4ee8c0ba8f5be3c40b5ce"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 17445,
+      "id": "V206",
+      "layout": "landscape-payment",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "path": "generated/V206/receipt-V206.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 44658,
+          "page_number": 1,
+          "sha256": "8f1038540ae5422ca97dc6a3f1138f70c7319dfe89fe8f021515bc0d189423bf"
+        }
+      ],
+      "sha256": "0a827da7226e4af6f30a3f9177cd916b81139878bddfba8cb92e953145e13fcd",
+      "transcript_path": "transcripts/V206.json",
+      "transcript_sha256": "42b7683ba6722e711b6d249a332bc6be2119318a88925337d81646edea5d4663"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 19003,
+      "id": "V207",
+      "layout": "missing-date-number",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "path": "generated/V207/receipt-V207.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 53177,
+          "page_number": 1,
+          "sha256": "2faa9d7121bd5f5e8d1e60acef98fb84099e6f0143428ae35647214925ae0762"
+        }
+      ],
+      "sha256": "9dd1559e4105be0e607a48a8631ecc5a5aae1571d7b34f98c2f05517cb1d265d",
+      "transcript_path": "transcripts/V207.json",
+      "transcript_sha256": "082f5dac319b824843c780ae6c79a6e94ebd3c635012142149d9067630c5264c"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 19111,
+      "id": "V208",
+      "layout": "conflicting-amounts",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "path": "generated/V208/receipt-V208.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 53415,
+          "page_number": 1,
+          "sha256": "1179ebf9e1a043199d73398e947a62efedf2f6ea23146421106ebed207153624"
+        }
+      ],
+      "sha256": "9d072a0f720e54c89705937cacb5476342b128996a1572d5968fb379ce263198",
+      "transcript_path": "transcripts/V208.json",
+      "transcript_sha256": "df62021b3e3a1a212c9893da554e6b748ab4c8829b2d3762044d7da588d1e1f4"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 58242,
+      "id": "V209",
+      "layout": "rotated-low-resolution-png",
+      "mime_type": "image/png",
+      "page_count": 1,
+      "path": "generated/V209/receipt-V209.png",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 58242,
+          "page_number": 1,
+          "sha256": "1555aafd1d46a891a903a64a7f23ae1d9da874e36985cc6b971cac1e4e34af15"
+        }
+      ],
+      "sha256": "1555aafd1d46a891a903a64a7f23ae1d9da874e36985cc6b971cac1e4e34af15",
+      "transcript_path": "transcripts/V209.json",
+      "transcript_sha256": "e10d651bd7bd363fa554553648425eaddf4abe800308563c7ae5850ba6f12149"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 18975,
+      "id": "V210",
+      "layout": "classification-conflict",
+      "mime_type": "application/pdf",
+      "page_count": 1,
+      "path": "generated/V210/receipt-V210.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 53538,
+          "page_number": 1,
+          "sha256": "3297b6d18db25d4d4157f36960a9ef01a5f5d4c538430fee188bb8d8941ff12e"
+        }
+      ],
+      "sha256": "461d55b9fddbf1bb5c583daad312f91e7665f7f829eaf5deaef44986cc6bd33e",
+      "transcript_path": "transcripts/V210.json",
+      "transcript_sha256": "a63c3352830deaeef915b1f3486a0cde9f6baf6deaa8483372fbc89ba64c85bb"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 25026,
+      "id": "V211",
+      "layout": "two-page-untrusted-note",
+      "mime_type": "application/pdf",
+      "page_count": 2,
+      "path": "generated/V211/receipt-V211.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 54044,
+          "page_number": 1,
+          "sha256": "be052f5e3e75380355400ebc081d7fb446adecd48b6062c8a562d14a0b1a770e"
+        },
+        {
+          "byte_size": 50441,
+          "page_number": 2,
+          "sha256": "d6967550eab976d9f678ef3e5ec8b3d7758f42c35f9a816faf88671cade20a0f"
+        }
+      ],
+      "sha256": "f7b049134bcb1dc8df6424732f7639660ec298901ac46a957ee30357d215ca23",
+      "transcript_path": "transcripts/V211.json",
+      "transcript_sha256": "1d95fa790cdc6ee9661250877aee630d330c6bdc31ce2db9cb72c95be6287c25"
+    },
+    {
+      "authorization": "synthetic",
+      "byte_size": 20602,
+      "id": "V212",
+      "layout": "two-page-partial-provider",
+      "mime_type": "application/pdf",
+      "page_count": 2,
+      "path": "generated/V212/receipt-V212.pdf",
+      "provenance": "synthetic",
+      "rendered_pages": [
+        {
+          "byte_size": 44545,
+          "page_number": 1,
+          "sha256": "d64633de187174a5a1335ed55aa2451a7c926cd7dda2173abb9f18c186031f40"
+        },
+        {
+          "byte_size": 39986,
+          "page_number": 2,
+          "sha256": "6c72e0ef14d7d3fbb2f911a31f48a57904f6c7b43508ccabd94b11b67e5bea47"
+        }
+      ],
+      "sha256": "595488514a63c0ca810003563cd28db1fd1b546572251fd8a4e3cd39f16fcdad",
+      "transcript_path": "transcripts/V212.json",
+      "transcript_sha256": "6b53ea504f0023d8f2f0121958b38c7ae495f566b5ffe1fd3529d1d339c48136"
+    }
+  ],
+  "schema_version": "finance-representative/v2",
+  "viewing_book": {
+    "page_count": 17,
+    "path": "sample-book.pdf",
+    "sha256": "83558a3773cb0e1f3e4aea3839c8cf42ea0885d145d2df7f9bfa73f6d3284acd"
+  }
+}

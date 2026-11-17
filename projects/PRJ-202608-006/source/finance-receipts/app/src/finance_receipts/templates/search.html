@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}查找已归档票据{% endblock %}
+{% block content %}
+<header class="page-heading"><div><p class="eyebrow">归档搜索</p><h1>查找已归档票据</h1><p class="muted">按完整开票方名称、开票日期或归档月份查找。</p></div></header>
+<section class="paper search-panel" aria-label="归档搜索条件">
+  <form action="/search" method="get" class="search-form" role="search">
+    <label for="archive-query">搜索已归档票据<input id="archive-query" name="q" type="search" value="{{ search.query }}" maxlength="256" placeholder="完整开票方名称、2026-08-25 或 2026-08" aria-describedby="search-help" autocomplete="off"></label>
+    <button type="submit">查找票据</button>
+  </form>
+  <p id="search-help" class="muted search-help">仅查找已确认并归档的票据，不搜索识别原文。日期请填写为 2026-08-25，月份请填写为 2026-08。刚确认或修改的票据可能需要稍等片刻再查找。</p>
+  {% if search.query.strip() %}<a class="search-clear" href="/search">清空条件</a>{% endif %}
+</section>
+{% if search.status=='initial' %}
+<section class="paper search-empty"><h2>从已归档票据中查找</h2><p>输入完整开票方名称、开票日期或归档月份，开始查找。</p><p class="muted">尚未确认的票据，可先到<a href="/">收件箱</a>核对。</p></section>
+{% elif search.status=='unavailable' %}
+<section class="paper search-empty" role="status"><h2>搜索暂时不可用</h2><p>请稍后重试。你仍可到<a href="/">收件箱</a>查看票据，或继续<a href="/monthly">月度交付</a>。</p></section>
+{% else %}
+  {% if search.status=='updating' %}<section class="notice" role="status"><h2>搜索结果正在更新</h2><p>下方仅显示目前可核对的结果，请稍后再查找。收件、确认和月度交付仍可继续。</p></section>{% endif %}
+  {% if search['items'] %}
+  <section class="paper search-results" aria-label="归档搜索结果">
+    {% for item in search['items'] %}
+    <article class="search-result" data-search-result>
+      <div><h2>{{ item.issuer_name }}</h2><dl class="search-fields">
+        <div><dt>开票日期</dt><dd class="search-date">{{ item.issue_date or '待核对' }}</dd></div>
+        <div><dt>票据类型</dt><dd>{{ item.document_kind }}</dd></div>
+        <div><dt>费用类别</dt><dd>{{ item.expense_category }}</dd></div>
+        <div><dt>归档月份</dt><dd class="search-date">{{ item.period }}</dd></div>
+      </dl></div>
+      <a class="button secondary" href="{{ item.receipt_url }}">查看票据</a>
+    </article>
+    {% endfor %}
+  </section>
+  {% elif search.status=='ready' %}
+  <section class="paper search-empty"><h2>没有找到匹配票据</h2><p>请核对完整开票方名称，或改用开票日期、归档月份查找。</p><p class="muted">未确认的票据请到<a href="/">收件箱</a>处理。</p></section>
+  {% endif %}
+{% endif %}
+{% if search.status!='initial' %}<nav class="pagination search-pagination" aria-label="搜索结果翻页">{% if search.previous_url %}<a href="{{ search.previous_url }}">上一页</a>{% endif %}<span>第 {{ search.page }} 页</span>{% if search.next_url %}<a href="{{ search.next_url }}">下一页</a>{% endif %}</nav>{% endif %}
+{% endblock %}

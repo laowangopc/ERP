@@ -1,0 +1,5 @@
+Synthetic receipt fixture S02
+Issuer: 测试供应商 S02
+Buyer: 测试公司
+Document type: ordinary_invoice
+Total: CNY 123.45

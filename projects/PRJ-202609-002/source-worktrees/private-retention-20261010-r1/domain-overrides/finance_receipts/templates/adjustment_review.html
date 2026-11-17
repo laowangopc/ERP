@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}重核更正关系{% endblock %}{% block content %}
+{% if error_message %}
+<header class="page-heading"><h1>暂时不能重核</h1></header><section class="paper"><p class="notice">{{ error_message }}</p><p><a class="button secondary" href="{{ '/login' if login_required else '/' }}">{{ '重新登录' if login_required else '返回收件箱' }}</a></p></section>
+{% else %}
+<a class="back" href="/receipts/{{ receipt_id }}">← 返回票据</a>
+<header class="page-heading"><div><p class="eyebrow">{{ relation_label }}</p><h1>重核更正关系</h1><p>先对照两张原件与当前确认信息，再填写你本次的核对意见。</p></div></header>
+<section class="paper"><h2>这条更正关系</h2><p>原关联说明：{{ reason }}</p><p>生效日期：{{ effective_on }}</p>
+{% if requires_review %}<p class="notice">两张票据的当前确认信息与此前依据有变化，需要你重新核对。</p>{% else %}<p>当前确认信息与已有依据一致；如有新的核对意见，你仍可明确记录。</p>{% endif %}
+<p class="muted">本次只留存你的核对意见，不修改原票金额、不取消付款，也不代替税务判断。</p></section>
+<div class="review-desk">{% for card in cards %}<section class="paper evidence-pane" aria-label="{{ card.title }}原件与信息"><h2>{{ card.title }}</h2>
+<p><a href="/receipts/{{ card.id }}" data-receipt-link>打开{{ card.title }}核对</a> · <a href="/receipts/{{ card.id }}/pages/1" target="_blank" rel="noopener">放大查看原件</a></p>
+<div class="original-viewport" tabindex="0" aria-label="{{ card.title }}原件预览"><img class="original-page" src="/receipts/{{ card.id }}/pages/1" alt="{{ card.title }}原件第1页"></div>
+<p>此前第 {{ card.old_revision }} 次确认 · 当前第 {{ card.current_revision }} 次确认</p>
+<table><caption>{{ card.title }}信息对照</caption><thead><tr><th scope="col">项目</th><th scope="col">建立关联时</th><th scope="col">当前确认</th></tr></thead><tbody>{% for row in card.rows %}<tr{% if row.changed %} class="notice"{% endif %}><th scope="row">{{ row.label }}</th><td>{{ row.old }}</td><td>{{ row.current }}{% if row.changed %}（已变化）{% endif %}</td></tr>{% endfor %}</tbody></table>
+</section>{% endfor %}</div>
+<section class="paper"><h2>本人核对意见</h2>
+<form method="post" action="/receipts/{{ receipt_id }}/adjustments/{{ relation_id }}/reconfirm" data-adjustment-review data-review-page="/receipts/{{ receipt_id }}/adjustments/{{ relation_id }}/review-page">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="request_id" value="{{ request_id }}"><input type="hidden" name="expected_sequence" value="{{ expected_sequence }}"><input type="hidden" name="basis_fingerprint" value="{{ basis_fingerprint }}">
+<label>本次核对意见 <input type="text" name="note" value="" minlength="8" maxlength="1000" required autocomplete="off"></label>
+<p class="muted">请写明你实际核对的内容，至少8个字。系统不会替你填写。</p>
+<label><input type="checkbox" name="confirmed" value="true" required> 我已对照原票与更正票的原件、当前确认信息，确认留存本次核对意见</label>
+<label>登录密码 <input type="password" name="confirm_password" value="" required autocomplete="current-password"></label>
+<p data-review-status role="status" aria-live="polite"></p><div class="actions"><button type="submit" disabled>确认本次重核</button><a class="button secondary" href="/receipts/{{ receipt_id }}">返回票据</a></div>
+<noscript><p class="notice">请开启浏览器脚本后重新打开本页，才能确认本次重核。</p></noscript></form></section>
+<details class="paper history" open><summary>已有 {{ history|length }} 次重核意见</summary>{% for item in history %}<article><h3>第 {{ item.sequence }} 次重核</h3><p>{{ item.note }}</p><p class="muted">{{ item.actor }} · {{ item.time }}（北京时间）</p></article>{% else %}<p>尚未留存新的重核意见；原关联说明仍保留。</p>{% endfor %}</details>
+<script src="/static/adjustment-review.js" defer></script>
+{% endif %}{% endblock %}

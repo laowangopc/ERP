@@ -1,0 +1,5 @@
+Synthetic receipt fixture S23
+Issuer: 测试供应商 S23
+Buyer: 测试公司
+Document type: bank_payment
+Total: CNY 123.45

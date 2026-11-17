@@ -1,0 +1,213 @@
+{
+  "upstream": "YunaiV/ruoyi-vue-pro",
+  "commit": "4e0818dcd0db060a14427b96b939404a7f259451",
+  "license": "MIT",
+  "license_file": "ruoyi-vue-pro-LICENSE.txt",
+  "adopted": [
+    {
+      "original": "ErpPurchaseInServiceImpl.calculateTotalPrice/updatePurchaseOrderInCount/updatePurchaseInPaymentPrice",
+      "local": "core/erp_business/upstream_rules.py:purchase_totals/check_received_quantity/check_payment",
+      "change": "Java BigDecimal to Decimal; strict input bounds; current Store and approvals"
+    },
+    {
+      "original": "ErpStockRecordServiceImpl.createStockRecord",
+      "local": "core/erp_business/stock.py:stock_move + upstream_rules.stock_after",
+      "change": "Existing ERP Store transaction, immutable movement record, value/lot and dated availability checks"
+    },
+    {
+      "original": "FmsVoucherServiceImpl.validateImportGroup/validateAndBuildEntries",
+      "local": "core/erp_business/upstream_rules.py:balanced_entries",
+      "change": "Decimal, one-sided positive entries, existing account/period checks"
+    },
+    {
+      "original": "ErpSaleOutServiceImpl.calculateTotalPrice",
+      "local": "core/erp_business/upstream_rules.py:sale_totals",
+      "change": "Net and tax aggregation; discount and other charge fixed to zero; current Store source bridge"
+    },
+    {
+      "original": "ErpSaleOrderServiceImpl.updateSaleOrderOutCount",
+      "local": "core/erp_business/upstream_rules.py:check_sale_quantities",
+      "change": "Port quantity upper-bound validation; derive occupied/returned quantities from retained source records"
+    },
+    {
+      "original": "ErpFinanceReceiptServiceImpl.calculateTotalPrice",
+      "local": "core/erp_business/upstream_rules.py:collection_totals",
+      "change": "Exact decimal allocation aggregation; discount fixed to zero; current approval and register-result workflow"
+    },
+    {
+      "original": "FmsClosingVoucherServiceImpl.buildProfitLossEntries",
+      "local": "core/erp_business/upstream_rules.py:profit_transfer_amounts + profit_closing.py",
+      "change": "Java BigDecimal to Decimal; reverseBalance=true, one configured result-equity purpose; preserved auxiliary scopes; checked untransferred balances supplied by current ledger; deletion/regeneration replaced with retained peer-approved reversals"
+    }
+  ],
+  "first_party": [
+    "repository.py",
+    "api.py",
+    "service.py",
+    "reporting.py",
+    "reversals.py",
+    "payables.py: receipt/invoice/payment/general-ledger bridge",
+    "web/office_business.js",
+    "web/office_business_forms.js",
+    "assets.py: first-party financial lifecycle and straight-line calculation",
+    "asset_bridge.py: existing people_domain.assets/transitions reuse; same-transaction native registry adapter",
+    "sourcing.py: requisition, quotation and award bridge",
+    "expenses.py: native approved expense/accrual/settlement/GL bridge",
+    "expense_sources.py: native validation, audit-head freeze and non-mutating accounting bindings",
+    "sales.py: first-party sales commitment/delivery-to-stock and GL bridge",
+    "sale_documents.py: first-party invoice evidence and source credit/return bridge",
+    "receivables.py: first-party dated receivable/refund allocation and correction bridge",
+    "web/office_sales_forms.js",
+    "valuation.py: first-party cent-exact amount allocation and zero-cost physical movements",
+    "budgets.py: first-party current monthly commitment controls; native cash planning remains unchanged",
+    "web/office_budget_forms.js",
+    "payroll_sources.py: first-party private native payroll approval-summary and atomic people binding",
+    "payroll.py: first-party aggregate payroll/accrual/liability/cash/reversal bridge",
+    "core/erp_office_payroll.py: first-party typed account-bound adapter over existing native payroll handlers",
+    "web/office_payroll.js",
+    "web/office_payroll_forms.js",
+    "core/obligation_authority.py: first-party per-request native office role, owner, contract-summary grant and accounting locks",
+    "core/erp_office_obligations.py: first-party typed company obligations BFF over retained native handlers",
+    "services.py: first-party actual service performance/accrual/credit and dated AP/AR balance bridge",
+    "service_sources.py: first-party query-only native finance/legal snapshots and atomic financial bindings",
+    "obligation_cash.py: first-party native allocation to bank/advance/control accounts, source-specific refunds and advance clearing",
+    "web/office_obligations.js",
+    "web/office_service_forms.js",
+    "web/office_service_cash_forms.js",
+    "purchase_changes.py: first-party separately approved purchase amendment, protected received-line facts, quote/demand reservations and source comparisons",
+    "web/office_purchase_change_forms.js: first-party current workbench amendment form and source-bound quotation selection",
+    "purchase_advances.py: first-party order-bound purchase advances, separated cash registration, invoice clearing, unused/applied refunds and dated source controls",
+    "ledger.py: first-party retained correction-relationship traversal across wrong bank-account corrections",
+    "web/office_purchase_advance_forms.js: first-party current-workbench advance/clearing/refund source and balance forms",
+    "settlements.py: first-party explicit non-cash AP/AR settlement adjustment, evidence and peer approval, dated claim/cash/reversal controls and source reports",
+    "catalog.py: optional company-configured settlement gain/loss purposes; existing books are not rewritten",
+    "web/office_settlement_forms.js: first-party current-workbench source selection, amount review and non-cash settlement form",
+    "core/obligation_noncash.py: first-party retained company-obligation noncash attribution, original cash versus claim waiver distinction, native close/reopen and immutable-source checks",
+    "service_sources.py: first-party atomic native noncash binding and correction-only scope/audit snapshots without requiring changed external contract details",
+    "domain-overrides/finance_operations/obligations.py: first-party noncash-aware native terms, closing and prior closing history preservation",
+    "web/obligations.js + web/office_obligations.js: retained native and account-bound obligation views with separate cash/noncash, source approvals and closing histories",
+    "expense_budget.py: first-party native application commitments, cash-floor reservation, readonly cross-store snapshots, atomic ERP participant writes, coverage and final-state budget enforcement",
+    "core/attached_store.py: first-party ERP participant support under existing same-volume, identity, namespace and rollback-journal checks",
+    "domain-overrides/finance_operations/reimbursements.py + core/erp_office_policy.py: first-party native budget hook, historical review action, current ownership/role checks and guarded cache replay",
+    "core/erp_attribution.py + expenses.py: first-party commitment-bound classification and accounting source replacement without duplicate reservation",
+    "core/erp_office_reports.py + web/office.js: first-party own-application budget display/history and immutable report sections",
+    "financial_costs.py: first-party source-bound manual/stock/asset/purchase-variance/sales-cost budget origins, posted GL comparison, linked credits and immutable management evidence",
+    "financial_reports.py: first-party category-based management balance/profit and bank-movement views, ledger-based sources and snapshot report sheets; no statutory templates claimed",
+    "ledger.py + reporting.py: first-party complete voucher-to-GL multiset and reversal integrity, historical balance/year-to-date provenance without duplicated period turnover",
+    "catalog.py + repository.py + web/office_business.js: first-party account purpose/category guards and existing-workbench financial source/statements navigation",
+    "profit_closing.py: first-party source fingerprint, explicit result-equity mapping, peer approval, period posting locks, last-first retained correction and zero-amount month review around the MIT amount routine",
+    "catalog.py + ledger.py + reporting.py + financial_reports.py: first-party closing receipt and source links, retained period history, operating-profit exclusion of transfers and their reversals, unchanged cost-budget origins",
+    "web/office_business.js + web/office_business_forms.js: first-party current-workbench month closing form, balances/entries review, source navigation and historical report sheets",
+    "period_sources.py: first-party complete current-account native expense/payroll/obligation/cash source snapshots, separate finance/people/admin/legal audit heads, pinned attached participants, exact native accounting links and bank amounts, independent performance/cross-period review, immutable ready receipts and retained correction dependencies",
+    "service.py + profit_closing.py + catalog.py: first-party pre-read/command/read guards, cached historical replay, source-readiness gates for profit/period closing and linked immutable source receipts",
+    "web/office_period_sources.js + web/office_money.js: first-party current-workbench source review forms, full-server checks versus explicitly limited visible rows, original native record navigation and aggregate-only payroll view",
+    "core/cash_attribution.py + domain-overrides/finance_operations/service.py: first-party native free-cash/purchase-allocation accounting reservations, availability and release/void/correction guards; existing native original rows retained",
+    "cash_sources.py + native_cash.py: first-party query-only cash/admin snapshots and attached native sidecars, ordinary classification using adopted MIT balanced_entries, explicit existing-voucher links without new journals, original-specific partial refund limits and retained corrections",
+    "service.py + ledger.py + reversals.py + financial_costs.py + period_sources.py: first-party permission/current-source and cached replay wiring, shared cash capacity, typed dependencies, original cost-lot budgets and current native cash/journal binding checks",
+    "web/office_cash_forms.js + office_money.js + office_business.js + reporting.py + api.py: first-party current workbench forms, scoped selected original downloads, target/parent navigation and immutable Excel/Chinese report sections; no private payroll original policy relaxed",
+    "core/obligation_conclusion.py: first-party native contractual cancellation/final-conclusion sidecars, independent authority and unchanged-basis checks, separate unperformed/cash/noncash balances, preserved original totals/fingerprint/history and correction chronology",
+    "core/erp_business/obligation_conclusions.py: first-party per-term unperformed cancellation reservations, complete source-voucher/native-allocation/control-balance review, zero-advance/zero-open-work final approval and atomic retained native closing; no journal or bank fact created",
+    "core/erp_business/service.py + services.py + reversals.py + service_sources.py: first-party source snapshots, post-read originals and peer approvals, final financial freeze, restored correction paths, cancellation-aware performance caps and current-authorization cache replay",
+    "core/erp_office_obligations.py + web/office_conclusion_forms.js + Office workbench/report/period adapters: first-party existing-platform contract conclusion forms, per-term review, original financial/source navigation, selected-cutoff proof and retained Excel/Chinese exports; no external legal or statutory effect asserted",
+    "core/function_access.py: first-party company function assignments over live platform role ceilings and server-verified public account references; no duplicate identity/password directory",
+    "core/people_authority.py + core/erp_office_people.py: first-party explicit legacy employee adoption, retained current account links, personal versus HR scope, independent native HR actions, private-original boundaries and immutable audience-scoped reports",
+    "domain-overrides/people_domain/time_requests.py + service.py: first-party request-local authority hooks around existing native date/quantity/policy/evidence/actual/correction/history commands; original employee source facts remain preserved",
+    "web/office_people.js + app.py + web/app.js/index.html: first-party current-account employee roster, function assignment audit and time-request workbench wiring; source only, not rendered",
+    "core/erp_office_employment.py: first-party current-account employee lifecycle adapter over native task/activation/departure/material catalog/decisions/probation/assignment/correction commands; independent HR review, live company/account/function guards, retained receipts and scoped immutable reports",
+    "core/people_authority.py + domain-overrides/people_domain/service.py/employment.py/employee_materials.py: first-party request-local guards for 13 existing native changes; original material/labor/asset/account/expense/settlement gates and prior settlement reminders retained; due-plan effect audit preserves original facts and does not approve new plans",
+    "web/office_employment.js + web/office_people.js + app.py/index.html: first-party employee roster business entry, public versus HR dossier view, material catalog and target-position forms, independent lifecycle decisions, original downloads and Excel/Chinese report history; no application execution",
+    "core/erp_office_leave.py: first-party current company/employee/function-scoped allowance adapter, independent approval/adjustment/disposition/reconciliation/closing, scoped cached receipts, original visibility and immutable report audience; no entitlement statute inferred",
+    "domain-overrides/people_domain/leave_balances.py: existing first-party local allowance ledger retained, request-local guarded create/reuse/change hooks added; old ledger/proof/global-allocation/changed-source and archive rules kept; draft edit preserves original header facts",
+    "web/office_leave.js + web/office_people.js + app.py/index.html: first-party allowance workbench, year/account filters, source/peer navigation, explicit used/reserved/closed remainder semantics, current account record history and Excel/Chinese exports",
+    "core/recruitment_scope.py + core/erp_office_recruitment.py: first-party explicit candidate company adoption and retained subject binding, global-role/function ceilings and independent human decisions, strict ordinary proof/current-account handoff readiness and scoped immutable reports",
+    "domain-overrides/people_domain/recruitment.py + recruitment_evidence.py: retained first-party native candidate/interview/offer/evidence/reconfirmation and atomic employee handoff; request-local create/reuse/change/upload/handoff guards and current company/actor metadata added without replacing native source receipts",
+    "core/erp_office_recruitment.py: first-party ADMIN-explicit future account-link authorization, actor/subject history and identity-change recheck, atomic new employee association without global role/login grants, preserved legacy approvals plus new independent evidence review",
+    "web/office_recruitment.js + OfficePeople app/navigation and OfficeEmployment source links/report adapters: first-party current HR workbench, ordinary versus private data boundary, candidate/employee bidirectional original links and retained Excel/Chinese report history",
+    "core/private_stepup.py + core/platform_sso.py: fresh same-account OIDC reauthentication, object/purpose-bound RAM leases and current permission proof; no shared-owner password proxy or local user directory",
+    "core/erp_office_private.py: employee/candidate company and account scope, separate private-HR function jobs, explicit personal visibility/history, retained originals/retention and guarded native command replay",
+    "web/office_private.js + office_people/employment/recruitment/app/index: current workbench private-material workflow, fresh identity return navigation, lease expiry/role recheck and upload/download/retention/visibility forms; no browser execution",
+    "core/payroll_scope.py: first-party company/legacy-adoption and retained-source scope, request-local native hooks and minimum employee/time source projection",
+    "core/erp_office_payroll.py: explicit current payroll jobs, scoped native batches/evidence, company adoption without native rewrite and known-account preparation gates before new release approvals",
+    "core/erp_office_payroll_reports.py: immutable private XLSX/Chinese payroll preparation/statement/history/original source reports; salary job + current/historical company guards before byte decoding",
+    "web/office_payroll.js + office_business/office_people/app: existing workbench payroll roles, operator/reviewer controls, legacy company adoption, retained reports and sensitive dialog/input guards",
+    "core/erp_office_roster.py: company/person-scoped shifts, weekly schedules, independently approved assignments/overrides, physical cross-midnight conflict checks and retained corrections/cancellations",
+    "core/erp_office_roster_reports.py: immutable roster XLSX/Chinese snapshots with current HR/personal scope and source plan IDs/adopted versions; prior reports retained",
+    "core/roster_sources.py: minimal approved roster plan references clipped to payroll period and actual employment dates; no actual attendance, wage or statutory amount calculation",
+    "web/office_roster.js + OfficePeople/app/index/payroll source UI: existing workbench CRUD/approval/calendar/history/report interfaces and original plan navigation; source only, not rendered",
+    "First-party core/compensation_receipt_basis.py: confirmed current-employer receipt snapshot -> explicitly dated salary calculation; retained frozen approvals vs current-source checks before new native/financial adoption; no upstream statutory parameters or runtime payment/filing authority",
+    "First-party core/payroll_zero_net.py: archived individual zero-net salary -> approved current-company release/posted accrual and original settlement/withholding evidence; reused receipt cumulative arithmetic; active source locks guard native changes and accrual reversal without fictitious bank payment",
+    "First-party core/payroll_deduction_clearing.py: explicit three-way payroll deduction classification, private evidence hashes, retained approval summary, protected other-deduction GL control/balance/period checks; existing Decimal rules reused; employee advance clearance not inferred",
+    "First-party employee_advance_models/sources + erp_office_employee_advances/reports + web/office_employee_advances.js: private approved-unpaid applications in the existing finance Store; verified employee/function authority, current and historical subject no-self approval, original copies/visibility, retained corrections/revocations and scoped reports; actual money/native receivable integration remains open",
+    "First-party core/employee_advance_funding.py: existing native cash_journal approvals/reservations/GL -> typed finance_operations.obligations.Facts + native normalize/basis/claims + owned proof copies through verified AttachedStore; explicit employee-finance jobs/current-historical no-self approval, application-root capacity, native fact locks, exact reversal, scoped funding UI and book/source month-close reports; no bank command, separate ERP or new Frappe code"
+  ],
+  "not_claimed": "No full Frappe/ERPNext or Spring/MyBatis runtime embedded; no claim that all new logic is upstream code",
+  "validation": "Source syntax only; business/integration/regression tests deferred until all planned development is complete",
+  "native_reuse": [
+    "people_domain.assets.Assets.event/date_check/action_data",
+    "people_domain.transitions.admin: loan/return",
+    "core.attached_store.AttachedStore: coordinator/native participant transaction",
+    "finance_operations.reimbursements.Reimbursements.detail/sources",
+    "core.erp_office_policy.OfficePolicy.payment_ready",
+    "finance_operations.service.FinanceOperations.source",
+    "people_domain.payroll.PayrollPreparation: typed inputs, native command handlers, sources/inspect/files and shared transition_data",
+    "domain-overrides/people_domain/payroll.py: per-request office_scope guard and accounting freeze",
+    "finance_operations.obligations.Obligations: original terms, confirmation, amendment, cash attribution, refunds, release, followup and closing",
+    "finance_operations.service.FinanceOperations.source/available: authoritative native cash facts and original evidence",
+    "core.store.Store.namespace + core.attached_store.AttachedStore: explicit finance cashbook identity, no database rewrite",
+    "PRJ-202609-004 integration/people_domain/time_requests.py: retained first-party native HR implementation; pinned origin digest recorded in NATIVE-TIME-ORIGIN.json; not an MIT upstream adoption",
+    "PRJ-202609-004 people_domain.Employment: native typed probation/assignment/evidence/dated-plan/correction rules; prior local settlement reminder extension retained",
+    "PRJ-202609-004 people_domain.EmployeeMaterials: native per-employee catalog, material evidence/followup/waiver and exact target-position context rules; source origins pinned in NATIVE-EMPLOYMENT-ORIGINS.json",
+    "people_domain.service employee task/activate/depart/finish: existing native material/labor/account/asset/expense/settlement business gates, now request-scoped for office identities",
+    "Existing first-party local people_domain.LeaveBalances (not present in PRJ004 sibling tree): native exact-decimal allowance/proof/employee-version/time-policy/global-allocation/reconcile/close/reopen rules; pre-change bytes pinned and retained in LEAVE-OFFICE-ORIGIN.json",
+    "PRJ-202609-004 people_domain.Recruitment: retained typed candidate/interview/offer/decline/close transitions and single-transaction employee creation with native handoff basis",
+    "PRJ-202609-004 people_domain.RecruitmentEvidence: retained purpose-bound ordinary original validation, source-event hashes, explicit reconfirmation and frozen handoff receipts; origins pinned in NATIVE-RECRUITMENT-ORIGINS.json; private HR files excluded",
+    "Existing local first-party people_domain.PrivateMaterials + core.recruitment_private + core.private_retention: exact original validation, retained replacement bytes/versions, capacity, use-stop/expiry and history; only capacity/replacement hooks added to local domain override; native owner-only standalone behavior retained",
+    "Existing local first-party people_domain.PayrollPreparation: source dates/fingerprints, cent-exact inputs, original evidence, prepare/independent statement/reconcile/archive and retained cycles; request-local guards/company sources/projected new snapshots added; latest actual correction occurrence used for cutoff; pre-change source preserved in PAYROLL-before-account-scope.py"
+  ],
+  "reference_only": [
+    {
+      "original": "FmsClosingPeriodServiceImpl.closeSinglePeriod",
+      "use": "Reviewed preclosing and sequential-period checks; current native-source completeness and policy configuration remain separate work. No Spring/MyBatis or full statutory report/closing runtime ported."
+    },
+    {
+      "original": "https://docs.frappe.io/hr/employee-advance",
+      "use": "Functional reference only: request/paid/expense-used/returned partitions and per-payment traceability reviewed before B041 work; no Frappe source or DocType port in this increment"
+    }
+  ],
+  "private_identity_references": [
+    {
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html#AuthRequest",
+      "use": "Protocol reference: prompt=login/max_age=0 and returned auth_time; manual fresh-time/same-subject checks; not an application module import"
+    },
+    {
+      "url": "https://github.com/authlib/authlib/blob/v1.9.1/authlib/integrations/starlette_client/apps.py",
+      "use": "Pinned existing Authlib API reference for authorize_redirect/authorize_access_token; existing PKCE/state/nonce flow extended, no dependency upgrade"
+    }
+  ],
+  "additional_upstreams": [
+    {
+      "repository": "https://github.com/SuruchBoss/Cwork",
+      "commit": "16bf189249ec926373ef2bcd4db072dfc7ce84d3",
+      "license": "Apache-2.0",
+      "license_file": "provenance/hr-workforce/LICENSE",
+      "notice_file": "provenance/hr-workforce/NOTICE",
+      "manifest": "provenance/hr-workforce/UPSTREAM.json",
+      "adopted": [
+        "roster.ts inclusive rangesOverlap/findOverlap/resolveRosterDay -> core/roster_rules.py; actual calls in existing-platform roster conflict/calendar handling",
+        "attendance-calculator.ts selected daily empty/work-break/late/early/OT-candidate rules -> core/attendance_rules.py; modified paired-session reducer called by existing office daily attendance and minimum payroll reference source",
+        "kpi-scoring.ts selected achievement/weighted KPI/competency/overall/grade arithmetic -> core/performance_rules.py; explicit strict complete-input frame, called by current-platform retained appraisal source service",
+        "payroll-calculator.ts sumLines and gross/deduction/employer/net aggregates -> core/compensation_rules.py; actual retained calculation service calls",
+        "thai-tax.ts generic applyBrackets only -> core/compensation_rules.py progressive; explicit user-approved CN rule bands; no Thai rates, projections or whole-baht behavior",
+        "year-to-date.ts add/sum opening/managed partitions -> core/payroll_receipt_rules.py; explicit confirmed current-employer gross/exempt/withheld totals; no previous-employer/Thai tax/SSO merge or zero fallback; actual receipt ledger and snapshot call the port"
+      ],
+      "reference_only": [
+        "shift.service.ts reviewed via pinned GitHub source; no NestJS runtime copied",
+        "date.util.ts date/instant and Math.round minute basis reviewed; date-fns runtime not included; modified Python elapsed-seconds floor basis",
+        "performance.service.ts and performance.dto.ts preserved for workflow/input reference; no Prisma upsert/deleteMany/status replacement port",
+        "money.util.ts preserved for HALF_UP/precision reference only; decimal.js/Thai currency runtime not imported",
+        "compensation.service.ts effective-dated compensation inspected; no original effectiveTo overwrite, recurring mutation or framework runtime adopted",
+        "payroll.service.ts@16bf189249ec926373ef2bcd4db072dfc7ce84d3 getPayslip/listMyPayslips/markPaid reviewed via GitHub; reference only; current platform uses independent retained salary-slip publication, no upstream markPaid/paidAt/updateMany/attendance locks adopted"
+      ]
+    }
+  ]
+}

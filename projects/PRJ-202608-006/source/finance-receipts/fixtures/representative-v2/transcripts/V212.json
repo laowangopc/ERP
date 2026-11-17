@@ -1,0 +1,15 @@
+{
+  "id": "V212",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n双页付款凭证 / 来源样本\nV212  |  two-page-partial-provider\n仅用于软件验证  |  V212  第 1/2 页\n票据类型：付款凭证\n开票方：合成样本供应方 V212\n开票日期：2026-08-15\n币种：CNY\n付款摘要：合成批次结算；最终金额见第2页。\n"
+    },
+    {
+      "page_number": 2,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n双页付款凭证 / 来源样本\nV212  |  two-page-partial-provider\n仅用于软件验证  |  V212  第 2/2 页\n支付金额：7,654.32\nSOURCE-PAGE-TWO-V212\n此页真实存在；脚本测试将模拟供应商处理此页失败。\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

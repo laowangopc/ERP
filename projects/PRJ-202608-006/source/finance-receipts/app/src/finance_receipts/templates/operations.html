@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}运行与备份{% endblock %}
+{% block content %}
+<header class="page-heading"><div><h1>运行与备份</h1><p class="muted">查看当前识别方式，确认资料是否已备份。</p></div></header>
+<section class="paper" aria-labelledby="operation-mode-heading">
+  <h2 id="operation-mode-heading">当前运行</h2>
+  <dl class="field-summary"><div><dt>票据识别方式</dt><dd>{{ mode }}</dd></div></dl>
+  <p class="muted">识别结果仍需逐张核对。备份不能替代票据确认。</p>
+</section>
+<section class="paper" aria-labelledby="backup-heading">
+  <h2 id="backup-heading">备份资料</h2>
+  <dl class="field-summary"><div><dt>备份位置 A</dt><dd>{{ '已配置' if configured.A else '未配置' }}</dd></div><div><dt>备份位置 B</dt><dd>{{ '已配置' if configured.B else '未配置' }}</dd></div></dl>
+  {% if disabled_reason %}<p class="notice" id="backup-help">{{ disabled_reason }}</p>{% else %}<p id="backup-help">将把当前资料备份到 A、B 两个位置。备份期间会暂停票据自动处理。</p>{% endif %}
+  <p class="muted">已配置不表示已完成备份，请以最近记录为准。</p>
+  <form action="/operations/backup" method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="backup-password">管理员密码<input id="backup-password" name="confirm_password" type="password" maxlength="1024" autocomplete="current-password" required aria-describedby="backup-help"{% if not backup_available %} disabled{% endif %}></label>
+    <button type="submit"{% if not backup_available %} disabled style="opacity:0.5;cursor:not-allowed"{% endif %}>立即备份</button>
+  </form>
+</section>
+<section class="paper" aria-labelledby="backup-history-heading">
+  <h2 id="backup-history-heading">最近备份记录</h2>
+  <p class="muted">最多显示最近 25 次记录，时间为北京时间。</p>
+  {% for item in history %}<article class="activity-row" data-backup-run><div><strong>位置 {{ item.repository }}</strong><p>{{ item.status }}</p></div><div><p>开始：<time class="money">{{ item.started }}</time></p><p class="muted">结束：<time class="money">{{ item.finished }}</time></p></div></article>{% else %}<div class="empty"><h3>尚无备份记录</h3><p>完成备份配置后，输入管理员密码并选择“立即备份”。</p></div>{% endfor %}
+</section>
+{% endblock %}

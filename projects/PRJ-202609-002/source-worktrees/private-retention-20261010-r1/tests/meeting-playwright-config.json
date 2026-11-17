@@ -1,0 +1,10 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "launchOptions": { "headless": true },
+    "contextOptions": {
+      "acceptDownloads": true,
+      "viewport": { "width": 1280, "height": 900 }
+    }
+  }
+}

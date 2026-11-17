@@ -1,0 +1,5 @@
+Synthetic receipt fixture S14
+Issuer: 测试供应商 S14
+Buyer: 测试公司
+Document type: transport
+Total: CNY 123.45

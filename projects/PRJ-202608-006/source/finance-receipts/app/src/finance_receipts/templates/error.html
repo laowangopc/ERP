@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<section class="paper error-card"><p class="eyebrow">需要处理</p><h1>操作未完成</h1><p role="alert">{{ message }}</p>{% if login_required %}<a class="button" href="/login">重新登录</a>{% endif %}<p><a href="/">返回收件箱</a> · <a href="/monthly">返回月度交付</a></p></section>{% endblock %}

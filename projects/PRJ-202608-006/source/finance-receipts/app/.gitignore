@@ -1,0 +1,5 @@
+.venv/
+.runtime/
+playwright-report/
+test-results/
+__pycache__/

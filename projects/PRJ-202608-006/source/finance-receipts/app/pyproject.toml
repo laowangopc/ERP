@@ -1,0 +1,35 @@
+[project]
+name = "finance-receipts"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "alembic",
+  "argon2-cffi",
+  "fastapi",
+  "httpx",
+  "itsdangerous",
+  "jinja2",
+  "keyring",
+  "pillow",
+  "pydantic>=2",
+  "pydantic-settings",
+  "pymupdf",
+  "python-multipart",
+  "sqlalchemy>=2",
+  "uvicorn[standard]",
+]
+
+[project.scripts]
+finance-receipts = "finance_receipts.cli:main"
+
+[dependency-groups]
+dev = ["playwright", "pytest", "pytest-cov", "respx"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers --strict-config"
+testpaths = ["tests"]
+markers = ["live_cloud: explicit desensitized live-provider smoke tests"]

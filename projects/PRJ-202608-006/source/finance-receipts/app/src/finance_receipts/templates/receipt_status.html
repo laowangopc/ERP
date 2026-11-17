@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<a class="back" href="/">← 返回收件箱</a>
+<header class="page-heading"><div><p class="eyebrow">{{ state_label }}</p><h1>{{ source_name }}</h1><p>原件已保留，请按当前状态继续处理。</p></div></header>
+<div class="review-desk">{{ evidence() }}<section class="paper fields-pane"><h2>{{ state_label }}</h2>
+{% if state=='MANUAL_ONLY' and not has_attempt %}
+<p>本次没有调用识别模型，原件已保留。</p>
+{% if not cloud_receipts_enabled %}<p>当前服务仅自动处理已登记的测试票据。普通票据需要开启云端识别，或由你手动填写。</p>{% endif %}
+{% elif state=='OCR_FAILED_REVIEW' %}
+<p>自动识别未能完成。为避免重复请求和扣费，这张票据不会自动重新发送；你可以对照原件手动填写。</p>
+{% elif state in ['OCR_PENDING','OCR_RUNNING','OCR_RETRY_WAIT','CLASSIFY_PENDING'] %}
+<p>票据正在排队或识别中，请稍后刷新。识别后仍需要你逐项核对，不会自动归档。</p>
+{% endif %}
+{% if cloud_receipts_enabled and recognition_available %}
+<form method="post" action="/receipts/{{ receipt_id }}/recognize">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="row_version" value="{{ row_version }}">
+<label><input type="checkbox" name="cloud_consent" value="yes" required> 同意将这张完整票据发送到已配置的云端模型识别</label>
+<button type="submit">识别这张票据</button></form>
+{% endif %}
+{% if manual_allowed %}
+<p>也可以直接对照原件手动填写；没有识别到的信息将保持空白。</p>
+<form method="post" action="/receipts/{{ receipt_id }}/manual"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="row_version" value="{{ row_version }}"><button class="secondary" type="submit">手动填写</button></form>
+{% endif %}
+<a class="button secondary" href="/receipts/{{ receipt_id }}">刷新处理状态</a>
+</section></div>{% endblock %}

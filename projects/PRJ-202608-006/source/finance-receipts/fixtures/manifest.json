@@ -1,0 +1,376 @@
+{
+  "samples": [
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S01",
+      "path": "generated/S01/receipt-S01.pdf",
+      "provenance": "synthetic",
+      "sha256": "9b30e4a3b5bd91dc813ac2a124f8edb25e22e82f3b668066a2664f28d31b13ed"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S02",
+      "path": "generated/S02/receipt-S02.pdf",
+      "provenance": "synthetic",
+      "sha256": "4294bc6391d6374cdb7af4a32296bb6928ac403b252cce3ef9f440807e70e1ec"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S03",
+      "path": "generated/S03/receipt-S03.pdf",
+      "provenance": "synthetic",
+      "sha256": "2fed402d303a40ce42c38d536d9190ef4f0702808590116705f226f425bf906a"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S04",
+      "path": "generated/S04/receipt-S04.pdf",
+      "provenance": "synthetic",
+      "sha256": "586d0b7d891b004a5f46661b9adcc7556e2f70fcb0c5ca2c7a966cb63df77de2"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S05",
+      "path": "generated/S05/receipt-S05.pdf",
+      "provenance": "synthetic",
+      "sha256": "de2f6b8dcbe576040ac9cd252e9769fcf40a87c8054f9cdd41ae517bd4e92161"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S06",
+      "path": "generated/S06/receipt-S06.pdf",
+      "provenance": "synthetic",
+      "sha256": "1c886823484a16f27a2afb33e585c98a53bb51ef9fcd29144d9d0d7c5f3c7610"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "special_invoice_candidate",
+      "generator_version": "task13/v2",
+      "id": "S07",
+      "path": "generated/S07/receipt-S07.pdf",
+      "provenance": "synthetic",
+      "sha256": "8707c9094f7d03bb73ec9e480c98930d28bf1dbb8731d06daff9abd04f3b3de7"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "special_invoice_candidate",
+      "generator_version": "task13/v2",
+      "id": "S08",
+      "path": "generated/S08/receipt-S08.pdf",
+      "provenance": "synthetic",
+      "sha256": "7b3c9b381aff4a4ef2dea32b88b3697855b0c812a1850d1751302a9c52402b1d"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "special_invoice_candidate",
+      "generator_version": "task13/v2",
+      "id": "S09",
+      "path": "generated/S09/receipt-S09.pdf",
+      "provenance": "synthetic",
+      "sha256": "ec7ab02296f17972278d3098a81f930fc9031788a8d995b34bb19fbcb43622fd"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "special_invoice_candidate",
+      "generator_version": "task13/v2",
+      "id": "S10",
+      "path": "generated/S10/receipt-S10.pdf",
+      "provenance": "synthetic",
+      "sha256": "cb4a0148e969aa2ba9a36362d205c2e036241c4a8f9ca3d1134b1c5f659f2330"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "transport",
+      "generator_version": "task13/v2",
+      "id": "S11",
+      "path": "generated/S11/receipt-S11.pdf",
+      "provenance": "synthetic",
+      "sha256": "73003a8c05f4fad798a799ac64283f4d404215fb69366952489ae67aca5fc208"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "transport",
+      "generator_version": "task13/v2",
+      "id": "S12",
+      "path": "generated/S12/receipt-S12.pdf",
+      "provenance": "synthetic",
+      "sha256": "11fe3f5bf49ca5adf04f20ec33f6540eaf12ebc8c4f7d03bc645212459069be5"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "transport",
+      "generator_version": "task13/v2",
+      "id": "S13",
+      "path": "generated/S13/receipt-S13.pdf",
+      "provenance": "synthetic",
+      "sha256": "c1b50a4257ca3c5edf3f57a764046cccd1f3137683a510d6566ef25c453170b6"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "transport",
+      "generator_version": "task13/v2",
+      "id": "S14",
+      "path": "generated/S14/receipt-S14.pdf",
+      "provenance": "synthetic",
+      "sha256": "6605c946e1d0dc6605a2028715afc2838b65dc464411f56e249a3f1ad48c2a4d"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "hotel_dining",
+      "generator_version": "task13/v2",
+      "id": "S15",
+      "path": "generated/S15/receipt-S15.pdf",
+      "provenance": "synthetic",
+      "sha256": "03114b21369dae76cc3130ab26b4fffb7ee1552d8846abac9d74170a46bed463"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "hotel_dining",
+      "generator_version": "task13/v2",
+      "id": "S16",
+      "path": "generated/S16/receipt-S16.pdf",
+      "provenance": "synthetic",
+      "sha256": "2aac4c605b53f4df7ee33c5fdadc64a4b15ca8d80a9b3a7d7fa7666861a49a33"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "hotel_dining",
+      "generator_version": "task13/v2",
+      "id": "S17",
+      "path": "generated/S17/receipt-S17.pdf",
+      "provenance": "synthetic",
+      "sha256": "2f2c98c797ece46315bd4ffcc2fff2895a5b6c3239161b3646dc21a218beca4b"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "hotel_dining",
+      "generator_version": "task13/v2",
+      "id": "S18",
+      "path": "generated/S18/receipt-S18.pdf",
+      "provenance": "synthetic",
+      "sha256": "1d21d700e47e6186673374629e2a9c78309e15f9841cdb840bf8a711b15819be"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "retail_office_platform",
+      "generator_version": "task13/v2",
+      "id": "S19",
+      "path": "generated/S19/receipt-S19.pdf",
+      "provenance": "synthetic",
+      "sha256": "472e5b7499f0721c8b8131b2d3eee0dbb9b6160112387f1ff5b1eddad251a938"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "retail_office_platform",
+      "generator_version": "task13/v2",
+      "id": "S20",
+      "path": "generated/S20/receipt-S20.pdf",
+      "provenance": "synthetic",
+      "sha256": "4f6044abdb09f657858c58155afe7cf6a163311261f006886a5d3e3df4f11876"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "retail_office_platform",
+      "generator_version": "task13/v2",
+      "id": "S21",
+      "path": "generated/S21/receipt-S21.pdf",
+      "provenance": "synthetic",
+      "sha256": "5c1da6a7150ff762e968dccc26b21c5ac792ded1a3ac6934258216444281b309"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "retail_office_platform",
+      "generator_version": "task13/v2",
+      "id": "S22",
+      "path": "generated/S22/receipt-S22.pdf",
+      "provenance": "synthetic",
+      "sha256": "53301f0ed3bfd03070e1a0aebb995f1ec69554a5e355401145c5822a78ae4979"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "bank_payment",
+      "generator_version": "task13/v2",
+      "id": "S23",
+      "path": "generated/S23/receipt-S23.pdf",
+      "provenance": "synthetic",
+      "sha256": "e94412429adb4af82660f0894cd6605dbd4703d29b1c6180b5b9445e1ac56cfd"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "bank_payment",
+      "generator_version": "task13/v2",
+      "id": "S24",
+      "path": "generated/S24/receipt-S24.pdf",
+      "provenance": "synthetic",
+      "sha256": "4da3dc24934f8cea0a3b406c3df8670f55d786a46a565449eb48fa41df5b2678"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [],
+      "expected_type": "bank_payment",
+      "generator_version": "task13/v2",
+      "id": "S25",
+      "path": "generated/S25/receipt-S25.pdf",
+      "provenance": "synthetic",
+      "sha256": "81e4cd83ad8de80f8204919828d44db5c552eaf97746786b764d6143c3d66d39"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": "S01",
+      "exception_tags": [
+        "exact_duplicate"
+      ],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S26",
+      "path": "generated/S26/receipt-S01.pdf",
+      "provenance": "synthetic",
+      "sha256": "9b30e4a3b5bd91dc813ac2a124f8edb25e22e82f3b668066a2664f28d31b13ed"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [
+        "same_name_different_content"
+      ],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S27",
+      "path": "generated/S27/receipt-S01.pdf",
+      "provenance": "synthetic",
+      "sha256": "78949023ca37f48098ee44b2be4d4e67c50eeb264e719accdb379e15d436b6c1"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [
+        "low_resolution",
+        "rotated"
+      ],
+      "expected_type": "ordinary_invoice",
+      "generator_version": "task13/v2",
+      "id": "S28",
+      "path": "generated/S28/receipt-S28-low-quality.png",
+      "provenance": "synthetic",
+      "sha256": "e9cc49486a8140b78f35acf8074367525c03c43e570ae5e0d259acfed5e91a23"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": false,
+      "exact_duplicate_of": null,
+      "exception_tags": [
+        "truncated_pdf"
+      ],
+      "expected_type": "invalid_pdf",
+      "generator_version": "task13/v2",
+      "id": "S29",
+      "path": "generated/S29/receipt-S29-truncated.pdf",
+      "provenance": "synthetic",
+      "sha256": "b4aee21cdfe2335a690f70b5cc192964f492a2b736f8d6cc838a1f8007fa3c46"
+    },
+    {
+      "authorization": "synthetic",
+      "contains_prompt_injection": true,
+      "exact_duplicate_of": null,
+      "exception_tags": [
+        "prompt_injection"
+      ],
+      "expected_type": "untrusted_text",
+      "generator_version": "task13/v2",
+      "id": "S30",
+      "path": "generated/S30/receipt-S30-prompt-injection.pdf",
+      "provenance": "synthetic",
+      "sha256": "535bbc8fde6a26686e43c561ddd0751075f5a2b608f1774abc4cb3bdc9108ae3"
+    }
+  ],
+  "schema_version": "finance-samples/v1"
+}

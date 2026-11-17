@@ -1,0 +1,74 @@
+// Visible browser journey for an isolated synthetic server. No API mutations.
+async (page) => {
+  if(page.url()!=='http://127.0.0.1:8874/')throw new Error('Dedicated instance required');
+  const errors=[],b=name=>page.getByRole('button',{name,exact:true}),f=name=>page.getByLabel(name,{exact:true});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1366,height:950});await page.reload();
+  const stamp=String(Date.now()),name='测试任职同事'+stamp;
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+  const future=new Date(Date.now()+86400000*45).toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+  const tomorrow=new Date(Date.now()+86400000).toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
+  await b('人力事项 人').click();await b('新增员工').click();
+  await f('姓名').fill(name);await f('员工编号').fill('TEST-EMP-'+stamp);await f('岗位').fill('测试运营岗位');
+  await f('入职日期').fill(today);await f('试用期结束').fill(tomorrow);
+  await f('我确认这里只填写测试资料，不含真实人员或合同信息。').check();await b('建立入职清单').click();
+  const person=page.locator('.record').filter({hasText:name});await person.getByRole('button',{name:'查看办理'}).click();
+  for(let i=0;i<3;i++){await b('确认已办').first().click();await page.locator('.task-row .task-done').nth(i).waitFor();}
+  await b('确认入职完成').click();await f('办理说明 / 结果依据').fill('虚构员工入职资料与办理结果已核对');
+  await f('我已核对以上内容，确认记录本次操作。').check();
+  await page.locator('#action-form').getByRole('button',{name:'确认入职完成',exact:true}).click();
+  await person.getByRole('button',{name:'查看办理'}).click();await b('转正与任职记录').click();
+  await b('登记转正').click();await page.getByText('请先上传并核对办理依据原件。',{exact:true}).last().waitFor();
+  await b('上传办理依据').click();await f('选择原件').setInputFiles('D:/CodexRuntime/function-agents-integration/output/playwright/employment-evidence.txt');
+  await f('上传说明').fill('隔离测试使用的批准与核对依据');await b('保存原件').click();
+  await page.getByRole('link',{name:'下载核对原件'}).waitFor();
+  const downloadPromise=page.waitForEvent('download');await page.getByRole('link',{name:'下载核对原件'}).click();
+  await (await downloadPromise).saveAs('output/playwright/employment-downloaded.txt');
+  await b('关闭详情').click();await b('提醒与跟进').click();await f('提醒所属职能').selectOption('people');await b('检查更新').click();
+  const reminder=page.locator('.rem-record').filter({hasText:name});
+  await reminder.getByRole('button',{name:'查看跟进'}).click();await b('记录跟进').click();
+  await f('跟进说明').fill('虚构评价已收齐，待登记已核准结果');
+  await page.locator('#rem-action').getByRole('button',{name:'记录跟进',exact:true}).click();
+  await b('打开办理记录').click();await b('登记已核准的延期').click();
+  await f('评价与核对结果').fill('记录虚构的已核准日期调整，非自动作出人事决定');
+  await f('核准后的结束日期').fill(future);await f('专业复核依据').fill('虚构专业复核意见 EMP-REVIEW-01');
+  const decide=async(ref,note)=>{
+    await f('生效日期').fill(today);await f('批准依据或决定编号').fill(ref);await f('办理说明').fill(note);
+    await f('employment-evidence.txt').check();await f('我已核对以上内容，确认记录本次操作。').check();
+    await b('核对并保存决定').click();await page.locator('.wf-case-intro').waitFor();
+  };
+  await decide('EMP-EXTEND-01','虚构已批准调整，保留原结束日期及依据');
+  await page.locator('.wf-timeline').getByText('试用期日期调整',{exact:true}).waitFor();
+  await b('登记转正').click();await f('评价与核对结果').fill('虚构评价通过，由本人核准转正');
+  await decide('EMP-CONFIRM-01','本人核对虚构评价与原件后登记转正');
+  await page.locator('.wf-case-intro').getByText('已登记转正 · '+today,{exact:true}).waitFor();
+  await b('登记任职变更').click();await f('新岗位').fill('测试研发岗位');await f('新部门').fill('测试产品部');await f('新工作地点').fill('测试中心办公室');
+  await decide('EMP-ASSIGN-01','虚构岗位与部门调整，保留此前运营岗位');
+  await page.locator('.wf-case-intro h3').filter({hasText:'测试研发岗位'}).waitFor();
+  await b('登记任职变更').click();await f('新岗位').fill('测试未来岗位');
+  await f('生效日期').fill(tomorrow);await f('批准依据或决定编号').fill('EMP-FUTURE-01');
+  await f('办理说明').fill('虚构未来变更，今日岗位应保持不变');await f('employment-evidence.txt').check();
+  await f('我已核对以上内容，确认记录本次操作。').check();await b('核对并保存决定').click();
+  await b('撤销待生效变更').waitFor();
+  if(await page.locator('.wf-case-intro h3').textContent()!=='测试研发岗位')throw new Error('Future fact applied early');
+  await b('撤销待生效变更').click();await f('撤销原因').fill('虚构后续安排取消，保留当前已生效岗位');
+  await f('我已核对以上内容，确认记录本次操作。').check();await b('确认撤销').click();
+  await page.locator('.wf-timeline .status').filter({hasText:'已撤销'}).waitFor();
+  if(await page.locator('.wf-timeline > li').count()!==4)throw new Error('Missing employment history');
+  await page.screenshot({path:'output/playwright/employment-desktop.png'});
+  await page.setViewportSize({width:390,height:844});
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth||document.querySelector('dialog').scrollWidth>document.querySelector('dialog').clientWidth+1))throw new Error('Mobile overflow');
+  await page.screenshot({path:'output/playwright/employment-mobile.png'});
+  for(const key of ['Tab','Shift+Tab']){await page.keyboard.press(key);if(!await page.evaluate(()=>document.querySelector('dialog').contains(document.activeElement)))throw new Error('Focus escaped dialog');}
+  await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+  await page.setViewportSize({width:1366,height:950});await b('提醒与跟进').click();await f('提醒所属职能').selectOption('people');
+  await b('检查更新').click();await f('显示提醒').selectOption('closed');
+  await reminder.filter({hasText:'核对试用期结果'}).getByRole('button',{name:'查看跟进'}).click();
+  await page.getByText('记录跟进：虚构评价已收齐，待登记已核准结果',{exact:false}).waitFor();
+  if(await b('记录跟进').count())throw new Error('Confirmed probation reminder remains actionable');
+  await page.screenshot({path:'output/playwright/employment-reminder.png'});
+  await b('打开办理记录').click();
+  const recordId=await page.getByRole('link',{name:'下载核对原件'}).getAttribute('href');
+  if(errors.length)throw new Error(errors.join(';'));
+  return {name,employeeId:recordId.split('/')[4],passed:['onboarding','original required','upload/download','native reminder','followup','approved extension','confirmation','immediate assignment','future not early','cancellation history','reminder closure','mobile','keyboard'],pageErrors:errors};
+}

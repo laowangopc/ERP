@@ -1,0 +1,35 @@
+Cwork
+Copyright 2026 Suruch Chakrapeesirisuk
+
+This product includes software developed by Suruch Chakrapeesirisuk
+(https://github.com/SuruchBoss).
+
+Original project repository: https://github.com/SuruchBoss/Cwork
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+If you fork, redistribute, or build a derivative work of this project,
+please keep this NOTICE file (or an equivalent readable attribution) as
+required by Section 4(d) of the License, and consider linking back to the
+original repository above.
+
+Portions of the telemetry layer are adapted from PaynEat ERP
+(https://github.com/SuruchBoss/PaynEat-ERP), by the same author, under the same
+license, which implemented the ecosystem's telemetry contract first. Each adapted
+file says so in its header. Adapted from PaynEat ERP commit 2828fa2 (CW-050):
+
+  backend/src/core/telemetry/     log record and its tests, telemetry logger and
+                                  module, metrics service, request context
+  backend/src/core/http/request-context.middleware.ts
+  backend/test/telemetry.e2e-spec.ts
+
+--------------------------------------------------------------------------------
+Third-party assets bundled with this project
+--------------------------------------------------------------------------------
+
+backend/assets/fonts/Sarabun-Regular.ttf, backend/assets/fonts/Sarabun-Bold.ttf
+  Sarabun
+  Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun)
+  Licensed under the SIL Open Font License, Version 1.1.
+  The full licence travels with the fonts in backend/assets/fonts/OFL.txt, as the OFL
+  requires. The fonts are embedded into generated PDFs so that Thai text renders;
+  they are not modified, and they are not sold on their own.

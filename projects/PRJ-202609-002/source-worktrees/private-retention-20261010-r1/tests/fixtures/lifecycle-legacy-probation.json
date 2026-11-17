@@ -1,0 +1,496 @@
+{
+  "format": "people-lifecycle-legacy-fixture/1",
+  "source_packet": {
+    "bytes": 8877,
+    "sha256": "ec7db18287ced11020c43b4ea597360a6ad0779f3a7db4b6f1db058d261675ef"
+  },
+  "mode": "synthetic-only",
+  "case_record": {
+    "id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+    "kind": "workflow_case",
+    "version": 6,
+    "data": {
+      "binding": {
+        "code": "TEST-776e40ac",
+        "domain": "people",
+        "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+        "kind": "people_lifecycle",
+        "label": "测试同事甲",
+        "selection": "probation:07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+        "subtype": "probation",
+        "version": 8
+      },
+      "closed_at": "2026-10-14T03:24:32.847930+00:00",
+      "closed_by": "admin",
+      "created_at": "2026-10-14T03:14:26.709745+00:00",
+      "created_by": "admin",
+      "definition": {
+        "code": "B-08-PROBATION",
+        "materials": [],
+        "name": "转正或试用期决定全过程核对",
+        "policy_reference": null,
+        "purpose": "关联原生转正或试用期决定记录，核对材料、实际决定、生效结果和后续提醒。只保存本人核对，不执行批准、变更、签署、付款或专业判断。",
+        "responsible": "admin",
+        "review_cycle_days": 180,
+        "steps": [
+          {
+            "action": "people.lifecycle_prepare",
+            "action_input": null,
+            "depends_on": [],
+            "due_days": 1,
+            "instructions": "先在原员工或劳动合同台账保存本次材料，核对办理对象与原件；这里只登记核对依据。",
+            "key": "prepare",
+            "materials": [],
+            "optional": false,
+            "title": "核对本次材料",
+            "when": null
+          },
+          {
+            "action": "people.lifecycle_decision",
+            "action_input": null,
+            "depends_on": [
+              "prepare"
+            ],
+            "due_days": 3,
+            "instructions": "本人须在原台账登记实际批准或续签结果，再回这里核对决定、日期和原件；不会代替批准或签署。",
+            "key": "decision",
+            "materials": [],
+            "optional": false,
+            "title": "核对实际决定",
+            "when": null
+          },
+          {
+            "action": "people.lifecycle_effective",
+            "action_input": null,
+            "depends_on": [
+              "decision"
+            ],
+            "due_days": 5,
+            "instructions": "核对原台账中已生效的决定；未来、取消、阻塞或未完成签署的记录不能以文字说明代替。",
+            "key": "effective",
+            "materials": [],
+            "optional": false,
+            "title": "核对生效结果",
+            "when": null
+          },
+          {
+            "action": "people.lifecycle_follow",
+            "action_input": null,
+            "depends_on": [
+              "effective"
+            ],
+            "due_days": 7,
+            "instructions": "检查原业务提醒已关闭或按新的试用期、劳动合同日期安排；资料变化须退回相关步骤重核。",
+            "key": "follow",
+            "materials": [],
+            "optional": false,
+            "title": "核对后续提醒",
+            "when": null
+          }
+        ]
+      },
+      "execution_mode": "human-recorded",
+      "external_action_performed": false,
+      "history": [
+        {
+          "action": "complete_step",
+          "actor": "admin",
+          "at": "2026-10-14T03:20:28.437919+00:00",
+          "note": "合成资料：已核对本次转正材料",
+          "step": "prepare"
+        },
+        {
+          "action": "complete_step",
+          "actor": "admin",
+          "at": "2026-10-14T03:21:56.393918+00:00",
+          "note": "合成资料：已核对原台账的转正决定",
+          "step": "decision"
+        },
+        {
+          "action": "complete_step",
+          "actor": "admin",
+          "at": "2026-10-14T03:22:40.823354+00:00",
+          "note": "合成资料：核对实际转正生效结果",
+          "step": "effective"
+        },
+        {
+          "action": "complete_step",
+          "actor": "admin",
+          "at": "2026-10-14T03:23:42.600541+00:00",
+          "note": "合成资料：核对后续提醒与转正结果一致",
+          "step": "follow"
+        },
+        {
+          "action": "close",
+          "actor": "admin",
+          "at": "2026-10-14T03:24:32.849929+00:00",
+          "note": "四步合成资料核对完成，本次仅保存流程依据，不替原员工办理",
+          "step": null
+        }
+      ],
+      "materials": {},
+      "status": "completed",
+      "steps": {
+        "decision": {
+          "due": "2026-09-17",
+          "evidence": [
+            {
+              "description": "测试批准记录 APPROVAL-01，评价与转正结果已在原员工记录查看",
+              "kind": "manual"
+            }
+          ],
+          "history": [],
+          "result": {
+            "actor": "admin",
+            "at": "2026-10-14T03:21:56.391916+00:00",
+            "business": {
+              "action": "people.lifecycle_decision",
+              "actor": "admin",
+              "at": "2026-10-14T03:21:56.392918+00:00",
+              "domain": "people",
+              "fingerprint": "248b802238a78de8ffcce2fb8dd022c5310ad2f383ce3f35b6246648e5bba9f0",
+              "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+              "observational": true,
+              "snapshot": {
+                "employee": {
+                  "code": "TEST-776e40ac",
+                  "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                  "name": "测试同事甲",
+                  "start": "2026-09-01"
+                },
+                "event": {
+                  "actor": "admin",
+                  "after": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "confirmed"
+                  },
+                  "approval_reference": "测试批准记录 APPROVAL-01",
+                  "at": "2026-10-14T03:06:06.556615+00:00",
+                  "before": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "pending"
+                  },
+                  "compliance_reference": "",
+                  "effective_on": "2026-09-14",
+                  "evaluation": "已按岗位要求完成评价",
+                  "evidence_ids": [
+                    "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c"
+                  ],
+                  "id": "bb048837-65bf-485d-9e31-9b8d97253829",
+                  "kind": "probation.confirm",
+                  "note": "已人工核对并批准此决定",
+                  "status": "applied"
+                },
+                "kind": "probation",
+                "labor": null,
+                "originals": [
+                  {
+                    "domain": "people",
+                    "filename": "测试核准依据.txt",
+                    "id": "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c",
+                    "mime": "text/plain; charset=utf-8",
+                    "owner_id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                    "sha256": "0d655deab355cc152244db49dd533cc59a599913051f3675c4c08bbfe0184398",
+                    "size": 27
+                  }
+                ]
+              },
+              "version": 8
+            },
+            "method": "human-confirmed",
+            "note": "合成资料：已核对原台账的转正决定"
+          },
+          "status": "done"
+        },
+        "effective": {
+          "due": "2026-09-19",
+          "evidence": [
+            {
+              "description": "原员工记录显示已转正，决定生效日 2026-09-14，未改动任职信息",
+              "kind": "manual"
+            }
+          ],
+          "history": [],
+          "result": {
+            "actor": "admin",
+            "at": "2026-10-14T03:22:40.821353+00:00",
+            "business": {
+              "action": "people.lifecycle_effective",
+              "actor": "admin",
+              "at": "2026-10-14T03:22:40.821353+00:00",
+              "domain": "people",
+              "fingerprint": "248b802238a78de8ffcce2fb8dd022c5310ad2f383ce3f35b6246648e5bba9f0",
+              "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+              "observational": true,
+              "snapshot": {
+                "employee": {
+                  "code": "TEST-776e40ac",
+                  "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                  "name": "测试同事甲",
+                  "start": "2026-09-01"
+                },
+                "event": {
+                  "actor": "admin",
+                  "after": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "confirmed"
+                  },
+                  "approval_reference": "测试批准记录 APPROVAL-01",
+                  "at": "2026-10-14T03:06:06.556615+00:00",
+                  "before": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "pending"
+                  },
+                  "compliance_reference": "",
+                  "effective_on": "2026-09-14",
+                  "evaluation": "已按岗位要求完成评价",
+                  "evidence_ids": [
+                    "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c"
+                  ],
+                  "id": "bb048837-65bf-485d-9e31-9b8d97253829",
+                  "kind": "probation.confirm",
+                  "note": "已人工核对并批准此决定",
+                  "status": "applied"
+                },
+                "kind": "probation",
+                "labor": null,
+                "originals": [
+                  {
+                    "domain": "people",
+                    "filename": "测试核准依据.txt",
+                    "id": "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c",
+                    "mime": "text/plain; charset=utf-8",
+                    "owner_id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                    "sha256": "0d655deab355cc152244db49dd533cc59a599913051f3675c4c08bbfe0184398",
+                    "size": 27
+                  }
+                ]
+              },
+              "version": 8
+            },
+            "method": "human-confirmed",
+            "note": "合成资料：核对实际转正生效结果"
+          },
+          "status": "done"
+        },
+        "follow": {
+          "due": "2026-09-21",
+          "evidence": [
+            {
+              "description": "已转正人员不再生成试用期结果待办，未把其他员工的试用期提醒作为本次依据",
+              "kind": "manual"
+            }
+          ],
+          "history": [],
+          "result": {
+            "actor": "admin",
+            "at": "2026-10-14T03:23:42.598543+00:00",
+            "business": {
+              "action": "people.lifecycle_follow",
+              "actor": "admin",
+              "at": "2026-10-14T03:23:42.599541+00:00",
+              "domain": "people",
+              "fingerprint": "fa92781d29847b477d4316dca6d51cade0bba86056d72726db0876bd1656ea34",
+              "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+              "observational": true,
+              "snapshot": {
+                "employee": {
+                  "code": "TEST-776e40ac",
+                  "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                  "name": "测试同事甲",
+                  "start": "2026-09-01"
+                },
+                "event": {
+                  "actor": "admin",
+                  "after": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "confirmed"
+                  },
+                  "approval_reference": "测试批准记录 APPROVAL-01",
+                  "at": "2026-10-14T03:06:06.556615+00:00",
+                  "before": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "pending"
+                  },
+                  "compliance_reference": "",
+                  "effective_on": "2026-09-14",
+                  "evaluation": "已按岗位要求完成评价",
+                  "evidence_ids": [
+                    "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c"
+                  ],
+                  "id": "bb048837-65bf-485d-9e31-9b8d97253829",
+                  "kind": "probation.confirm",
+                  "note": "已人工核对并批准此决定",
+                  "status": "applied"
+                },
+                "kind": "probation",
+                "labor": null,
+                "originals": [
+                  {
+                    "domain": "people",
+                    "filename": "测试核准依据.txt",
+                    "id": "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c",
+                    "mime": "text/plain; charset=utf-8",
+                    "owner_id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                    "sha256": "0d655deab355cc152244db49dd533cc59a599913051f3675c4c08bbfe0184398",
+                    "size": 27
+                  }
+                ],
+                "reminders": [
+                  {
+                    "due": "2026-09-30",
+                    "pending": false,
+                    "record_id": null,
+                    "source_epoch": [
+                      "2026-09-30",
+                      1,
+                      0
+                    ],
+                    "source_id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                    "source_type": "employee",
+                    "status": "not-issued",
+                    "step": "probation"
+                  }
+                ]
+              },
+              "version": 8
+            },
+            "method": "human-confirmed",
+            "note": "合成资料：核对后续提醒与转正结果一致"
+          },
+          "status": "done"
+        },
+        "prepare": {
+          "due": "2026-09-15",
+          "evidence": [
+            {
+              "description": "已从原员工记录打开并下载测试核准依据.txt，核对 TEST-776e40ac",
+              "kind": "manual"
+            }
+          ],
+          "history": [],
+          "result": {
+            "actor": "admin",
+            "at": "2026-10-14T03:20:28.435620+00:00",
+            "business": {
+              "action": "people.lifecycle_prepare",
+              "actor": "admin",
+              "at": "2026-10-14T03:20:28.436667+00:00",
+              "domain": "people",
+              "fingerprint": "248b802238a78de8ffcce2fb8dd022c5310ad2f383ce3f35b6246648e5bba9f0",
+              "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+              "observational": true,
+              "snapshot": {
+                "employee": {
+                  "code": "TEST-776e40ac",
+                  "id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                  "name": "测试同事甲",
+                  "start": "2026-09-01"
+                },
+                "event": {
+                  "actor": "admin",
+                  "after": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "confirmed"
+                  },
+                  "approval_reference": "测试批准记录 APPROVAL-01",
+                  "at": "2026-10-14T03:06:06.556615+00:00",
+                  "before": {
+                    "probation_end": "2026-09-30",
+                    "probation_status": "pending"
+                  },
+                  "compliance_reference": "",
+                  "effective_on": "2026-09-14",
+                  "evaluation": "已按岗位要求完成评价",
+                  "evidence_ids": [
+                    "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c"
+                  ],
+                  "id": "bb048837-65bf-485d-9e31-9b8d97253829",
+                  "kind": "probation.confirm",
+                  "note": "已人工核对并批准此决定",
+                  "status": "applied"
+                },
+                "kind": "probation",
+                "labor": null,
+                "originals": [
+                  {
+                    "domain": "people",
+                    "filename": "测试核准依据.txt",
+                    "id": "71fad8f2-fdaf-46ec-b7eb-6304ff5e913c",
+                    "mime": "text/plain; charset=utf-8",
+                    "owner_id": "07e83d07-e807-4ace-b4df-f3cb3a7ca003",
+                    "sha256": "0d655deab355cc152244db49dd533cc59a599913051f3675c4c08bbfe0184398",
+                    "size": 27
+                  }
+                ]
+              },
+              "version": 8
+            },
+            "method": "human-confirmed",
+            "note": "合成资料：已核对本次转正材料"
+          },
+          "status": "done"
+        }
+      },
+      "template_id": "20b013e0-5b25-4562-a5fc-04185e5f2a62",
+      "template_revision": 1,
+      "title": "浏览器合成转正核对 R3"
+    }
+  },
+  "case_events": [
+    {
+      "action": "created",
+      "at": "2026-10-14T03:14:26.710755+00:00",
+      "digest": "d18cc2691c4519bd8fd3d3a2a97f15201d702134ac43e16655cb5307cbbc645f",
+      "object_id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+      "previous": "4a6419daec47919fabb95f6979cfe710b5432005f143056642fa34dd6566ba4d",
+      "seq": 7,
+      "version": 1
+    },
+    {
+      "action": "case.complete_step",
+      "at": "2026-10-14T03:20:28.441699+00:00",
+      "digest": "6e003588b343f8a43501032ed8070df94f5172981bac795e14900762fd9604db",
+      "object_id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+      "previous": "d18cc2691c4519bd8fd3d3a2a97f15201d702134ac43e16655cb5307cbbc645f",
+      "seq": 8,
+      "version": 2
+    },
+    {
+      "action": "case.complete_step",
+      "at": "2026-10-14T03:21:56.397711+00:00",
+      "digest": "8f41ef4aa65cbf5f6d58cf51694d4ba53c6a96a3db8a552432709c2bd80736e9",
+      "object_id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+      "previous": "6e003588b343f8a43501032ed8070df94f5172981bac795e14900762fd9604db",
+      "seq": 9,
+      "version": 3
+    },
+    {
+      "action": "case.complete_step",
+      "at": "2026-10-14T03:22:40.824353+00:00",
+      "digest": "811bdc81e4bc522bfb9953669daee8adae4f49992352927c047ebf7934dfe27a",
+      "object_id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+      "previous": "8f41ef4aa65cbf5f6d58cf51694d4ba53c6a96a3db8a552432709c2bd80736e9",
+      "seq": 10,
+      "version": 4
+    },
+    {
+      "action": "case.complete_step",
+      "at": "2026-10-14T03:23:42.601461+00:00",
+      "digest": "da35474c8964a1356d90f58cb9d26c3a1d97e2fe00c46de9d8ab7ee141ceee32",
+      "object_id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+      "previous": "811bdc81e4bc522bfb9953669daee8adae4f49992352927c047ebf7934dfe27a",
+      "seq": 11,
+      "version": 5
+    },
+    {
+      "action": "case.close",
+      "at": "2026-10-14T03:24:32.849929+00:00",
+      "digest": "98db9267337810d487a0ec374cf7ccdc32c1157979f0fdbe5539e46e1fbcca0d",
+      "object_id": "f2ca7cfd-dc49-4aa2-a9b7-3fcc28b62487",
+      "previous": "da35474c8964a1356d90f58cb9d26c3a1d97e2fe00c46de9d8ab7ee141ceee32",
+      "seq": 12,
+      "version": 6
+    }
+  ]
+}

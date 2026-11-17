@@ -1,0 +1,11 @@
+{
+  "id": "V206",
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "合成测试样本 / 非真实票据 / 不可报销或付款\n银行付款字段测试\nV206  |  landscape-payment\n仅用于软件验证  |  V206  第 1/1 页\n票据类型：付款凭证\n开票方：合成样本供应方 V206\n开票日期：2026-08-15\n币种：CNY\n支付金额：876,543.21\n付款参考：SYN-PAY-V206  |  无真实账号、开户行或收款主体\n"
+    }
+  ],
+  "provenance": "authored-synthetic-source-not-ocr",
+  "schema_version": "synthetic-visible-text/v1"
+}

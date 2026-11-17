@@ -1,0 +1,3 @@
+# Optional: only needed when --identity-config enables platform OIDC.
+# Install into an isolated build environment; preserve its resolved dependency inventory.
+Authlib==1.9.1

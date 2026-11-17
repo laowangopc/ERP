@@ -1,0 +1,7 @@
+# Installed only into a NEW candidate/runtime-extra/python; never globally.
+# Native finance Python and OCR dependencies remain in their sealed subsets.
+Authlib==1.9.1
+cryptography==50.0.2
+openpyxl==3.1.5
+defusedxml==0.7.1
+et_xmlfile==2.0.0

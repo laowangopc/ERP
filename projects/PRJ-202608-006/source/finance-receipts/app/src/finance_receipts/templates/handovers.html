@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}月度交接记录{% endblock %}{% block content %}
+<a class="back" href="/monthly">← 返回月度交付</a><header class="page-heading"><div><p class="eyebrow">按月继续办理</p><h1>月度交接记录</h1><p class="muted">状态表示已经登记的办理结果。打开记录可核对票据后来是否变化。</p></div></header>
+<section class="paper">{% for r in records %}<article class="handover-issue"><h2><a href="/handovers/{{ r.id }}">{{ r.period }} · {{ r.state_label }}</a></h2><p>{{ r.recipient }}</p></article>{% else %}<p>还没有交接记录。请在月度交付选择月份后建立。</p>{% endfor %}</section>{% endblock %}

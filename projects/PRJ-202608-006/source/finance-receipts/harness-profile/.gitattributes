@@ -1,0 +1,6 @@
+# Independent release hashes must survive a Windows autocrlf checkout.
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.ts text eol=lf
+*.js text eol=lf

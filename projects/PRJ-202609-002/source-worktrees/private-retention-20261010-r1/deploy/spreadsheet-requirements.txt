@@ -1,0 +1,5 @@
+# Optional local XLSX reader; reused from the existing local DSH document worker.
+# Install in the isolated delivery runtime during packaging, not at import time.
+defusedxml==0.7.1
+openpyxl==3.1.5
+et_xmlfile==2.0.0
