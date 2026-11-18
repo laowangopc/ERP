@@ -17,13 +17,23 @@ const OfficeWorkUI=(()=>{
     return `<p>原单：${esc(kinds[source.kind]+' · '+source.current.code+' · '+source.current.title)}；${esc(source.current.amount)} 元</p><p class="${source.needs_recheck?'note-block':'small muted'}">${esc(source.message)}</p>`;
   }
   function workbenchIntro(result){
-    const items=result.items||[];
+    const items=result.items||[],todayText=today();
     const pending=items.filter(x=>['pending','in_progress'].includes(x.data.status)).length;
     const approval=items.filter(x=>x.data.status==='waiting_approval').length;
     const blocked=items.filter(x=>x.data.status==='blocked').length;
+    const overdue=items.filter(x=>x.data.due_date&&x.data.due_date<todayText&&!['completed','cancelled'].includes(x.data.status)).length;
     const done=items.filter(x=>x.data.status==='completed').length;
-    return '<section class="ia-workbench-hero"><div><p class="ia-kicker">今日工作入口</p><h2>先处理会阻塞业务的事项</h2><p>工作项只负责跟进，不改变原单审批、付款或登记结果。打开一条事项后，沿着原单、流程、报告和历史继续办理。</p></div><div class="ia-workbench-counts"><div><strong>'+pending+'</strong><span>待处理</span></div><div><strong>'+approval+'</strong><span>待审批</span></div><div><strong>'+blocked+'</strong><span>受阻</span></div><div><strong>'+done+'</strong><span>已完成</span></div></div></section><section class="ia-flow-card"><div><p class="ia-kicker">跨域办理主线</p><h3>发现 → 核对 → 执行 → 留痕</h3><p class="small muted">任何业务对象都从一个工作项进入；实际动作回到对应业务域，完成后在报告与审计中追溯。</p></div><ol class="ia-flow-steps"><li><span>01</span><strong>发现</strong><small>我的待办、提醒、异常</small></li><li><span>02</span><strong>核对</strong><small>原单、材料、权限和版本</small></li><li><span>03</span><strong>执行</strong><small>审批、收货、付款或登记</small></li><li><span>04</span><strong>留痕</strong><small>报告、修改记录、处理轨迹</small></li></ol><div class="ia-quick-actions"><button type="button" data-page="office-business">进入业务办理</button><button type="button" data-page="office-workflows">打开流程中心</button><button type="button" data-page="office-agents">询问智能助手</button><button type="button" data-page="office-attribution">查看报告与审计</button></div></section>';
-  }  function formFields(data={}){
+    const kpi=(value,label,hint,tone='')=>'<div class="wb-kpi'+(tone?' wb-kpi-'+tone:'')+'"><span>'+esc(label)+'</span><strong>'+value+'</strong><small>'+esc(hint)+'</small></div>';
+    const lane=(page,extra,title,steps)=>'<button type="button" class="wb-lane" data-page="'+page+'" '+extra+'><strong>'+esc(title)+'</strong><span>'+steps.map(esc).join('<i aria-hidden="true">›</i>')+'</span></button>';
+    return '<section class="wb-kpis" aria-label="工作项概况">'+kpi(pending,'待处理','需要你推进',pending?'focus':'')+kpi(approval,'等待审批','原单审批中')+kpi(blocked,'受阻','需协调解决',blocked?'danger':'')+kpi(overdue,'已逾期','超过截止日期',overdue?'warn':'')+kpi(done,'已完成','跟进完成','ok')+'</section>'
+      +'<section class="wb-lanes" aria-label="业务主线"><div class="wb-lanes-head"><div><p class="ia-kicker">业务主线</p><h2>从这里进入对应链路</h2></div><p class="small muted">工作项负责发现与跟进；审批、收货、付款和登记回到原单页面办理，完成后在报表与审计中追溯。</p></div><div class="wb-lane-grid">'
+      +lane('office-business','data-shell-biz-group="procurement"','采购到付款',['需求','订单','收货','应付','付款'])
+      +lane('office-business','data-shell-biz-group="finance"','费用与总账',['报销','预算','资金','凭证','结账'])
+      +lane('office-business','data-shell-biz-group="inventory"','库存与资产',['单据','余额','盘点','资产'])
+      +lane('office-people','data-shell-people-group="employee"','人员到薪资',['假勤','绩效','薪资','入账'])
+      +'</div></section>';
+  }
+  function formFields(data={}){
     return `${field('工作项名称','title',data.title||'','text','required minlength="2" maxlength="120"')}<label>优先级<select name="priority">${Object.entries(priorities).map(([key,label])=>`<option value="${key}" ${key===(data.priority||'normal')?'selected':''}>${label}</option>`).join('')}</select></label>${field('截止日期（可留空）','due_date',data.due_date||'','date')}${field('事项来源说明','source',data.source||'业务工作台','text','maxlength="200"')}`;
   }
   async function render(){
@@ -32,7 +42,7 @@ const OfficeWorkUI=(()=>{
     $('#content').innerHTML='<p>正在读取本人可查看的工作项…</p>';
     try{
       const result=await api(base+'?'+new URLSearchParams({q:query,...(cursor?{before:cursor}:{})}),undefined,{},valid);if(!valid())return;
-      $('#content').innerHTML=workbenchIntro(result)+`<section class="panel"><form id="office-work-query">${field('工作项名称','q',query,'search','maxlength="160"')}<button>查询</button><button type="button" data-ow="reset">回到最新</button></form>${result.items.map(row=>`<article class="record"><div class="record-main"><h3>${esc(row.data.title)}</h3><p>${esc(domains[row.data.domain])} · ${esc(states[row.data.status])} · ${esc(priorities[row.data.priority])}优先级 · ${esc(row.data.due_date||'未设截止日期')}</p><p>创建人：${esc(row.data.office_owner.display_name)}</p>${businessHTML(row.data.links)}<button data-ow="open" data-id="${esc(row.id)}">查看与跟进</button></div></article>`).join('')||'<p>还没有本人可查看的工作项。</p>'}${result.next?`<button data-ow="next" data-cursor="${esc(result.next)}">下一页</button>`:''}</section>`;
+      $('#content').innerHTML=workbenchIntro(result)+`<section class="panel wb-list"><div class="panel-heading"><h2>我的工作项</h2><span class="count">${result.items.length} 项${result.next?'，还有更多':''}</span></div><form id="office-work-query">${field('工作项名称','q',query,'search','maxlength="160" placeholder="按名称查找"')}<button>查询</button><button type="button" class="quiet" data-ow="reset">回到最新</button></form>${result.items.length?`<ul class="wb-items">${result.items.map(row=>{const d=row.data,late=d.due_date&&d.due_date<today()&&!['completed','cancelled'].includes(d.status);return `<li class="wb-item" data-status="${esc(d.status)}" data-priority="${esc(d.priority)}"><span class="wb-dot" aria-hidden="true"></span><div class="wb-item-main"><h3>${esc(d.title)}</h3><p class="wb-meta"><span class="wb-tag">${esc(domains[d.domain])}</span><span class="wb-state">${esc(states[d.status])}</span><span class="wb-priority">${esc(priorities[d.priority])}优先级</span><span class="wb-due${late?' is-late':''}">${late?'已逾期 · ':''}${esc(d.due_date||'未设截止日期')}</span><span>创建人：${esc(d.office_owner.display_name)}</span></p>${businessHTML(d.links)}</div><div class="wb-item-action"><button data-ow="open" data-id="${esc(row.id)}">查看与跟进</button></div></li>`;}).join('')}</ul>`:'<div class="wb-empty"><strong>还没有本人可查看的工作项</strong><p class="small muted">新建一条工作项，或从原单页面发起跟进。</p></div>'}${result.next?`<button data-ow="next" data-cursor="${esc(result.next)}">下一页</button>`:''}</section>`;
     }catch(error){if(valid())notice(error.message,true);}
   }
   function newForm(detail=null,preset=null){
