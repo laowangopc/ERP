@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-from core.store import Conflict, Store, encoded
+from core.store import Conflict, Store, encoded, is_postgres_store
 from core.attached_store import AttachedStore
 
 SCHEMA = 'employee_expenses'
@@ -61,7 +61,7 @@ class OffboardingExpenses:
         databases = {r[1]: r[2] for r in db.execute('PRAGMA database_list')}
         path = self.finance.store.path.absolute()
         main = Path(databases['main'])
-        if (not path.is_file() or path.stat().st_nlink != 1 or
+        if not is_postgres_store(path) and (not path.is_file() or path.stat().st_nlink != 1 or
                 str(path).startswith('\\\\') or path.drive.lower() != main.drive.lower()):
             raise Conflict('员工报销资料位置暂不可核对，请检查本机工作区后重试。')
         for part in (path, *path.parents):

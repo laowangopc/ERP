@@ -2,6 +2,7 @@
 from decimal import InvalidOperation
 from pathlib import Path
 import sqlite3
+from core.store import open_readonly
 from core.finance_forecast import periods
 
 MAX_CASH_RECORDS=5000
@@ -23,7 +24,7 @@ def funds_forecast_summary(service,start_period=None,months=6):
     sequence=periods(start,months)
     try:
         with service.lock:
-            db=sqlite3.connect(Path(service.store.path).absolute().as_uri()+'?mode=ro',uri=True,timeout=10)
+            db=open_readonly(Path(service.store.path).absolute(),timeout=10)
             try:
                 db.row_factory=sqlite3.Row;db.execute('PRAGMA query_only=ON');db.execute('BEGIN')
                 identity='finance'+(':production' if service.store.mode=='production' else '')+':cashbook'

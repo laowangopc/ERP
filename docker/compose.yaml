@@ -1,0 +1,110 @@
+# Single-tenant production stack: PostgreSQL 16 + workbench + Caddy TLS gateway.
+#
+#   cp docker/.env.example docker/.env      # edit address, mode
+#   mkdir -p docker/secrets && openssl rand -base64 24 > docker/secrets/pg_password
+#   printf '%s' 'a-strong-owner-password' > docker/secrets/owner_password
+#   chmod 700 docker/secrets && chmod 444 docker/secrets/*   # app runs as uid 10001
+#   docker compose -f docker/compose.yaml --env-file docker/.env up -d --build
+#
+# The gateway shares the app's network namespace, so the app keeps listening
+# on loopback only (the same trust model as the Windows LAN package).
+name: erp
+
+services:
+  postgres:
+    image: ${LIBRARY:-docker.io/library}/postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: erp
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    command: >
+      postgres -c max_connections=200 -c shared_buffers=${PG_SHARED_BUFFERS:-512MB}
+               -c effective_cache_size=${PG_EFFECTIVE_CACHE:-1536MB} -c work_mem=16MB
+               -c wal_compression=on -c log_min_duration_statement=1000
+    secrets: [pg_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp -d erp"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        LIBRARY: ${LIBRARY:-docker.io/library}
+    image: erp-workbench:${ERP_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ERP_MODE: ${ERP_MODE:-synthetic-only}
+      ERP_DATABASE_URL: postgresql://erp@postgres:5432/erp
+      ERP_DATABASE_PASSWORD_FILE: /run/secrets/pg_password
+      ERP_PG_NAMESPACE: main
+      ERP_PG_POOL_MAX: ${ERP_PG_POOL_MAX:-80}
+      ERP_THREADS: ${ERP_THREADS:-64}
+      ERP_OWNER_PASSWORD_FILE: /run/secrets/owner_password
+    secrets: [pg_password, owner_password]
+    volumes:
+      - appdata:/data
+    networks: [backend]
+    ports:
+      - "${ERP_PUBLISH_ADDRESS:-0.0.0.0}:${ERP_PUBLIC_PORT:-443}:443"
+
+  gateway:
+    image: ${LIBRARY:-docker.io/library}/caddy:2-alpine
+    restart: unless-stopped
+    network_mode: "service:app"
+    depends_on:
+      app:
+        condition: service_healthy
+        restart: true   # shares app's network namespace; restart together
+    environment:
+      ERP_SITE_ADDRESS: ${ERP_SITE_ADDRESS:-https://localhost}
+      ERP_PUBLIC_ORIGIN: ${ERP_PUBLIC_ORIGIN:-https://localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+
+  backup:
+    image: ${LIBRARY:-docker.io/library}/postgres:16-alpine
+    profiles: [backup]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: erp
+      PGDATABASE: erp
+      PGPASSFILE: /tmp/pgpass
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    secrets: [pg_password]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - backups:/backups
+      - appdata:/data:ro
+    networks: [backend]
+    entrypoint: ["/bin/sh", "/backup.sh"]
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password
+  owner_password:
+    file: ./secrets/owner_password
+
+volumes:
+  pgdata:
+  appdata:
+  caddydata:
+  backups:
+
+networks:
+  backend:

@@ -33,12 +33,17 @@ REPORT = '/api/erp/office/business-core/summary?date_from={year}-01-01&date_to={
 
 
 async def main(args):
-    latencies, errors = {}, {}
+    latencies, errors, messages = {}, {}, {}
 
-    def record(name, started, status):
+    def record(name, started, status, response=None):
         latencies.setdefault(name, []).append((time.monotonic() - started) * 1000)
         if status != 200:
             errors[(name, status)] = errors.get((name, status), 0) + 1
+            if response is not None and (name, status) not in messages:
+                try:
+                    messages[(name, status)] = str(response.json().get('detail', ''))[:80]
+                except ValueError:
+                    messages[(name, status)] = response.text[:80]
 
     async def user(client, csrf, stop):
         while time.monotonic() < stop:
@@ -48,29 +53,35 @@ async def main(args):
             if random.random() < args.write_ratio:
                 body = {'key': str(uuid.uuid4()), 'title': '压测工作项' + uuid.uuid4().hex[:6], 'domain': 'shared',
                         'priority': 'normal', 'due_date': None, 'source': '压测', 'synthetic': True}
+                response = None
                 try:
-                    status = (await client.post('/api/erp/office/work-items', json=body,
-                                                headers={'X-CSRF-Token': csrf, 'Origin': args.base})).status_code
+                    response = await client.post('/api/erp/office/work-items', json=body,
+                                                 headers={'X-CSRF-Token': csrf, 'Origin': args.base})
+                    status = response.status_code
                 except httpx.HTTPError as error:
                     status = type(error).__name__
-                record('POST /api/erp/office/work-items', started, status)
+                record('POST /api/erp/office/work-items', started, status, response)
             else:
                 path = random.choice(READS)
+                response = None
                 try:
-                    status = (await client.get(path)).status_code
+                    response = await client.get(path)
+                    status = response.status_code
                 except httpx.HTTPError as error:
                     status = type(error).__name__
-                record('GET ' + path.split('?')[0], started, status)
+                record('GET ' + path.split('?')[0], started, status, response)
 
     async def reporter(client, stop):
         today = time.strftime('%Y-%m-%d')
         while time.monotonic() < stop:
             started = time.monotonic()
+            response = None
             try:
-                status = (await client.get(REPORT.format(year=today[:4], today=today))).status_code
+                response = await client.get(REPORT.format(year=today[:4], today=today))
+                status = response.status_code
             except httpx.HTTPError as error:
                 status = type(error).__name__
-            record('GET (report) business summary', started, status)
+            record('GET (report) business summary', started, status, response)
 
     limits = httpx.Limits(max_connections=args.users + 5, max_keepalive_connections=args.users + 5)
     async with httpx.AsyncClient(base_url=args.base, cookies={args.cookie_name: args.cookie_value},
@@ -94,7 +105,7 @@ async def main(args):
         pick = lambda q: values[min(len(values) - 1, int(q * len(values)))]
         print(f'  {name:64s} n={len(values):5d} p50={pick(.5):6.0f}ms p95={pick(.95):6.0f}ms max={values[-1]:6.0f}ms')
     for (name, status), count in sorted(errors.items(), key=lambda item: -item[1]):
-        print(f'  ERROR {status} {name}: {count}')
+        print(f'  ERROR {status} {name}: {count}  {messages.get((name, status), "")}')
     return 1 if errors else 0
 
 

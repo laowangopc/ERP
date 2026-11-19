@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 import sqlite3
+from core.store import open_readonly
 
 from core.recruitment_worklist import STAGES, NEXT
 
@@ -65,7 +66,7 @@ def recruitment_summary(service):
             if type(today) is not date: raise ValueError('invalid summary date')
             # A missing database must not be created. query_only also catches
             # an accidentally writing native getter; no store.connect() here.
-            db=sqlite3.connect(Path(service.people.path).absolute().as_uri()+'?mode=ro',uri=True,timeout=10)
+            db=open_readonly(Path(service.people.path).absolute(),timeout=10)
             try:
                 db.row_factory=sqlite3.Row; db.execute('PRAGMA query_only=ON'); db.execute('BEGIN')
                 summary=_counts(service, db, today)

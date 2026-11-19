@@ -18,7 +18,7 @@ from uuid import UUID,uuid4
 from fastapi import APIRouter,Depends,Request
 from pydantic import Field,model_validator
 from core.contracts import Input,Command
-from core.store import Conflict,Missing,encoded
+from core.store import Conflict,Missing,encoded, open_readonly
 from core.purchase_sources import PurchaseSources
 
 MAX_HISTORY=100
@@ -134,7 +134,7 @@ class SubscriptionBilling:
         db=None
         try:
             path=Path(self.finance.store.path).absolute();PurchaseSources.ordinary(path)
-            db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=3)
+            db=open_readonly(path,timeout=3)
             db.row_factory=sqlite3.Row;db.execute('PRAGMA query_only=ON');db.execute('BEGIN')
             expected='finance'+(':production' if self.store.mode=='production' else '')+':cashbook'
             if self.finance.store.mode!=self.store.mode or [r[0] for r in db.execute('SELECT domain FROM identity')]!=[expected]:

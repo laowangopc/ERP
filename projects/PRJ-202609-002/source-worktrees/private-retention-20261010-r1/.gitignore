@@ -75,3 +75,9 @@ project.private.config.json
 !/production/
 !/domain-overrides/
 !/PRODUCTION-RELEASE-GATES.md
+
+# Linux/container runtime and the Vite + React frontend (2026-11-19).
+!/server.py
+!/pyproject.toml
+!/uv.lock
+!/frontend/

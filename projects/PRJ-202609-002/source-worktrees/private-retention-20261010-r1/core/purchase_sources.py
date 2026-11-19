@@ -11,6 +11,7 @@ from hashlib import sha256
 import json
 from pathlib import Path, PurePosixPath
 import sqlite3
+from core.store import is_postgres_store, open_readonly
 import unicodedata
 from uuid import UUID
 from finance_receipts.domain.schemas import ReceiptFields
@@ -50,6 +51,8 @@ class PurchaseSources:
 
     @staticmethod
     def ordinary(path):
+        if is_postgres_store(path):
+            return
         for parent in (path, *path.parents):
             info=parent.lstat()
             if parent.is_symlink() or getattr(info,'st_file_attributes',0)&0x400:
@@ -63,7 +66,7 @@ class PurchaseSources:
         db=None
         try:
             self.ordinary(path)
-            db=sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=3)
+            db=open_readonly(path,timeout=3)
             db.row_factory=sqlite3.Row;db.execute('PRAGMA query_only=ON');db.execute('BEGIN')
             yield db
         except (OSError,sqlite3.Error) as exc:

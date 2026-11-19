@@ -63,7 +63,7 @@ import httpx
 from core.auth import Auth
 from core.platform_identity import PlatformAuth, PlatformIdentityConfig, provider_pin
 from core.contracts import Input, ToolCall
-from core.store import Conflict, Missing, safe_root
+from core.store import Conflict, Missing, safe_root, postgres_enabled
 from legal_domain.service import LegalDomain, extract as extract_legal_labels
 from people_domain.service import PeopleDomain
 from people_domain.workflow_actions import PeopleWorkflowActions
@@ -329,6 +329,10 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     app = FastAPI(title="职能工作台", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.add_middleware(BodyLimit)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    if postgres_enabled():
+        # Reads run on lock-free snapshots; writes keep serialized transactions.
+        from core.pgstore import ReadOnlyGetMiddleware
+        app.add_middleware(ReadOnlyGetMiddleware)
     if identity_config is not None:
         from core.platform_sso import install_platform_sso
         install_platform_sso(app, auth)

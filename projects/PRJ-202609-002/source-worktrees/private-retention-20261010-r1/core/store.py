@@ -23,6 +23,41 @@ def encoded(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def postgres_enabled():
+    """True when ERP_DATABASE_URL selects the PostgreSQL store backend."""
+    import os
+    return bool(os.environ.get("ERP_DATABASE_URL", "").strip())
+
+
+def open_readonly(path, timeout=10):
+    """Read-only connection to a store database; the caller closes it.
+
+    Mirrors ``sqlite3.connect(path?mode=ro)`` for SQLite and maps the store
+    path onto its PostgreSQL schema when that backend is enabled.
+    """
+    if is_postgres_store(path):
+        from core import pgstore
+        return pgstore.open_readonly(path)
+    # Not a store (e.g. the separate finance-receipts application database).
+    return sqlite3.connect(Path(path).absolute().as_uri() + "?mode=ro", uri=True, timeout=timeout)
+
+
+def is_postgres_store(path):
+    """True when ``path`` names a store kept in PostgreSQL (no file on disk)."""
+    if not postgres_enabled():
+        return False
+    from core import pgstore
+    return pgstore.registered(path)
+
+
+def store_exists(path):
+    """Whether a store's database already exists (file or PostgreSQL schema)."""
+    if postgres_enabled():
+        from core import pgstore
+        return pgstore.schema_exists(path)
+    return Path(path).is_file()
+
+
 def safe_root(path):
     path = Path(path).absolute()
     for part in (path, *path.parents):
@@ -55,10 +90,13 @@ class Store:
         self.root = safe_root(root)
         production = mode == "production"
         self.path = self.root / ("records.sqlite3" if production else "test.sqlite3")
-        if (self.root / ("test.sqlite3" if production else "records.sqlite3")).exists():
-            raise ValueError("mixed database modes refused")
-        if self.path.is_symlink() or (self.path.exists() and self.path.stat().st_nlink != 1):
-            raise ValueError("linked database")
+        # With PostgreSQL the path only names the store's schema; the identity
+        # row below still refuses a mixed data mode or a different domain.
+        if not postgres_enabled():
+            if (self.root / ("test.sqlite3" if production else "records.sqlite3")).exists():
+                raise ValueError("mixed database modes refused")
+            if self.path.is_symlink() or (self.path.exists() and self.path.stat().st_nlink != 1):
+                raise ValueError("linked database")
         identity = domain + (":production" if production else "") + (":" + namespace if namespace != "records" else "")
         with self.connect() as db:
             # executescript commits the pending BEGIN before running its DDL.
@@ -85,6 +123,11 @@ class Store:
 
     @contextmanager
     def connect(self):
+        if postgres_enabled():
+            from core import pgstore
+            with pgstore.connect(self.path) as db:
+                yield db
+            return
         db = sqlite3.connect(self.path, timeout=10)
         db.row_factory = sqlite3.Row
         try:
@@ -108,6 +151,11 @@ class Store:
         connection cannot create a missing DB or mutate any row. Mutations
         continue to use connect() and its original serialized transaction.
         """
+        if postgres_enabled():
+            from core import pgstore
+            with pgstore.readonly(self.path) as db:
+                yield db
+            return
         db = sqlite3.connect(self.path.absolute().as_uri()+'?mode=ro', uri=True,
                              isolation_level=None, timeout=10)
         db.row_factory = sqlite3.Row

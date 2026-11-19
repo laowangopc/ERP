@@ -39,6 +39,8 @@ const OfficeWorkUI=(()=>{
   async function render(){
     const n=++generation,valid=current(n,state.csrf,state.navigationGeneration);selected=null;
     heading('我的工作项','集中跟进日常事务。工作项状态不改变原单审批、付款或办理结果。','<button data-ow="create" class="primary">新建工作项</button>');
+    // Migrated page: the React bundle renders the list; detail and edits stay here.
+    if(window.ErpReact?.has('office-work')){window.ErpReact.mount('office-work',$('#content'));return;}
     $('#content').innerHTML='<p>正在读取本人可查看的工作项…</p>';
     try{
       const result=await api(base+'?'+new URLSearchParams({q:query,...(cursor?{before:cursor}:{})}),undefined,{},valid);if(!valid())return;
@@ -148,7 +150,7 @@ const OfficeWorkUI=(()=>{
       await open(result.id);notice(result.superseded?'原操作已保存，工作项此后又有调整；现已打开最新记录。':'已保存工作项，原单与修改历史继续保留。');
     }catch(error){if(valid())notice(error.message,true);}finally{form._busy=false;if(button?.isConnected)button.disabled=false;}
   });
-  function leave(){generation++;dialogs++;selected=null;}
+  function leave(){generation++;dialogs++;selected=null;window.ErpReact?.unmount();}
   return {render,leave,open,newForm};
 })();
 window.OfficeWorkUI=OfficeWorkUI;

@@ -12,7 +12,7 @@ from core.contracts import Input, Command
 from core.erp_attribution import Kind
 from core.erp_office_policy import actor_snapshot, owner
 from core.erp_office_workflows import PREFIX
-from core.store import Conflict, Missing, encoded
+from core.store import Conflict, Missing, encoded, store_exists
 from core.write_authority import protected_write
 
 
@@ -126,7 +126,7 @@ class OfficeConversations:
         if domain not in self.services:
             database = self.root / domain / 'agent-conversations' / (
                 'test.sqlite3' if self.flows.office.erp.mode == 'synthetic-only' else 'records.sqlite3')
-            if not create and not database.is_file():return None
+            if not create and not store_exists(database):return None
             self.services[domain] = AgentConversations(self.root, domain, self.flows.engine(kind), mode=self.flows.office.erp.mode)
         return self.services[domain]
 
