@@ -3,6 +3,7 @@ from datetime import date
 from contextlib import asynccontextmanager
 import asyncio
 from pathlib import Path
+import sqlite3
 import sys
 import ipaddress
 import re
@@ -897,6 +898,10 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     @app.exception_handler(Exception)
     async def unexpected(request, exc):
         # No exception, input or path is reflected to the browser.
+        if isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc):
+            # Lock wait exceeded: nothing was committed, the request may simply be retried.
+            return JSONResponse({"detail": "系统正忙，本次操作未保存，请稍后重试。"}, status_code=503,
+                                headers={"Retry-After": "2"})
         return JSONResponse({"detail": "操作未完成，请刷新重试；已有记录不会因此删除。"}, status_code=500)
 
     @app.get("/health")

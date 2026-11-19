@@ -127,11 +127,13 @@ class Store:
     def get(self, object_id, db=None):
         if db is not None:
             return self.row(db.execute("SELECT * FROM records WHERE id=?", (object_id,)).fetchone())
-        with self.connect() as conn:
+        # A standalone lookup is one SELECT: read committed rows without
+        # reserving the writer lock, so reads no longer queue behind writes.
+        with self.readonly() as conn:
             return self.get(object_id, conn)
 
     def list(self, kind=None):
-        with self.connect() as db:
+        with self.readonly() as db:
             if kind:
                 rows = db.execute("SELECT * FROM records WHERE kind=? ORDER BY rowid DESC", (kind,))
             else:

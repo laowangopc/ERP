@@ -313,7 +313,8 @@ class Reporting:
                 if cash_data.get('native_purchase_id') and cash_data.get('status') not in {'cancelled','rejected'}:
                     erp_cash_index[cash_data['native_purchase_id']].append(cash_row)
         result=[];problem_count=0
-        with admin.connect() as adb:
+        # Report-only read: never reserve the native admin writer from inside a report.
+        with admin.readonly() as adb:
             raw_rows=adb.execute("SELECT * FROM records WHERE kind='purchase' ORDER BY rowid DESC").fetchall()
             for raw in raw_rows:
                 row=admin.row(raw);d=row['data'];owner=d.get('office_owner') if isinstance(d.get('office_owner'),dict) else {}
@@ -331,7 +332,7 @@ class Reporting:
                     totals={'accepted_value':'0.00'};problems.append('原生采购金额无法重建：'+str(exc))
                 finance_view=None
                 if purchases and procurement:
-                    try:finance_view=finance.summary(row,adb)
+                    try:finance_view=finance.summary(row,adb,read_only=True)
                     except Exception as exc:problems.append('原生采购财务核对不可读取：'+str(exc))
                 order=procurement.get('order') or {}
                 expected=(finance_view or {}).get('expected',totals.get('accepted_value','0.00'))
@@ -943,7 +944,9 @@ class Reporting:
             if document['data'].get('status')!='cancelled' and source.get('stock_id') and source.get('count_id'):
                 adjustments[(source['stock_id'],source['count_id'])].append(document)
         rows=[]
-        with native.store.connect() as db:
+        # Pure read of the native admin store. The business transaction may already
+        # hold this file attached, so a second BEGIN IMMEDIATE would wait on itself.
+        with native.store.readonly() as db:
             raw_rows=db.execute("SELECT * FROM records WHERE kind='stock_item' AND (json_extract(data,'$.office_tenant_id') IS NULL OR json_extract(data,'$.office_tenant_id')=?) ORDER BY rowid",(self.tenant,)).fetchall()
             for raw in raw_rows:
                 row=native.store.row(raw);data=row['data'];history=list(data.get('history',[]))
