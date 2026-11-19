@@ -178,7 +178,6 @@ class OfficeAttendance(AttendanceSources):
         self.p.basic(identity);staff=self.staff(identity)
         if status and status not in STATES:raise Conflict('请选择有效的考勤状态。')
         if employee_id:self.audience(identity,[employee_id],db)
-        assessment=self.assessment(row,identity,db)
         if not staff:
             own=access.mine(db,identity);employee_id=own['data']['employee_id'] if own and 'BUSINESS_USER' in identity['roles'] else ''
         where="kind=? AND json_extract(data,'$.tenant_id')=? AND json_extract(data,'$.work_date') BETWEEN ? AND ?"
@@ -206,6 +205,7 @@ class OfficeAttendance(AttendanceSources):
             if not allowed:continue
             try:self.authority(row,identity,db,action);actions.append(action)
             except (Conflict,Missing):pass
+        assessment=self.assessment(row,identity,db)
         candidate=self.candidates(row,identity,db);originals=self.files.metadata(row,db)
         if not staff:
             d['history']=[{**{k:deepcopy(x[k]) for k in ('action','at','previous_version')},

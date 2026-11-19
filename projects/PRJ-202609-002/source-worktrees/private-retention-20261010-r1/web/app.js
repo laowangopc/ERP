@@ -51,6 +51,8 @@ const agentGuide = {domain:'admin', cases:[], selected:'', conversation:null};
 let realData = false;
 const today = () => new Date().toLocaleDateString('sv-SE');
 const command = row => ({key:crypto.randomUUID(),version:row.version});
+// Fresh idempotency key for a new form/line; shared by the business form modules.
+const key = () => crypto.randomUUID();
 let testCheck = '<label class="check"><input type="checkbox" name="synthetic" required>我确认这里只填写测试资料，不含真实人员或合同信息。</label>';
 const confirmCheck = '<label class="check"><input type="checkbox" name="confirmed" required>我已核对以上内容，确认记录本次操作。</label>';
 const cloudAdviceCheck = '<label class="check"><input type="checkbox" data-cloud-consent>允许本次问题及受限摘要发往硅基流动（仅已配置的授权职能，受调用预算约束；不自动办理业务）。</label>';

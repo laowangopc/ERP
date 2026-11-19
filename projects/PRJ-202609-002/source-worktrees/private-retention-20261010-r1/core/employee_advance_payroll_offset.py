@@ -5,7 +5,7 @@ from uuid import uuid4
 from core.employee_advance_funding import FinanceRead
 from core.employee_advance_return_rules import MARKER
 from core.store import Conflict,Missing,Store,encoded
-from core.erp_business.repository import fields
+from core.erp_business.repository import PREFIX, fields
 from core.erp_business.upstream_rules import ZERO,decimal,money
 from core.obligation_noncash import KIND as NONCASH_KIND
 

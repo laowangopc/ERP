@@ -25,6 +25,7 @@ Design
   (unique-key dedupe, lock-timeout -> 503) keep working.
 """
 import atexit
+import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from hashlib import sha256
@@ -124,7 +125,6 @@ $f$;
 -- objects/arrays become their JSON text, like SQLite.
 CREATE OR REPLACE FUNCTION public.sq_jv(j jsonb, p text) RETURNS jsonb LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
   SELECT CASE jsonb_typeof(v) WHEN 'boolean' THEN CASE WHEN v = 'true'::jsonb THEN '1'::jsonb ELSE '0'::jsonb END
-           WHEN 'object' THEN to_jsonb(v::text) WHEN 'array' THEN to_jsonb(v::text)
            WHEN 'null' THEN NULL ELSE v END
   FROM (SELECT j #> public.sq_path(p) AS v) s
 $f$;
@@ -136,7 +136,6 @@ CREATE OR REPLACE FUNCTION public.sq_txt(v jsonb) RETURNS text LANGUAGE sql IMMU
 $f$;
 CREATE OR REPLACE FUNCTION public.sq_val(v jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
   SELECT CASE jsonb_typeof(v) WHEN 'boolean' THEN CASE WHEN v = 'true'::jsonb THEN '1'::jsonb ELSE '0'::jsonb END
-           WHEN 'object' THEN to_jsonb(v::text) WHEN 'array' THEN to_jsonb(v::text)
            WHEN 'null' THEN NULL ELSE v END
 $f$;
 CREATE OR REPLACE FUNCTION public.sq_type_of(v jsonb) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
@@ -149,7 +148,7 @@ CREATE OR REPLACE FUNCTION public.sq_jtype(j jsonb, p text DEFAULT '$') RETURNS 
   SELECT public.sq_type_of(j #> public.sq_path(p))
 $f$;
 CREATE OR REPLACE FUNCTION public.sq_jlen(j jsonb, p text DEFAULT '$') RETURNS bigint LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
-  SELECT CASE jsonb_typeof(v) WHEN 'array' THEN jsonb_array_length(v) WHEN 'null' THEN NULL ELSE 0 END
+  SELECT CASE WHEN v IS NULL THEN NULL WHEN jsonb_typeof(v) = 'array' THEN jsonb_array_length(v) ELSE 0 END
   FROM (SELECT j #> public.sq_path(p) AS v) s
 $f$;
 CREATE OR REPLACE FUNCTION public.sq_atom(v jsonb) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
@@ -551,6 +550,12 @@ class Row:
         return "Row(" + repr(dict(zip(self._names, self._values))) + ")"
 
 
+def _json_text(value):
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return value
+
+
 def _convert(value):
     if value is None or isinstance(value, (bytes, bytearray, memoryview)):
         return value
@@ -571,7 +576,10 @@ class Cursor:
     def _make(self, raw):
         if raw is None:
             return None
-        values = tuple(raw[i] for i in self._keep)
+        # A JSON object/array selected through json_extract() arrives decoded; SQLite
+        # returns its compact text. Store data is written sorted and compact, so this
+        # rendering matches the stored text exactly.
+        values = tuple(_json_text(raw[i]) for i in self._keep)
         factory = self.connection.row_factory
         if factory is sqlite3.Row or factory is Row:
             return Row(self._names, values)
@@ -654,7 +662,10 @@ class Connection:
         timeout = os.environ.get("ERP_PG_LOCK_TIMEOUT", "10s")
         self._conn.execute(pgsql.SQL("SET lock_timeout = {}").format(pgsql.Literal(timeout)))
         self._conn.execute(pgsql.SQL("SET search_path TO {}, public").format(pgsql.Identifier(self.schema)))
-        if not readonly:
+        if readonly:
+            # Like SQLite mode=ro: no statement on this connection may write.
+            self._conn.execute("SET default_transaction_read_only = on")
+        else:
             self._ensure_schema(self.schema)
 
     # -- schema helpers

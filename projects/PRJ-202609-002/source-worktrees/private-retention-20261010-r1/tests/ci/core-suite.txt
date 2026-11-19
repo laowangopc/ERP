@@ -1,0 +1,39 @@
+# Per-push CI suite: files that pass on Linux with both SQLite and PostgreSQL.
+# Other test files need the Windows LAN runtime (D:/CodexRuntime, pinned Node, msvcrt)
+# or exercise SQLite files directly; they stay in the full Windows gate.
+tests/test_pgstore.py
+tests/test_admin_stock_checks_boundaries.py
+tests/test_asset_inventory_archive.py
+tests/test_asset_inventory_history.py
+tests/test_asset_inventory_sop.py
+tests/test_asset_inventory_sop_boundaries.py
+tests/test_erp_office_finance.py
+tests/test_erp_office_reports.py
+tests/test_finance_accounts.py
+tests/test_finance_analysis_agent_ui.py
+tests/test_finance_forecast.py
+tests/test_finance_forecast_agent.py
+tests/test_finance_forecast_agent_ui.py
+tests/test_finance_forecast_calendar_ui.py
+tests/test_finance_forecast_question.py
+tests/test_finance_forecast_ui.py
+tests/test_finance_issue_cases.py
+tests/test_finance_upload_limit.py
+tests/test_inventory_sop_readiness.py
+tests/test_inventory_sop_verifier_symbols.py
+tests/test_platform_identity.py
+tests/test_purchase_agent_summary_ui.py
+tests/test_purchase_detail_presentation_ui.py
+tests/test_purchase_followup.py
+tests/test_purchase_followup_api.py
+tests/test_purchase_linked_workflow.py
+tests/test_purchase_order_change_integrity.py
+tests/test_purchase_order_change_links.py
+tests/test_purchase_order_changes.py
+tests/test_purchase_read_tools.py
+tests/test_purchase_workflow_history.py
+tests/test_reimbursement_agent_summary.py
+tests/test_smoke_business_journeys.py
+tests/test_stock_projection_precision.py
+tests/test_finance_planning.py
+tests/test_undefined_name_regressions.py

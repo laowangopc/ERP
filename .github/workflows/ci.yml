@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP: projects/PRJ-202609-002/source-worktrees/private-retention-20261010-r1
+
+jobs:
+  frontend:
+    name: Frontend (typecheck, tests, build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ env.APP }}/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ env.APP }}/frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - name: Legacy scripts reference only defined names
+        run: npm run lint:legacy
+      - run: npm test
+      - run: npm run build
+      - name: Committed bundle matches the source
+        run: git diff --exit-code -- ../web/app
+
+  backend:
+    name: Backend (${{ matrix.database }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: erp
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: erp_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U erp -d erp_ci" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ERP_PG_TEST_URL: postgresql://erp:ci-only-password@127.0.0.1:5432/erp_ci
+      PRJ002_TEST_NODE_EXECUTABLE: /usr/local/bin/node
+    defaults:
+      run:
+        working-directory: ${{ env.APP }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: echo "PRJ002_TEST_NODE_EXECUTABLE=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ${{ env.APP }}/uv.lock
+      - run: uv sync --frozen --group dev --python 3.12
+      - name: Lint (syntax-level)
+        run: uv run ruff check core agents agent production server.py
+      - name: Select database
+        if: matrix.database == 'postgres'
+        run: echo "ERP_DATABASE_URL=$ERP_PG_TEST_URL" >> "$GITHUB_ENV"
+      - name: Core suite
+        run: uv run pytest -q -p no:cacheprovider $(grep -v '^#' tests/ci/core-suite.txt)
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: false
+          tags: erp-workbench:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

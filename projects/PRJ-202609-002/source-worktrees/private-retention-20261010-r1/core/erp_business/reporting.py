@@ -8,7 +8,7 @@ from html import escape
 from collections import defaultdict
 
 from core.erp_attribution_documents import workbook
-from core.store import Conflict, Missing, encoded
+from core.store import Conflict, Missing, Store, encoded
 from .repository import fields, day, identifier, PREFIX, STAFF, DIMENSIONS, SUPPLIER_PROFILE_FIELDS, timestamp
 from .upstream_rules import ZERO, UNIT, decimal, money, quantity
 from .catalog import DEFAULT_ACCOUNTS,OPTIONAL_ACCOUNTS
@@ -3986,6 +3986,18 @@ class Reporting:
                 credit=sum((decimal(entry.get('credit','0')) for entry in entries if accounts.get(entry.get('account'))==purpose),ZERO)
                 if debit!=decimal(debit_expected) or credit!=decimal(credit_expected):problems.append(label+purpose+'科目借贷方向或金额与业务登记不一致')
             return problems
+        def obligation_cash_journal_problems(row,label):
+            """Report the exact posted service-cash voucher shape."""
+            if row.get('data',{}).get('status')!='posted':return []
+            try:self._require_obligation_cash_journal_shape(row)
+            except Conflict as exc:return [label+str(exc)]
+            return []
+        def service_advance_apply_journal_problems(row,label):
+            """Report the exact posted advance-application voucher shape."""
+            if row.get('data',{}).get('status')!='posted':return []
+            try:self._require_service_advance_apply_journal_shape(row)
+            except Conflict as exc:return [label+str(exc)]
+            return []
         result=[];problem_ids=[]
         for accrual in accruals:
             d=accrual['data'];related_credits=[r for r in credits if r['data'].get('accrual_id')==accrual['id']]
