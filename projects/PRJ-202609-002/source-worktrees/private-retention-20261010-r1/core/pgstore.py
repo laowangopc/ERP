@@ -186,6 +186,16 @@ $f$;
 CREATE OR REPLACE FUNCTION public.sq_glob(pattern text, value text) RETURNS boolean LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS $f$
   SELECT value ~ ('^' || replace(replace(replace(regexp_replace(pattern, '([.+(){}|^$\\])', '\\\1', 'g'), '*', '.*'), '?', '.'), '[^', '[^') || '$')
 $f$;
+-- SQLite json_set/json_remove on JSON text (string values, like a bound str parameter).
+CREATE OR REPLACE FUNCTION public.json_set(t text, p text, v text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
+  SELECT jsonb_set(t::jsonb, public.sq_path(p), to_jsonb(v), true)::text
+$f$;
+CREATE OR REPLACE FUNCTION public.json_remove(t text, VARIADIC paths text[]) RETURNS text LANGUAGE plpgsql IMMUTABLE AS $f$
+DECLARE result jsonb := t::jsonb; item text;
+BEGIN
+  FOREACH item IN ARRAY paths LOOP result := result #- public.sq_path(item); END LOOP;
+  RETURN result::text;
+END $f$;
 CREATE OR REPLACE FUNCTION public.instr(haystack text, needle text) RETURNS integer LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$
   SELECT strpos(haystack, needle)
 $f$;
