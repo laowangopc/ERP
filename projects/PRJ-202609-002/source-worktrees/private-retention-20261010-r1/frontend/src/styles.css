@@ -47,3 +47,10 @@ body.shell-v2 .react-more {
   display: block;
   margin: 16px auto 0;
 }
+
+body.shell-v2 .react-page :is(th, td).num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.shell-v2 .react-page td.mono { font-family: var(--data); font-size: 12.5px; color: var(--text-2); }
+body.shell-v2 .react-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
+body.shell-v2 .react-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-right: 10px; vertical-align: middle; }
+body.shell-v2 .business-metrics strong.is-warn { color: var(--warn); }
+body.shell-v2 .react-page tr[data-low] td:first-child { box-shadow: inset 3px 0 0 var(--warn); }

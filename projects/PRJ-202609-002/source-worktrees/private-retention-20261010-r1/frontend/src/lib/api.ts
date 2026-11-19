@@ -82,3 +82,25 @@ export function listWorkItems(query: { q?: string; before?: string }, signal?: A
   if (query.before) params.set('before', query.before);
   return request<Page<WorkItem>>('/api/erp/office/work-items?' + params.toString(), { signal });
 }
+
+/* ------------------------------------------------------------ inventory */
+export interface StockItem {
+  id: string;
+  version: number;
+  quantity: string;
+  count_pending: boolean;
+  fields: {
+    code: string; title: string; specification: string; unit: string; location: string;
+    minimum?: string; target?: string; status?: string;
+  };
+}
+
+export interface StockPage extends Page<StockItem> {
+  can_manage: boolean;
+}
+
+export function listInventory(query: { q?: string; before?: string }, signal?: AbortSignal): Promise<StockPage> {
+  const params = new URLSearchParams({ q: query.q ?? '' });
+  if (query.before) params.set('before', query.before);
+  return request<StockPage>('/api/erp/office/inventory/items?' + params.toString(), { signal });
+}

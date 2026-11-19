@@ -147,10 +147,11 @@ const OfficeWorkUI=(()=>{
         }
       }
       const result=await api(url,body,{},valid);if(!valid()||!result)return;delete form._key;
+      document.dispatchEvent(new CustomEvent('erp:changed',{detail:{page:'office-work'}}));
       await open(result.id);notice(result.superseded?'原操作已保存，工作项此后又有调整；现已打开最新记录。':'已保存工作项，原单与修改历史继续保留。');
     }catch(error){if(valid())notice(error.message,true);}finally{form._busy=false;if(button?.isConnected)button.disabled=false;}
   });
-  function leave(){generation++;dialogs++;selected=null;window.ErpReact?.unmount();}
+  function leave(){generation++;dialogs++;selected=null;window.ErpReact?.unmount('office-work');}
   return {render,leave,open,newForm};
 })();
 window.OfficeWorkUI=OfficeWorkUI;

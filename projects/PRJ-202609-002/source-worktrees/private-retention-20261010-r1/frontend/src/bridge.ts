@@ -11,18 +11,22 @@ export interface ReactBridge {
   version: string;
   has(page: string): boolean;
   mount(page: string, host: HTMLElement): void;
-  unmount(): void;
+  /** Unmount; with a page name, only if that page is the one mounted. */
+  unmount(page?: string): void;
 }
 
 export function createBridge(pages: Record<string, ComponentType>): ReactBridge {
   let root: Root | null = null;
   let container: HTMLElement | null = null;
+  let mounted: string | null = null;
 
-  const unmount = () => {
+  const unmount = (page?: string) => {
+    if (page !== undefined && page !== mounted) return;
     root?.unmount();
     container?.remove();
     root = null;
     container = null;
+    mounted = null;
   };
 
   return {
@@ -37,6 +41,7 @@ export function createBridge(pages: Record<string, ComponentType>): ReactBridge 
       container.dataset.reactPage = page;
       host.replaceChildren(container);
       root = createRoot(container);
+      mounted = page;
       root.render(createElement(StrictMode, null, createElement(Page)));
     },
     unmount,

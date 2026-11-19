@@ -1,4 +1,5 @@
 import { createBridge } from './bridge';
+import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
 import './styles.css';
 
@@ -6,5 +7,6 @@ import './styles.css';
 // classic modules until it is migrated.
 window.ErpReact = createBridge({
   'office-work': Workbench,
+  'office-inventory': Inventory,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

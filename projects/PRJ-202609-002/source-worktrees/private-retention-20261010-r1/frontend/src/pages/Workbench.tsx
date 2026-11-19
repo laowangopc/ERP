@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ApiError, listWorkItems, type WorkItem } from '../lib/api';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import { listWorkItems, type WorkItem } from '../lib/api';
+import { usePagedList } from '../lib/usePagedList';
 
 const DOMAINS = { shared: '跨职能', finance: '财务', admin: '行政采购', legal: '法务', people: '人事' } as const;
 const STATES = {
@@ -21,56 +22,12 @@ const LANES: Lane[] = [
   { title: '人员到薪资', steps: ['假勤', '绩效', '薪资', '入账'], page: 'office-people', attr: { 'data-shell-people-group': 'employee' } },
 ];
 
-type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
-
 export function Workbench() {
-  const [items, setItems] = useState<WorkItem[]>([]);
-  const [next, setNext] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const fetchPage = useCallback((q: string, before: string | undefined, signal: AbortSignal) =>
+    listWorkItems({ q, before }, signal), []);
+  const list = usePagedList<WorkItem>(fetchPage, '工作项暂时无法读取，请重试。', 'office-work');
+  const { items, next, query } = list;
   const [draft, setDraft] = useState('');
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [more, setMore] = useState(false);
-  const controller = useRef<AbortController | null>(null);
-
-  const fetchPage = useCallback(async (q: string, before?: string) => {
-    controller.current?.abort();
-    const abort = new AbortController();
-    controller.current = abort;
-    const page = await listWorkItems({ q, before }, abort.signal);
-    return page;
-  }, []);
-
-  const reload = useCallback(async (q: string) => {
-    setLoad({ status: 'loading' });
-    try {
-      const page = await fetchPage(q);
-      setItems(page.items);
-      setNext(page.next);
-      setLoad({ status: 'ready' });
-    } catch (error) {
-      if ((error as Error).name === 'AbortError') return;
-      setLoad({ status: 'error', message: error instanceof ApiError ? error.message : '工作项暂时无法读取，请重试。' });
-    }
-  }, [fetchPage]);
-
-  useEffect(() => {
-    void reload(query);
-    return () => controller.current?.abort();
-  }, [query, reload]);
-
-  const loadMore = async () => {
-    if (!next) return;
-    setMore(true);
-    try {
-      const page = await fetchPage(query, next);
-      setItems((current) => [...current, ...page.items]);
-      setNext(page.next);
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') setLoad({ status: 'error', message: (error as Error).message });
-    } finally {
-      setMore(false);
-    }
-  };
 
   const counts = useMemo(() => ({
     pending: items.filter((x) => x.data.status === 'pending' || x.data.status === 'in_progress').length,
@@ -82,7 +39,7 @@ export function Workbench() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setQuery(draft.trim());
+    list.setQuery(draft.trim());
   };
 
   return (
@@ -124,30 +81,30 @@ export function Workbench() {
             <input type="search" value={draft} maxLength={160} placeholder="按名称查找" onChange={(e) => setDraft(e.target.value)} />
           </label>
           <button type="submit">查询</button>
-          {query && <button type="button" className="quiet" onClick={() => { setDraft(''); setQuery(''); }}>清除条件</button>}
+          {query && <button type="button" className="quiet" onClick={() => { setDraft(''); list.setQuery(''); }}>清除条件</button>}
         </form>
 
-        {load.status === 'loading' && <p className="shell-loading">正在读取本人可查看的工作项…</p>}
-        {load.status === 'error' && (
+        {list.state.status === 'loading' && <p className="shell-loading">正在读取本人可查看的工作项…</p>}
+        {list.state.status === 'error' && (
           <div className="react-error" role="alert">
-            <p>{load.message}</p>
-            <button type="button" onClick={() => void reload(query)}>重新读取</button>
+            <p>{list.state.message}</p>
+            <button type="button" onClick={() => void list.reload()}>重新读取</button>
           </div>
         )}
-        {load.status === 'ready' && items.length === 0 && (
+        {list.state.status === 'ready' && items.length === 0 && (
           <div className="wb-empty">
             <strong>{query ? '没有符合条件的工作项' : '还没有本人可查看的工作项'}</strong>
             <p className="small muted">新建一条工作项，或从原单页面发起跟进。</p>
           </div>
         )}
-        {load.status === 'ready' && items.length > 0 && (
+        {list.state.status === 'ready' && items.length > 0 && (
           <ul className="wb-items">
             {items.map((item) => <WorkRow key={item.id} item={item} />)}
           </ul>
         )}
-        {load.status === 'ready' && next && (
-          <button type="button" className="react-more" disabled={more} onClick={() => void loadMore()}>
-            {more ? '正在读取…' : '加载更多'}
+        {list.state.status === 'ready' && next && (
+          <button type="button" className="react-more" disabled={list.loadingMore} onClick={() => void list.loadMore()}>
+            {list.loadingMore ? '正在读取…' : '加载更多'}
           </button>
         )}
       </section>
