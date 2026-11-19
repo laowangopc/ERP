@@ -7,6 +7,8 @@ window.OfficeInventoryUI=(()=>{
   function scope(dialog=false){const c={epoch,csrf:state.csrf,nav:state.navigationGeneration,dialog:state.dialogGeneration};return ()=>epoch===c.epoch&&state.csrf===c.csrf&&state.navigationGeneration===c.nav&&state.page==='office-inventory'&&(!dialog||(state.dialogGeneration===c.dialog&&state.dialogOwner==='office-inventory'&&$('#detail').open));}
   async function render(){
     epoch++;selected=null;const valid=scope();heading('库存查询','按时点查看余额、批次和来源；库存变动回到原业务单据核对。','');$('#content').innerHTML='<p>正在读取库存目录…</p>';
+    // Migrated page: React renders the list; detail, forms and uploads stay here.
+    if(window.ErpReact?.has('office-inventory')){window.ErpReact.mount('office-inventory',$('#content'));return;}
     try{
       const result=await api(base+'?'+new URLSearchParams({q:query,...(cursor?{before:cursor}:{})}),undefined,{},valid);if(!valid()||!result)return;
       $('#page-actions').innerHTML=result.can_manage?'<button data-inventory="create">登记库存品目</button>':'';
@@ -59,10 +61,10 @@ window.OfficeInventoryUI=(()=>{
         else Object.assign(body,{version:selected.item.version,note:data.get('note'),occurred_on:data.get('occurred_on'),evidence_ids:data.getAll('evidence_ids')});
         saved=await api(action==='create'?base:path(selected.item.id)+'/configure',body,{},valid);
       }
-      if(valid()&&saved){delete formElement._key;await open(saved.id);}
+      if(valid()&&saved){delete formElement._key;document.dispatchEvent(new CustomEvent('erp:changed',{detail:{page:'office-inventory'}}));await open(saved.id);}
     }catch(error){if(valid())notice(error.message,true);}finally{if(formElement.isConnected){formElement._pending=false;frozen.forEach(([element,disabled])=>{if(element.isConnected)element.disabled=disabled;});if(submit)submit.disabled=false;}}
   });
   document.addEventListener('input',event=>{const formElement=event.target.closest('form[id^="office-inventory-"]');if(formElement&&!formElement._pending)delete formElement._key;});
-  function leave(){epoch++;}
+  function leave(){epoch++;window.ErpReact?.unmount('office-inventory');}
   return {render,leave};
 })();

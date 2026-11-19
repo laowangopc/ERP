@@ -8,7 +8,7 @@ from html import escape
 from collections import defaultdict
 
 from core.erp_attribution_documents import workbook
-from core.store import Conflict, Missing, encoded
+from core.store import Conflict, Missing, Store, encoded
 from .repository import fields, day, identifier, PREFIX, STAFF, DIMENSIONS, SUPPLIER_PROFILE_FIELDS, timestamp
 from .upstream_rules import ZERO, UNIT, decimal, money, quantity
 from .catalog import DEFAULT_ACCOUNTS,OPTIONAL_ACCOUNTS
@@ -313,7 +313,8 @@ class Reporting:
                 if cash_data.get('native_purchase_id') and cash_data.get('status') not in {'cancelled','rejected'}:
                     erp_cash_index[cash_data['native_purchase_id']].append(cash_row)
         result=[];problem_count=0
-        with admin.connect() as adb:
+        # Report-only read: never reserve the native admin writer from inside a report.
+        with admin.readonly() as adb:
             raw_rows=adb.execute("SELECT * FROM records WHERE kind='purchase' ORDER BY rowid DESC").fetchall()
             for raw in raw_rows:
                 row=admin.row(raw);d=row['data'];owner=d.get('office_owner') if isinstance(d.get('office_owner'),dict) else {}
@@ -331,7 +332,7 @@ class Reporting:
                     totals={'accepted_value':'0.00'};problems.append('原生采购金额无法重建：'+str(exc))
                 finance_view=None
                 if purchases and procurement:
-                    try:finance_view=finance.summary(row,adb)
+                    try:finance_view=finance.summary(row,adb,read_only=True)
                     except Exception as exc:problems.append('原生采购财务核对不可读取：'+str(exc))
                 order=procurement.get('order') or {}
                 expected=(finance_view or {}).get('expected',totals.get('accepted_value','0.00'))
@@ -943,7 +944,9 @@ class Reporting:
             if document['data'].get('status')!='cancelled' and source.get('stock_id') and source.get('count_id'):
                 adjustments[(source['stock_id'],source['count_id'])].append(document)
         rows=[]
-        with native.store.connect() as db:
+        # Pure read of the native admin store. The business transaction may already
+        # hold this file attached, so a second BEGIN IMMEDIATE would wait on itself.
+        with native.store.readonly() as db:
             raw_rows=db.execute("SELECT * FROM records WHERE kind='stock_item' AND (json_extract(data,'$.office_tenant_id') IS NULL OR json_extract(data,'$.office_tenant_id')=?) ORDER BY rowid",(self.tenant,)).fetchall()
             for raw in raw_rows:
                 row=native.store.row(raw);data=row['data'];history=list(data.get('history',[]))
@@ -3983,6 +3986,18 @@ class Reporting:
                 credit=sum((decimal(entry.get('credit','0')) for entry in entries if accounts.get(entry.get('account'))==purpose),ZERO)
                 if debit!=decimal(debit_expected) or credit!=decimal(credit_expected):problems.append(label+purpose+'科目借贷方向或金额与业务登记不一致')
             return problems
+        def obligation_cash_journal_problems(row,label):
+            """Report the exact posted service-cash voucher shape."""
+            if row.get('data',{}).get('status')!='posted':return []
+            try:self._require_obligation_cash_journal_shape(row)
+            except Conflict as exc:return [label+str(exc)]
+            return []
+        def service_advance_apply_journal_problems(row,label):
+            """Report the exact posted advance-application voucher shape."""
+            if row.get('data',{}).get('status')!='posted':return []
+            try:self._require_service_advance_apply_journal_shape(row)
+            except Conflict as exc:return [label+str(exc)]
+            return []
         result=[];problem_ids=[]
         for accrual in accruals:
             d=accrual['data'];related_credits=[r for r in credits if r['data'].get('accrual_id')==accrual['id']]

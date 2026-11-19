@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
 from core.contracts import Input
-from core.store import Missing
+from core.store import Missing, store_exists
 from core.finance_forecast_question import forecast_window
 from core.reimbursement_summary import reimbursement_period
 from core.purchase_summary import purchase_period
@@ -142,7 +142,7 @@ class AgentHub:
                 raise HTTPException(404, "助手不存在。")
             database = Path(root) / domain / "agent-conversations" / (
                 "records.sqlite3" if mode == "production" else "test.sqlite3")
-            if domain not in self._conversations and not database.is_file():
+            if domain not in self._conversations and not store_exists(database):
                 raise Missing("没有找到这条对话，请重新选择。")
             return conversations(domain)
 

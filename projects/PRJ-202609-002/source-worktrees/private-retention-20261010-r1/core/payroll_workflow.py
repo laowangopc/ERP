@@ -11,7 +11,7 @@ from uuid import UUID
 from core.offboarding_settlement import PeopleReads
 from core.payroll_summary import _database
 from core.people_lifecycle_workflow import PeopleLifecycleActions
-from core.store import Conflict, Missing, encoded
+from core.store import Conflict, Missing, encoded, open_readonly
 from core.workflow_models import Definition
 from core.workflows import timestamp
 from people_domain.payroll import SourceCommand
@@ -80,7 +80,7 @@ class PeoplePayrollActions(PeopleLifecycleActions):
             yield PeopleReads(db, participant.alias)
             return
         path, identity = _database(self.service.people)
-        connection = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=10)
+        connection = open_readonly(path, timeout=10)
         try:
             connection.row_factory = sqlite3.Row
             connection.execute('PRAGMA query_only=ON'); connection.execute('BEGIN')

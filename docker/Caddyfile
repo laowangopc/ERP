@@ -1,0 +1,56 @@
+# Mirrors deploy/gateway.py: check the browser Origin at the edge, then present
+# loopback Host/Origin to the app, which trusts nothing else.
+{
+	admin off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_body 20s
+			read_header 10s
+			write 60s
+			idle 2m
+		}
+	}
+}
+
+{$ERP_SITE_ADDRESS} {
+	tls internal
+	encode zstd gzip
+
+	@foreign_origin {
+		header Origin *
+		not header Origin {$ERP_PUBLIC_ORIGIN}
+	}
+	@unsafe_missing_origin {
+		method POST PUT PATCH DELETE
+		not header Origin *
+		not {
+			path /api/tools/*
+			header_regexp Authorization "^Bearer[ \t]+[^ \t]+$"
+		}
+	}
+	handle @foreign_origin {
+		respond "origin not allowed" 403
+	}
+	handle @unsafe_missing_origin {
+		respond "origin required for write" 403
+	}
+	handle {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy 127.0.0.1:8000 {
+			header_up Host 127.0.0.1:8000
+			header_up Origin "http://127.0.0.1:8000"
+			header_up X-Forwarded-Proto http
+			header_up X-Forwarded-Host {$ERP_PUBLIC_ORIGIN}
+			header_down -Server
+			header_down Set-Cookie "(?i)^(.*)$" "$1; Secure"
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+		}
+	}
+}

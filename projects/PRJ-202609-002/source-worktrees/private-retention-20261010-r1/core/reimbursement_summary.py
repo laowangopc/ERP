@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 import re
 import sqlite3
+from core.store import is_postgres_store, open_readonly
 from uuid import UUID
 
 from core.store import Conflict, Missing, Store
@@ -56,6 +57,8 @@ def unavailable():
 
 def _database(store):
     path = Path(store.path).absolute()
+    if is_postgres_store(path):
+        return path, ('postgresql', str(path))
     if path.parent != Path(store.root).absolute() or str(path).startswith('\\\\'):
         raise ValueError('finance database path mismatch')
     for item in (path, *path.parents):
@@ -76,7 +79,7 @@ def _amount(value, *, signed=False):
 @contextmanager
 def _snapshot(store, expected):
     path, identity = _database(store)
-    database = sqlite3.connect(path.as_uri()+'?mode=ro', uri=True, timeout=10)
+    database = open_readonly(path, timeout=10)
     try:
         database.row_factory = sqlite3.Row
         database.execute('PRAGMA query_only=ON')

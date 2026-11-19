@@ -8,6 +8,7 @@ from decimal import InvalidOperation
 import json
 from pathlib import Path
 import sqlite3
+from core.store import open_readonly
 from uuid import UUID
 
 
@@ -80,7 +81,7 @@ def finance_account_summary(cashbook):
         with cashbook.lock:
             # mode=ro prevents creating a missing database; query_only also
             # rejects writes from a mistakenly writing native read helper.
-            db = sqlite3.connect(Path(cashbook.store.path).absolute().as_uri()+'?mode=ro', uri=True, timeout=10)
+            db = open_readonly(Path(cashbook.store.path).absolute(), timeout=10)
             try:
                 db.row_factory = sqlite3.Row
                 db.execute('PRAGMA query_only=ON')

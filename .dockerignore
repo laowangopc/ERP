@@ -1,0 +1,14 @@
+.git
+**/__pycache__
+**/*.pyc
+**/node_modules
+**/.venv
+**/tests
+**/test-results
+**/*.sqlite3
+**/*.sqlite3-journal
+docker/secrets
+docker/.env
+SOURCE-MANIFEST.json
+projects/PRJ-202608-006/source/finance-receipts/fixtures
+projects/PRJ-202608-006/source/finance-receipts/app/tests

@@ -24,6 +24,7 @@ window.OfficeBusinessUI=(()=>{
   actionLabels.deliver='登记交付';
   Object.assign(actionLabels,{budget_adjust:'调整预算',budget_usage:'更新预算占用'});
   Object.assign(actionLabels,{'expense_submit':'报销提交','expense_approve':'报销核准','expense_return':'报销退回','expense_cancel':'报销取消','expense_reopen':'报销重新核对','expense_edit':'报销修改','expense_review-budget':'预算核对','expense_settle':'报销资金归属','expense_release':'解除报销资金归属','expense_close':'报销办结','expense_review-duplicates':'报销查重核对'});
+  let groupHint='';
   let tab='overview',generation=0,profile=null,current=null,query='',status='',cursor='';
   let dateFrom='',dateTo='',summary=null,filters={},inventoryAsOf='',inventoryItem='',inventoryWarehouse='',inventoryLot='';
   const kind=row=>row.kind.replace('erp_business_','');
@@ -49,22 +50,28 @@ window.OfficeBusinessUI=(()=>{
     const root=base+path+'/detail/'+encodeURIComponent(id),links=['xlsx','html','md'].map(format=>'<a class="button secondary" download href="'+esc(root+'/download/'+format+'?'+query)+'">下载'+({xlsx:'Excel',html:'中文报告',md:'Markdown'}[format])+'</a>').join(' · ');
     openDialog('对象详情 · '+id,'<section class="panel"><p>'+esc(result.basis||'按原始业务记录与来源版本只读重建。')+'</p><p>'+links+'</p><table class="business-table"><thead><tr><th>字段</th><th>值</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></section>','office-business');
   }
-  function tabs(){
-    const visible=staff()?['overview','budget','budget_adjustment','budget_usage','requisition','quotation','award','order','order_change','sale_order_change','sale_advance','sale_advance_apply','receipt','bill','bill_correction','payment','return','stock_document','stock_correction','inventory','expense_accrual','expense_settlement','sale_quotation','sale_order','sale_delivery','sale_invoice','sale_return','sale_collection','customer','fixed_asset','asset_acquisition','asset_depreciation','asset_operation','asset_disposal','asset_repair_accrual','asset_repair_payment','manual_journal','journal','void_request','period_request','item','warehouse','account','period','report']:['requisition','quotation','order','order_change','sale_order_change','receipt','sale_quotation','sale_order','sale_delivery'];
-    if(staff())visible.splice(visible.indexOf('payment')+1,0,'purchase_advance','purchase_advance_apply','settlement_adjustment');
-    if(staff())visible.splice(visible.indexOf('manual_journal'),0,'native_cash_journal','native_cash_link','profit_close');
-    if(staff())visible.splice(visible.indexOf('profit_close'),0,'period_source_review','period_source_receipt');
-    if(profile?.payroll_access)visible.splice(1,0,'payroll_native');
-    if(staff())visible.splice(1,0,'native_obligations','service_accrual','service_credit','obligation_cash','service_advance_apply','obligation_conclusion');
-    visible.splice(visible.indexOf('expense_settlement')+1,0,...(staff()?['payroll_accrual','payroll_settlement','social_rule','social_enrollment','social_contribution','social_settlement']:[]));
-    const groupDefs=[
+  const groupCatalog=[
       {id:'procurement',label:'采购到付款',hint:'需求 → 订单 → 收货 → 应付 → 付款',keys:['requisition','quotation','award','order','order_change','purchase_advance','purchase_advance_apply','receipt','bill','bill_correction','payment','return','settlement_adjustment']},
       {id:'inventory',label:'库存与资产',hint:'库存单据、盘点、资产卡片',keys:['stock_document','stock_correction','inventory','item','warehouse','fixed_asset','asset_acquisition','asset_depreciation','asset_operation','asset_disposal','asset_repair_accrual','asset_repair_payment']},
       {id:'finance',label:'费用、资金与总账',hint:'报销、预算、资金、凭证、结账',keys:['overview','budget','budget_adjustment','budget_usage','expense_accrual','expense_settlement','native_cash_journal','native_cash_link','native_obligations','service_accrual','service_credit','obligation_cash','service_advance_apply','obligation_conclusion','manual_journal','journal','void_request','period_request','profit_close','period_source_review','period_source_receipt','report']},
       {id:'sales',label:'销售与收款',hint:'报价、订单、交付、发票、收款',keys:['customer','sale_quotation','sale_order','sale_order_change','sale_advance','sale_advance_apply','sale_delivery','sale_invoice','sale_return','sale_collection']},
       {id:'payroll',label:'工资与社保',hint:'工资核准、入账、缴费和付款',keys:['payroll_native','payroll_accrual','payroll_settlement','social_rule','social_enrollment','social_contribution','social_settlement']},
       {id:'setup',label:'账套与资料',hint:'科目、会计月份和历史报告',keys:['account','period']}
-    ].map(group=>({...group,keys:group.keys.filter(key=>visible.includes(key))})).filter(group=>group.keys.length);
+  ];
+  function visibleKeys(isStaff=staff(),payrollAccess=!!profile?.payroll_access){
+    const visible=isStaff?['overview','budget','budget_adjustment','budget_usage','requisition','quotation','award','order','order_change','sale_order_change','sale_advance','sale_advance_apply','receipt','bill','bill_correction','payment','return','stock_document','stock_correction','inventory','expense_accrual','expense_settlement','sale_quotation','sale_order','sale_delivery','sale_invoice','sale_return','sale_collection','customer','fixed_asset','asset_acquisition','asset_depreciation','asset_operation','asset_disposal','asset_repair_accrual','asset_repair_payment','manual_journal','journal','void_request','period_request','item','warehouse','account','period','report']:['requisition','quotation','order','order_change','sale_order_change','receipt','sale_quotation','sale_order','sale_delivery'];
+    if(isStaff)visible.splice(visible.indexOf('payment')+1,0,'purchase_advance','purchase_advance_apply','settlement_adjustment');
+    if(isStaff)visible.splice(visible.indexOf('manual_journal'),0,'native_cash_journal','native_cash_link','profit_close');
+    if(isStaff)visible.splice(visible.indexOf('profit_close'),0,'period_source_review','period_source_receipt');
+    if(payrollAccess)visible.splice(1,0,'payroll_native');
+    if(isStaff)visible.splice(1,0,'native_obligations','service_accrual','service_credit','obligation_cash','service_advance_apply','obligation_conclusion');
+    visible.splice(visible.indexOf('expense_settlement')+1,0,...(isStaff?['payroll_accrual','payroll_settlement','social_rule','social_enrollment','social_contribution','social_settlement']:[]));
+    return visible;
+  }
+  function tabs(){
+    const visible=visibleKeys();
+    const groupDefs=groupCatalog.map(group=>({...group,keys:group.keys.filter(key=>visible.includes(key))})).filter(group=>group.keys.length);
+    if(groupHint){const hinted=groupDefs.find(group=>group.id===groupHint);groupHint='';if(hinted&&!hinted.keys.includes(tab))tab=hinted.keys[0];}
     let active=groupDefs.find(group=>group.keys.includes(tab))||groupDefs[0];
     if(!active)return '';
     if(!active.keys.includes(tab))tab=active.keys[0];
@@ -88,12 +95,14 @@ window.OfficeBusinessUI=(()=>{
       if(tab==='payroll_native'){await OfficePayrollUI.render(valid);return;}
       if(tab==='native_obligations'){await OfficeObligationsUI.render(valid);return;}
       if(tab==='inventory'){await renderInventory(valid);return;}
-      const params=new URLSearchParams({q:query,status,limit:'50',...(cursor?{before:cursor}:{})});
-      const collection=typedSurfaces[tab]||('/documents/'+tab);
+      // "按报价生成订单" is an action on approved quotations, not a document kind of its own.
+      const awardView=tab==='award';
+      const params=new URLSearchParams({q:query,status:awardView&&!status?'approved':status,limit:'50',...(cursor?{before:cursor}:{})});
+      const collection=typedSurfaces[tab]||('/documents/'+(awardView?'quotation':tab));
       const result=await api(base+collection+'?'+params,undefined,{},valid);if(!valid()||!result)return;
       const search='<form id="business-search" class="business-search"><label>编号或名称<input name="q" value="'+esc(query)+'" maxlength="160"></label><label>办理状态<select name="status"><option value="">全部</option>'+Object.entries(statusLabels).map(([k,v])=>'<option value="'+k+'" '+(status===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><button type="submit">查询</button>'+btn('reset','重置')+'</form>';
-    const rows=result.items.map(row=>{const d=row.data,typed=typedSurfaces[tab],downloads=typed?['xlsx','html','md'].map(format=>'<a href="'+base+typed+'/'+encodeURIComponent(row.id)+'/download/'+format+'">下载'+({xlsx:'Excel',html:'中文报告',md:'Markdown'}[format])+'</a>').join(' · '):'';return '<tr>'+td(d.code)+td(d.title||d.name||d.invoice_number||d.month||d.target_code||labels[kind(row)])+td(recordState(row))+td(d.posting_date||d.effective_on||d.order_date||d.requested_date||d.quoted_on||d.quoted_date||d.month||d.recorded_at?.slice(0,10)||d.date_from||'—')+td(amount(row)?money(amount(row)):'—',true)+'<td>'+ (tab==='report'?['xlsx','html','md'].map(format=>'<a href="'+base+'/reports/'+encodeURIComponent(row.id)+'/'+format+'">下载'+({xlsx:'Excel',html:'中文报告',md:'Markdown'}[format])+'</a>').join(' · '):btn('open','查看与办理','data-id="'+esc(row.id)+'"')+(downloads?' · '+downloads:''))+'</td></tr>';});
-      $('#business-body').innerHTML=search+table(['编号','名称或来源','状态','业务日期','金额（元）','办理'],rows)+(result.next?btn('next','下一页','data-id="'+esc(result.next)+'"'):'')+(tab==='receipt'?'<p class="muted">从已批准的采购订单登记收货，保留订单和每次入库记录。</p>':'');
+    const rows=result.items.map(row=>{const d=row.data,typed=typedSurfaces[tab],downloads=typed?['xlsx','html','md'].map(format=>'<a href="'+base+typed+'/'+encodeURIComponent(row.id)+'/download/'+format+'">下载'+({xlsx:'Excel',html:'中文报告',md:'Markdown'}[format])+'</a>').join(' · '):'';return '<tr>'+td(d.code)+td(d.title||d.name||d.invoice_number||d.month||d.target_code||labels[kind(row)])+'<td><span class="biz-state" data-state="'+esc(row.data.status||'')+'">'+esc(recordState(row))+'</span></td>'+td(d.posting_date||d.effective_on||d.order_date||d.requested_date||d.quoted_on||d.quoted_date||d.month||d.recorded_at?.slice(0,10)||d.date_from||'—')+td(amount(row)?money(amount(row)):'—',true)+'<td>'+ (tab==='report'?['xlsx','html','md'].map(format=>'<a href="'+base+'/reports/'+encodeURIComponent(row.id)+'/'+format+'">下载'+({xlsx:'Excel',html:'中文报告',md:'Markdown'}[format])+'</a>').join(' · '):btn('open','查看与办理','data-id="'+esc(row.id)+'"')+(downloads?' · '+downloads:''))+'</td></tr>';});
+      $('#business-body').innerHTML=search+table(['编号','名称或来源','状态','业务日期','金额（元）','办理'],rows)+(result.next?btn('next','下一页','data-id="'+esc(result.next)+'"'):'')+(tab==='receipt'?'<p class="muted">从已批准的采购订单登记收货，保留订单和每次入库记录。</p>':'')+(tab==='award'?'<p class="muted">这里列出已批准的供应商报价。打开报价后使用“按报价生成订单”，订单保留报价、需求和审批来源。</p>':'');
     }catch(error){if(valid()){notice(error.message,true);$('#content').innerHTML='<section class="panel"><p>业务资料暂时无法读取，请刷新重试。</p></section>';}}
   }
   async function renderInventory(valid){
@@ -152,7 +161,7 @@ window.OfficeBusinessUI=(()=>{
     if(coverage)$('#business-body').insertAdjacentHTML('beforeend','<section class="panel"><h2>存量报销预算核对</h2><p>应核对 '+esc(coverage.required)+' 份 · 已有预算预留或费用来源 '+esc(coverage.covered)+' 份 · 尚未核对 '+esc(coverage.missing)+' 份。</p><p>'+esc(coverage.basis)+'</p>'+(coverage.missing?'<p>请先在未核对的原报销申请办理“核对预算”。当前预算来源清单尚未包含这些申请，新提交或审批前须先补齐。</p>':'<p>当前应核对申请已有对应来源，具体额度仍按所选预算月份与归属检查。</p>')+'</section>');
   }
   function renderAssetSummary(){
-    if(!summary)return;const integrityParams=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});const m=summary.metrics,inventoryValuation=summary.inventory_valuation_integrity||{},purchasePayment=summary.purchase_payment_integrity||{},purchaseReversal=summary.purchase_reversal_integrity||{},purchaseChange=summary.purchase_change_integrity||{},purchaseSettlement=summary.purchase_settlement_integrity||{},financeReversal=summary.finance_reversal_integrity||{},employeeAdvanceSource=summary.employee_advance_source_integrity||{};
+    if(!summary)return;const integrityParams=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});const salesSourceIntegrity=summary.sales_source_integrity||{},salesReversalIntegrity=summary.sales_reversal_integrity||{},stockCorrectionIntegrity=summary.stock_correction_integrity||{};const m=summary.metrics,inventoryValuation=summary.inventory_valuation_integrity||{},purchasePayment=summary.purchase_payment_integrity||{},purchaseReversal=summary.purchase_reversal_integrity||{},purchaseChange=summary.purchase_change_integrity||{},purchaseSettlement=summary.purchase_settlement_integrity||{},financeReversal=summary.finance_reversal_integrity||{},employeeAdvanceSource=summary.employee_advance_source_integrity||{};
     renderFinancialStatements();
     const nativeInventory=summary.native_inventory||{};
     if(nativeInventory.available)$('#business-body').insertAdjacentHTML('beforeend','<section class="panel"><h2>原生耗材库存与盘点</h2><p>截至 '+esc(nativeInventory.date_to||summary.date_to)+'，原生耗材品目 '+esc(String((nativeInventory.items||[]).length))+' 个 · 待核准盘点 '+esc(String(nativeInventory.pending_count||0))+' 个 · 低库存 '+esc(String(nativeInventory.low_stock_count||0))+' 个 · 待形成 ERP 调整 '+esc(String(nativeInventory.adjustment_pending_count||0))+' 个。这里读取原生库存事件、盘点状态和补货任务，不自动改写 ERP 库存流水。已核准的差异可从本表生成库存调整草稿，并继续按库存审批流程办理。</p>'+table(['品目','位置','截至数量','当前数量','最低库存','低库存','补货状态','补货需求','关联采购数','盘点状态','盘点差异','ERP调整状态','已关联ERP调整','盘点日期','盘点预期/实数','历史数','办理'],(nativeInventory.items||[]).map(x=>'<tr>'+td(x.code+' · '+x.title)+td(x.location)+td(x.as_of_quantity+' '+x.unit,true)+td(x.current_quantity+' '+x.unit,true)+td(x.minimum+' '+x.unit,true)+td(x.low_stock?'是':'否')+td(x.replenishment_status==='open'?'补货中':x.replenishment_status==='closed'?'已补足':'无补货任务')+td(x.replenishment_needed+' '+x.unit,true)+td(x.replenishment_purchase_count,true)+td(x.count_status==='pending'?'待核准':x.count_status==='resolved'?'已核准':x.count_status==='cancelled'?'已撤销':'未盘点')+td(x.count_difference+' '+x.unit,true)+td(x.adjustment_status)+(x.adjustment_document_id?'<td>'+btn('open',x.adjustment_document_code||'查看ERP调整','data-id="'+esc(x.adjustment_document_id)+'"')+'</td>':'<td>—</td>')+td(x.count_on||'—')+td((x.count_expected||'—')+' / '+(x.counted||'—'),true)+td(x.history_count,true)+'<td>'+(x.adjustment_status==='待形成ERP调整'?btn('native-inventory-adjustment','办理ERP调整','data-stock-id="'+esc(x.id)+'"'):'—')+'</td></tr>'))+'</section>');
@@ -429,7 +438,7 @@ window.OfficeBusinessUI=(()=>{
   function actionDialog(action){
     const row=current.record;
     if(action==='edit'){OfficeBusinessForms.open(kind(row),row);return;}
-    if(action==='award'){if(k==='sale_quotation'){OfficeSalesForms.open('sale_quotation_award',row);return;}OfficeBusinessForms.open('award',row);return;}
+    if(action==='award'){if(kind(row)==='sale_quotation'){OfficeSalesForms.open('sale_quotation_award',row);return;}OfficeBusinessForms.open('award',row);return;}
     if(action==='receive'){OfficeBusinessForms.open('receipt',null,{order:row});return;}
     if(action==='deliver'){OfficeBusinessForms.open('sale_delivery',null,{order:row});return;}
     const dates=['request_void'].includes(action)?'<label>冲销记账日期<input type="date" name="posting_date" value="'+esc(today())+'" required></label>':'';
@@ -512,7 +521,15 @@ window.OfficeBusinessUI=(()=>{
       else if(form.id==='business-action')await act(form);else await upload(form);
     })().catch(error=>notice(error.message,true)).finally(()=>buttons.forEach(x=>x.disabled=false));
   });
-  return {render,open,leave(){generation++;current=null;if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
+  function select({group='',tab:next=''}={}){
+    const preferred={procurement:'requisition',inventory:'stock_document',finance:'overview',sales:'sale_order',payroll:'payroll_native',setup:'account'};
+    if(next&&labels[next])tab=next;
+    else if(group){const found=catalog().find(x=>x.id===group),keys=found?found.keys.map(x=>x.key):[];if(keys.length)tab=keys.includes(preferred[group])?preferred[group]:keys[0];groupHint=group;}
+    cursor='';query='';status='';
+  }
+  function active(){const found=catalog().find(group=>group.keys.some(x=>x.key===tab));return {tab,label:labels[tab]||'',group:found?.id||'',groupLabel:found?.label||''};}
+  function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
+  return {select,catalog,active,render,open,leave(){generation++;current=null;if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();

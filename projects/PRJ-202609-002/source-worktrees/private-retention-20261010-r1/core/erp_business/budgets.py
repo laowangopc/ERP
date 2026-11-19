@@ -12,7 +12,7 @@ from decimal import Decimal
 import json
 
 from core.store import Conflict, encoded
-from .repository import fields, text, day, unique_lines, identifier, DIMENSIONS, timestamp
+from .repository import fields, text, day, unique_lines, identifier, DIMENSIONS, timestamp, PREFIX
 from .upstream_rules import ZERO, UNIT, decimal, money
 from .valuation import apportion
 from .expense_budget import sources as expense_commitment_sources,native_candidates

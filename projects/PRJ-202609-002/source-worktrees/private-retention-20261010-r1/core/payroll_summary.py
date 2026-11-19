@@ -8,6 +8,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 import sqlite3
+from core.store import is_postgres_store, open_readonly
 
 MAX_BATCHES = 50
 MAX_SOURCE_ROWS = 1200
@@ -28,6 +29,8 @@ def unavailable():
 
 def _database(store):
     path = Path(store.path).absolute()
+    if is_postgres_store(path):
+        return path, ('postgresql', str(path))
     if path.parent != Path(store.root).absolute() or str(path).startswith('\\\\'):
         raise ValueError('payroll database path mismatch')
     for item in (path, *path.parents):
@@ -105,7 +108,7 @@ def payroll_summary(service):
                 raise ValueError('invalid payroll summary date')
             path, identity = _database(store)
             # No Store.connect(): a missing source must never be recreated.
-            db = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=10)
+            db = open_readonly(path, timeout=10)
             try:
                 db.row_factory = sqlite3.Row
                 db.execute('PRAGMA query_only=ON')

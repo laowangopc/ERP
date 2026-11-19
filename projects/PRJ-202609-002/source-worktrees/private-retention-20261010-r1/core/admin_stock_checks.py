@@ -8,6 +8,7 @@ from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
 import sqlite3
+from core.store import is_postgres_store, open_readonly
 import stat
 from uuid import UUID
 
@@ -79,6 +80,8 @@ def plain_database(path, mode):
     path = Path(path).absolute()
     if path.name != ('records.sqlite3' if mode == 'production' else 'test.sqlite3'):
         raise ValueError('unexpected stock database path')
+    if is_postgres_store(path):
+        return path
     for part in (path, *path.parents):
         meta = part.lstat()
         if stat.S_ISLNK(meta.st_mode) or getattr(meta, 'st_file_attributes', 0) & 0x400:
@@ -242,7 +245,7 @@ def admin_stock_checks(service):
             if type(today) is not date:
                 raise ValueError('invalid stock check date')
             path = plain_database(store.path, store.mode)
-            db = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=10)
+            db = open_readonly(path, timeout=10)
             try:
                 db.row_factory = sqlite3.Row
                 db.execute('PRAGMA query_only=ON')

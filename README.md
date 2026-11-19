@@ -19,9 +19,10 @@
 
 ## 技术结构
 
-- Python 3.12 / FastAPI：业务 API、认证权限、版本控制、不可变业务历史。
-- SQLite：ERP、财务、法务、人事及流程各自的数据存储。
-- 原生 JavaScript / HTML / CSS：业务 Agent 前端和职能 ERP 页面。
+- Python 3.12 / FastAPI：业务 API、认证权限、版本控制、不可变业务历史；依赖由 `pyproject.toml` + `uv.lock` 锁定。
+- 数据库：PostgreSQL 16（`ERP_DATABASE_URL`，每个业务域一个 schema，见 `core/pgstore.py`）；未配置时仍使用各业务域 SQLite 文件。
+- 前端：原生 JavaScript / HTML / CSS 页面 + Vite / TypeScript / React（`frontend/`，按页面逐步替换）。
+- 部署：Linux + Docker Compose（`docker/`：PostgreSQL、应用、Caddy TLS 网关、备份任务）；原 Windows 内网安装包保留。
 - `core/erp_business/`：采购、库存、应付、付款、销售、资产、预算、工资社保与总账。
 - `agent/`、`agents/`：受控工具、会话、流程提案与 Harness 进程适配。
 - `domain-overrides/`：对原生领域的业务桥接和兼容实现。
@@ -29,7 +30,7 @@
 
 ## 本地运行入口
 
-主应用入口为 ERP 目录内的 `run.py`、`Start-Test.ps1`；生产及离线包脚本见 `deploy/` 和 `scripts/`。
+Linux / Docker 部署见 `docs/DEPLOYMENT-LINUX-DOCKER-POSTGRES.md`（入口 `server.py`）。Windows 主应用入口仍为 ERP 目录内的 `run.py`、`Start-Test.ps1`；生产及离线包脚本见 `deploy/` 和 `scripts/`。
 
 依赖声明分布在财务应用的 `app/pyproject.toml`、`app/uv.lock`，以及 ERP 的 `deploy/*requirements.txt` 和 `core/ocr-vendor-requirements.txt`。ERP 根目录目前没有完整的统一依赖锁文件；不要把已有离线发行包的构建脚本视为从空机器一键安装说明。
 
@@ -49,7 +50,7 @@ Node、Harness SDK、OCR 引擎/模型、Caddy 和已冻结的财务离线发行
 
 ## 验证状态
 
-上传只验证文件范围、常见凭据格式和远端文件完整性，不重新运行集成测试或回归。历史测试结果保留在各源码文档中，不能替代当前版本的完整业务验收。最新 IA 记录见 `docs/FRONTEND-IA-REFACTOR-20261116.md`。
+上传只验证文件范围、常见凭据格式和远端文件完整性，不重新运行集成测试或回归。历史测试结果保留在各源码文档中，不能替代当前版本的完整业务验收。最新 IA 记录见 `docs/FRONTEND-IA-REFACTOR-20261116.md`；界面重构（Shell v2：导航、全局搜索、抽屉、设计体系）见 `docs/FRONTEND-UI-REDESIGN-20261118.md`。
 
 ## 许可
 

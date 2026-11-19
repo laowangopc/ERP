@@ -7,7 +7,7 @@ Domain identity and mode are verified before any reads or writes.
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
-from core.store import Store, Conflict, encoded
+from core.store import Store, Conflict, encoded, is_postgres_store
 
 
 class AttachedStore:
@@ -22,7 +22,7 @@ class AttachedStore:
         databases = {r[1]: r[2] for r in db.execute('PRAGMA database_list')}
         main = Path(databases['main'])
         path = store.path.absolute()
-        if not path.is_file() or path.stat().st_nlink != 1 or path.drive.lower() != main.drive.lower():
+        if not is_postgres_store(path) and (not path.is_file() or path.stat().st_nlink != 1 or path.drive.lower() != main.drive.lower()):
             raise Conflict('业务资料保存位置不符合要求，请检查本机部署。')
         for part in (path, *path.parents):
             if part.is_symlink() or (hasattr(part, 'is_junction') and part.is_junction()):

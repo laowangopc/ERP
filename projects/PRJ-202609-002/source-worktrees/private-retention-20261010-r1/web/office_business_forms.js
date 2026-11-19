@@ -1,6 +1,7 @@
 'use strict';
 window.OfficeBusinessForms=(()=>{
   let context=null,requestNumber=0;
+  const key=()=>crypto.randomUUID();
   const assetActions={loan:'领用资产',return:'归还资产',transfer:'保管人交接',locate:'变更保管位置',repair_start:'送修登记',repair_finish:'维修结果',dispose_request:'申请资产处置',dispose_approve:'核准资产处置',dispose_complete:'登记实际处置结果',dispose_cancel:'撤销待办处置'};
   const ui=()=>OfficeBusinessUI;
   const input=(label,name,value='',type='text',attributes='',required=true)=>'<label>'+esc(label)+'<input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+attributes+' '+(required?'required':'')+'></label>';

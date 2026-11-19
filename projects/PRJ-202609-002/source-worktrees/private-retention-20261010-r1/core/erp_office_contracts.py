@@ -26,7 +26,7 @@ from core.contracts import Input
 from core.erp_attribution import token
 from core.erp_office_policy import actor_snapshot,owner
 from core.erp_office_sources import project_occupations
-from core.store import Conflict,Missing,encoded
+from core.store import Conflict,Missing,encoded, open_readonly
 from core.workflow_files import validate_file
 from core.write_authority import protected_write
 
@@ -265,7 +265,7 @@ class OfficeContracts:
         db=None
         try:
             self.sources.ordinary(self.store.path)
-            db=sqlite3.connect(self.store.path.as_uri()+'?mode=ro',uri=True,timeout=3);db.row_factory=sqlite3.Row
+            db=open_readonly(self.store.path,timeout=3);db.row_factory=sqlite3.Row
             db.execute('PRAGMA query_only=ON');db.execute('BEGIN');yield db
         except (OSError,sqlite3.Error) as exc:raise Conflict('合同授权暂不可读取，请稍后刷新或联系管理员。') from exc
         finally:

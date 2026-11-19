@@ -9,7 +9,7 @@ from copy import deepcopy
 from hashlib import sha256
 
 from core.store import Conflict,encoded
-from .repository import fields,text,day,unique_lines,DIMENSIONS
+from .repository import fields,text,day,unique_lines,DIMENSIONS,PREFIX
 from .upstream_rules import ZERO,UNIT,decimal,money,quantity,purchase_totals,check_received_quantity
 
 
@@ -269,6 +269,7 @@ class PurchaseChanges:
 
     def order_change_report_sheets(self,snapshot):
         from decimal import Decimal
+        from .reporting import STATES
         rows=[['变更申请','原订单','状态','变更日期','申请时原版本','审批时原版本','生效后版本','新报价ID','审批账号','变更说明']]
         detail=[['变更申请','原订单','原明细ID','品目','原数量','变更后数量','原未税单价','新未税单价','原未税金额','新未税金额','依据']]
         pricing=[['变更申请','原订单','采购明细ID','品目','报价ID','报价读取版本','报价明细ID','本行占用报价数量','依据']]
