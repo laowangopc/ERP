@@ -50,7 +50,7 @@ TLS 默认使用 Caddy 内部 CA（`tls internal`），需要把 Caddy 根证书
 # 1) 停止旧应用，备份原数据目录（含 *.sqlite3）
 # 2) 只启动数据库
 docker compose -f docker/compose.yaml --env-file docker/.env up -d postgres
-# 3) 先演练（逐表复制+校验后回滚），再正式迁移
+# 3) 正式迁移（工具逐表核对行数与 SHA-256；按 2026-11-19 决定不做副本演练，--dry-run 为可选的事前检查）
 docker compose -f docker/compose.yaml --env-file docker/.env run --rm \
   -v /旧数据目录:/legacy:ro app python scripts/migrate_sqlite_to_postgres.py --data-root /legacy --dry-run
 docker compose -f docker/compose.yaml --env-file docker/.env run --rm \
