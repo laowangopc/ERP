@@ -37,3 +37,4 @@ tests/test_smoke_business_journeys.py
 tests/test_stock_projection_precision.py
 tests/test_finance_planning.py
 tests/test_undefined_name_regressions.py
+tests/test_identity_core.py

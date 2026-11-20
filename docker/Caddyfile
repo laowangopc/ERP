@@ -1,7 +1,9 @@
 # Mirrors deploy/gateway.py: check the browser Origin at the edge, then present
-# loopback Host/Origin to the app, which trusts nothing else.
+# loopback Host/Origin to the app, which trusts nothing else. The app adopts the
+# public origin (X-Forwarded-Host) only for requests arriving over loopback.
 {
 	admin off
+	skip_install_trust
 	auto_https disable_redirects
 	servers {
 		protocols h1 h2
@@ -32,6 +34,30 @@
 	}
 	handle @foreign_origin {
 		respond "origin not allowed" 403
+	}
+
+	# Unified sign-in (Keycloak) under /auth on the same origin. Its own pages
+	# carry CSRF protection; the workbench backend calls the token endpoint
+	# server-to-server (no Origin), so it bypasses the write-origin rule below.
+	@identity_admin {
+		path /auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*
+		not remote_ip {$ERP_ADMIN_NETWORKS:private_ranges}
+	}
+	handle @identity_admin {
+		respond "identity administration is limited to internal networks" 403
+	}
+	@identity path /auth /auth/*
+	handle @identity {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy {$ERP_IDENTITY_UPSTREAM:keycloak:8080} {
+			header_down -Server
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
 	}
 	handle @unsafe_missing_origin {
 		respond "origin required for write" 403

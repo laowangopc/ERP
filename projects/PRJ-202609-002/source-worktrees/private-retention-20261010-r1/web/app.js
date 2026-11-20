@@ -729,7 +729,7 @@ document.addEventListener('click',async event=>{
     if(button.dataset.task){button.disabled=true;const {domain,row}=selected();await api(`/api/people/records/${row.id}/task`,{...command(row),task:button.dataset.task,done:true});await refresh();showDetail(domain,row.id);}
     if(button.dataset.check){button.disabled=true;const d=button.dataset.check;const {token}=await api('/api/tools/token/'+d,{});const result=await api(`/api/${d}/tools/run`,{name:d+'.review_checks'},{Authorization:'Bearer '+token});state.checks[d]=result.items;render();notice('记录检查完成，未修改业务信息。');}
     if(button.dataset.export){button.disabled=true;const d=button.dataset.export;const data=await api(`/api/${d}/export`);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`${d}-test-records-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);notice('本职能记录已导出，请妥善保存。');}
-    if(button.id==='logout'){await api('/api/logout',{});showLogin();}
+    if(button.id==='logout'){const out=await api('/api/logout',{});if(out?.next){location.assign(out.next);return;}showLogin();}
   }catch(error){
     if(button.dataset.agentRun&&state.page==='agents'){
       try{await loadAgentWorkflow();}catch(_){/* Keep the original actionable error. */}
