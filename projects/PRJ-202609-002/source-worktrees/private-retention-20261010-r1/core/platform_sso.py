@@ -1,5 +1,6 @@
 """Authlib authorization-code + S256 PKCE flow. No passwords or OAuth tokens in the browser session."""
-from urllib.parse import parse_qsl, urlsplit
+import os
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from importlib.metadata import version, PackageNotFoundError
 
 from fastapi import Request, HTTPException
@@ -19,6 +20,27 @@ class PrivateCallbackQuery:
             scope["identity_callback_query"] = scope.get("query_string", b"")
             scope["query_string"] = b""
         await self.app(scope, receive, send)
+
+
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+def request_origin(request, cfg):
+    """The origin the browser used for this request.
+
+    Behind the bundled gateway (Caddy, same host/network namespace) the app only
+    ever sees loopback Host/Origin; the gateway has already checked the browser
+    Origin and passes the public origin in X-Forwarded-Host. That header is
+    trusted only when the request itself arrived over loopback and it names
+    exactly the configured workbench origin.
+    """
+    direct = str(request.base_url).rstrip("/")
+    forwarded = request.headers.get("x-forwarded-host", "")
+    client = request.client.host if request.client else ""
+    if forwarded and forwarded == cfg.workbench_origin and client in LOOPBACK_HOSTS \
+            and urlsplit(direct).hostname in LOOPBACK_HOSTS:
+        return forwarded
+    return direct
 
 
 def identity_oauth_class():
@@ -41,12 +63,31 @@ def install_platform_sso(app, auth):
                        path="/api/identity")
     app.add_middleware(PrivateCallbackQuery)
     oauth = OAuth()
+    client_kwargs = {"scope": "openid profile email", "code_challenge_method": "S256",
+            "token_endpoint_auth_method": "none", "timeout": 5, "trust_env": False,
+            "follow_redirects": False}
+    # Private CA (e.g. the gateway's internal CA) for the identity provider's HTTPS.
+    ca_bundle = os.environ.get("ERP_OIDC_CA_BUNDLE", "").strip()
+    if ca_bundle:
+        client_kwargs["verify"] = ca_bundle
     oauth.register("platform", client_id=cfg.client_id,
         server_metadata_url=cfg.issuer + "/.well-known/openid-configuration",
-        client_kwargs={"scope": "openid profile email", "code_challenge_method": "S256",
-            "token_endpoint_auth_method": "none", "timeout": 5, "trust_env": False,
-            "follow_redirects": False})
+        client_kwargs=client_kwargs)
     client = oauth.create_client("platform")
+
+    def logout_url(id_token):
+        """Provider logout (ends the single sign-on session too), if advertised."""
+        endpoint = (client.server_metadata or {}).get("end_session_endpoint", "")
+        parts, issuer_origin = urlsplit(endpoint), urlsplit(cfg.issuer)
+        if not endpoint or (parts.scheme, parts.netloc) != (issuer_origin.scheme, issuer_origin.netloc) \
+                or parts.query or parts.fragment:
+            return None
+        query = {"client_id": cfg.client_id, "post_logout_redirect_uri": cfg.workbench_origin + "/"}
+        if id_token:
+            query["id_token_hint"] = id_token
+        return endpoint + "?" + urlencode(query)
+
+    app.state.identity_logout_url = logout_url
 
     def headers(response):
         response.headers["Cache-Control"] = "no-store"
@@ -65,7 +106,7 @@ def install_platform_sso(app, auth):
 
     @app.get("/api/identity/start")
     async def start(request: Request):
-        if str(request.base_url).rstrip("/") != cfg.workbench_origin:
+        if request_origin(request, cfg) != cfg.workbench_origin:
             return headers(RedirectResponse(cfg.workbench_origin + "/api/identity/start", status_code=303))
         try:
             await trusted_metadata()
@@ -82,7 +123,7 @@ def install_platform_sso(app, auth):
         failure = "denied"
         fresh = request.session.get(FLOW_KEY)
         try:
-            if str(request.base_url).rstrip("/") != cfg.workbench_origin or len(original) > 8192:
+            if request_origin(request, cfg) != cfg.workbench_origin or len(original) > 8192:
                 raise ValueError("callback origin/query")
             pairs = parse_qsl(original.decode("ascii"), keep_blank_values=True, strict_parsing=True)
             allowed = {"state", "code", "iss", "session_state", "error", "error_description", "error_uri"}
@@ -115,7 +156,7 @@ def install_platform_sso(app, auth):
     async def fresh_identity(request: Request):
         ticket = request.session.get(FLOW_KEY)
         try:
-            if str(request.base_url).rstrip("/") != cfg.workbench_origin:
+            if request_origin(request, cfg) != cfg.workbench_origin:
                 raise ValueError("fresh identity origin")
             manager = app.state.office_private.stepup
             ticket = await run_in_threadpool(manager.launch, request)

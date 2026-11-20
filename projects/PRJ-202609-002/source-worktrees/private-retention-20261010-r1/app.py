@@ -236,11 +236,8 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
                local_model_origin=None, local_model_id=None, local_model_transport=None,
                harness_config=None, harness_factory=None, receipt_inbox=None, model_gateway=None,
                identity_config=None, identity_transport=None):
-    # Directory roles are a local prototype mapping, not published application
-    # permissions. Do not expose it to real business data before that boundary
-    # is integrated and independently accepted with the platform project.
-    if identity_config is not None and mode == 'production':
-        raise ValueError('platform ERP identity is synthetic-only until published application permissions are integrated and accepted')
+    # Platform identity (OIDC + identity core role lookup) is the multi-user login
+    # for production; roles are re-read from the identity core on every request.
     if harness_config is not None and harness_factory is not None:
         raise ValueError('use one explicit Harness configuration or test factory')
     if harness_config is not None:harness_factory=HarnessProcessFactory(harness_config)
@@ -956,12 +953,18 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     @app.post("/api/logout")
     def logout(request: Request):
         with auth.lock:
-            auth.logout_identity(request)
+            entry = auth.logout_identity(request)
             sid = request.state.sid
             auth.sessions.pop(sid, None)
         # Harness uses manager -> authority lock order; close outside auth.lock.
         harness_sessions.close_sid(sid)
-        response = JSONResponse({"message": "已退出登录。"})
+        body = {"message": "已退出登录。"}
+        provider_logout = getattr(app.state, "identity_logout_url", None)
+        if provider_logout is not None:
+            next_url = provider_logout(entry.get("_id_token", ""))
+            if next_url:
+                body["next"] = next_url
+        response = JSONResponse(body)
         response.delete_cookie(auth.cookie_name)
         return response
 

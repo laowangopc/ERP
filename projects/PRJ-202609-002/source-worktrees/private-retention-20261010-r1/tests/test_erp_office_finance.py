@@ -100,12 +100,12 @@ def test_internal_finance_calls_without_request_guard_are_denied_in_platform_mod
     with pytest.raises(HTTPException):policy.guarded_finance(operator,operator['username'],None)
 
 
-def test_directory_role_prototype_cannot_initialize_real_business_data(tmp_path):
+def test_production_mode_accepts_platform_identity_on_a_lan_origin(tmp_path):
     from app import create_app
     from core.platform_identity import PlatformIdentityConfig
-    config=PlatformIdentityConfig(core_origin='http://127.0.0.1:18081',issuer='http://127.0.0.1:18082/realms/synthetic',
-        client_id='synthetic-erp',tenant_id='synthetic',workbench_origin='http://127.0.0.1:18872')
-    root=tmp_path/'real-data-must-not-be-created'
-    with pytest.raises(ValueError,match='synthetic-only'):
-        create_app(root,password='Synthetic-Finance-Test-2026!',mode='production',identity_config=config)
-    assert not root.exists()
+    config=PlatformIdentityConfig(core_origin='http://127.0.0.1:18081',issuer='https://erp.example.internal/auth/realms/erp',
+        client_id='erp-workbench',tenant_id='company',workbench_origin='https://erp.example.internal')
+    from core.mode import data_root
+    root=data_root(tmp_path/'data','production',initialize=True)
+    app=create_app(root,password='Synthetic-Finance-Test-2026!',mode='production',identity_config=config)
+    assert app is not None

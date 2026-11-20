@@ -47,8 +47,8 @@ class PlatformIdentityConfig:
             raise ValueError("unsupported identity configuration")
         checked_url(self.core_origin, origin=True)
         checked_url(self.issuer)
-        # This host currently permits localhost only; LAN ingress is a separate deployment gate.
-        checked_url(self.workbench_origin, origin=True, loopback=True)
+        # The address users type: an HTTPS origin (LAN/company domain) or loopback HTTP for local tests.
+        checked_url(self.workbench_origin, origin=True)
         if any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,160}", x)
                for x in (self.client_id, self.tenant_id)):
             raise ValueError("invalid identity client/tenant")
@@ -155,6 +155,7 @@ class PlatformAuth(Auth):
             self.sessions[sid] = {"csrf": csrf, "at": time.time(), "username": actor,
                 "at_monotonic": self._signature_clock.monotonic_time(), "_sid": sid,
                 "_access_token": token["access_token"], "_token_expires": expires,
+                "_id_token": str(token["id_token"]),
                 "_subject": profile["subject"], "_external_subject": info["sub"],
                 "display_name": str(profile.get("displayName") or profile["subject"])[:160],
                 "roles": sorted(set(profile["roles"])), "tenant_id": self.provider.tenant_id}

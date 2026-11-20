@@ -1,14 +1,20 @@
-# Single-tenant production stack: PostgreSQL 16 + workbench + Caddy TLS gateway.
+# Single-tenant production stack: PostgreSQL 16 + workbench + Caddy TLS gateway
+# + unified sign-in (Keycloak + identity core adapter).
 #
 #   cp docker/.env.example docker/.env      # edit address, mode
 #   mkdir -p docker/secrets && openssl rand -base64 24 > docker/secrets/pg_password
 #   printf '%s' 'a-strong-owner-password' > docker/secrets/owner_password
+#   openssl rand -base64 18 > docker/secrets/kc_admin_password
 #   chmod 700 docker/secrets && chmod 444 docker/secrets/*   # app runs as uid 10001
 #   docker compose -f docker/compose.yaml --env-file docker/.env up -d --build
 #
-# The gateway shares the app's network namespace, so the app keeps listening
-# on loopback only (the same trust model as the Windows LAN package).
+# The gateway and the identity adapter share the app's network namespace, so
+# the app and the adapter listen on loopback only (the same trust model as the
+# Windows LAN package). Keycloak is reached through the gateway at /auth.
 name: erp
+
+x-public: &public
+  ERP_PUBLIC_ORIGIN: ${ERP_PUBLIC_ORIGIN:-https://localhost}
 
 services:
   postgres:
@@ -45,6 +51,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      <<: *public
       ERP_MODE: ${ERP_MODE:-synthetic-only}
       ERP_DATABASE_URL: postgresql://erp@postgres:5432/erp
       ERP_DATABASE_PASSWORD_FILE: /run/secrets/pg_password
@@ -52,24 +59,127 @@ services:
       ERP_PG_POOL_MAX: ${ERP_PG_POOL_MAX:-80}
       ERP_THREADS: ${ERP_THREADS:-64}
       ERP_OWNER_PASSWORD_FILE: /run/secrets/owner_password
+      # Unified sign-in (default). ERP_SIGN_IN=local keeps the single owner login.
+      ERP_SIGN_IN: ${ERP_SIGN_IN:-unified}
+      ERP_OIDC_ISSUER: ${ERP_PUBLIC_ORIGIN:-https://localhost}/auth/realms/erp
+      ERP_OIDC_CLIENT_ID: erp-workbench
+      ERP_TENANT_ID: ${ERP_TENANT_ID:-company}
+      ERP_IDENTITY_CORE: http://127.0.0.1:8081
+      # The issuer is the public address: it resolves to the gateway in this
+      # namespace (extra_hosts) and is signed by the gateway's internal CA.
+      # Set ERP_OIDC_CA_BUNDLE= (empty) when the site uses a publicly trusted certificate.
+      ERP_OIDC_CA_BUNDLE: ${ERP_OIDC_CA_BUNDLE-/caddy/caddy/pki/authorities/local/root.crt}
+    extra_hosts:
+      - "${ERP_PUBLIC_HOST:-localhost}:127.0.0.1"
     secrets: [pg_password, owner_password]
     volumes:
       - appdata:/data
+      - caddydata:/caddy:ro
     networks: [backend]
     ports:
-      - "${ERP_PUBLISH_ADDRESS:-0.0.0.0}:${ERP_PUBLIC_PORT:-443}:443"
+      # Same port inside and out: the gateway listens on the port of ERP_SITE_ADDRESS.
+      - "${ERP_PUBLISH_ADDRESS:-0.0.0.0}:${ERP_PUBLIC_PORT:-443}:${ERP_PUBLIC_PORT:-443}"
+
+  identity:
+    # Identity core adapter: answers the workbench's per-request "who is this,
+    # which roles now" from Keycloak's UserInfo (short cache).
+    image: erp-workbench:${ERP_VERSION:-latest}
+    restart: unless-stopped
+    network_mode: "service:app"
+    depends_on:
+      app:
+        condition: service_started
+        restart: true   # shares app's network namespace; restart together
+    environment:
+      IDC_ISSUER: ${ERP_PUBLIC_ORIGIN:-https://localhost}/auth/realms/erp
+      IDC_TENANT_ID: ${ERP_TENANT_ID:-company}
+      IDC_USERINFO_URL: http://keycloak:8080/auth/realms/erp/protocol/openid-connect/userinfo
+      IDC_CACHE_SECONDS: ${ERP_ROLE_CACHE_SECONDS:-15}
+    command: ["python", "-B", "-m", "core.identity_core"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  identity-db:
+    # One-shot: Keycloak keeps its tables in schema "keycloak" of the same
+    # database, so the nightly pg_dump also covers accounts and roles.
+    image: ${LIBRARY:-docker.io/library}/postgres:16-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: erp
+      PGDATABASE: erp
+    secrets: [pg_password]
+    networks: [backend]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        PGPASSWORD="$$(cat /run/secrets/pg_password)"
+        psql -v ON_ERROR_STOP=1 -qc 'CREATE SCHEMA IF NOT EXISTS keycloak'
+
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.4}
+    restart: unless-stopped
+    depends_on:
+      identity-db:
+        condition: service_completed_successfully
+    environment:
+      <<: *public
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/erp
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: erp
+      KC_HOSTNAME: ${ERP_PUBLIC_ORIGIN:-https://localhost}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-kcadmin}
+    # Keycloak reads only environment variables; take the secrets from files.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - >-
+        export KC_DB_PASSWORD="$$(cat /run/secrets/pg_password)"
+        KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /run/secrets/kc_admin_password)";
+        exec /opt/keycloak/bin/kc.sh start --import-realm
+    secrets: [pg_password, kc_admin_password]
+    volumes:
+      - ./keycloak/erp-realm.json:/opt/keycloak/data/import/erp-realm.json:ro
+    networks: [backend]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q UP <&3
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 10
 
   gateway:
     image: ${LIBRARY:-docker.io/library}/caddy:2-alpine
     restart: unless-stopped
     network_mode: "service:app"
+    # Same non-root uid as the app: the app reads the gateway's internal CA
+    # (caddydata) to verify the sign-in issuer. Binds 443 via file capability.
+    user: "10001:10001"
     depends_on:
       app:
         condition: service_healthy
         restart: true   # shares app's network namespace; restart together
     environment:
+      <<: *public
       ERP_SITE_ADDRESS: ${ERP_SITE_ADDRESS:-https://localhost}
-      ERP_PUBLIC_ORIGIN: ${ERP_PUBLIC_ORIGIN:-https://localhost}
+      ERP_ADMIN_NETWORKS: ${ERP_ADMIN_NETWORKS:-private_ranges}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
@@ -99,6 +209,8 @@ secrets:
     file: ./secrets/pg_password
   owner_password:
     file: ./secrets/owner_password
+  kc_admin_password:
+    file: ./secrets/kc_admin_password
 
 volumes:
   pgdata:

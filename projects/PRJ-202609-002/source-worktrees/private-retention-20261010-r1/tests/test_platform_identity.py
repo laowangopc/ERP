@@ -51,6 +51,7 @@ def request(auth, cookie, *, path="/api/session", method="GET", csrf=""):
 
 @pytest.mark.parametrize("field,value", [("issuer", "http://example.org/realms/a"),
     ("core_origin", "https://example.org/api"), ("workbench_origin", "http://192.168.1.2:8872"),
+    ("workbench_origin", "https://erp.example.org/"), ("workbench_origin", "https://erp.example.org/app"),
     ("issuer", "https://user:secret@example.org"), ("client_id", "user\nrole=ADMIN")])
 def test_configuration_rejects_untrusted_or_ambiguous_endpoints(field, value):
     with pytest.raises(ValueError):
@@ -140,3 +141,27 @@ def test_prevalidated_id_token_must_match_core_external_subject(signed):
     token["userinfo"]["sub"] = "other"
     with pytest.raises(HTTPException):
         auth.establish(token)
+
+
+def test_https_lan_workbench_origin_is_accepted():
+    assert config(workbench_origin="https://erp.example.internal:8443").workbench_origin == "https://erp.example.internal:8443"
+
+
+def _plain(host, client, forwarded=None):
+    headers = [(b"host", host.encode())]
+    if forwarded is not None:
+        headers.append((b"x-forwarded-host", forwarded.encode()))
+    return Request({"type": "http", "http_version": "1.1", "method": "GET", "scheme": "http",
+        "path": "/api/identity/start", "root_path": "", "query_string": b"", "headers": headers,
+        "server": (host.split(":")[0], 8000), "client": (client, 1234)})
+
+
+def test_gateway_forwarded_origin_is_trusted_only_from_loopback_and_exact_match():
+    from core.platform_sso import request_origin
+    cfg = config(workbench_origin="https://erp.example.internal")
+    assert request_origin(_plain("127.0.0.1:8000", "127.0.0.1", "https://erp.example.internal"), cfg) == cfg.workbench_origin
+    # Other forwarded values, remote peers, or non-loopback Host never adopt the public origin.
+    assert request_origin(_plain("127.0.0.1:8000", "127.0.0.1", "https://evil.example"), cfg) != cfg.workbench_origin
+    assert request_origin(_plain("127.0.0.1:8000", "10.0.0.9", "https://erp.example.internal"), cfg) != cfg.workbench_origin
+    assert request_origin(_plain("erp.example.internal", "127.0.0.1", "https://erp.example.internal"), cfg) != cfg.workbench_origin
+    assert request_origin(_plain("127.0.0.1:8000", "127.0.0.1"), cfg) == "http://127.0.0.1:8000"

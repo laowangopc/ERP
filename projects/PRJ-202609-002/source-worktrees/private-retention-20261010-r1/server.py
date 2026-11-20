@@ -12,8 +12,16 @@ the existing LAN packages.
     ERP_OWNER_PASSWORD     owner account password (or ERP_OWNER_PASSWORD_FILE)
     ERP_BIND / ERP_PORT    listen address                                        [127.0.0.1:8000]
     ERP_THREADS            request worker threads                                [64]
-    ERP_IDENTITY_CONFIG    platform OIDC identity JSON (multi-user sign-in); the app
-                           enforces its own gates (synthetic-only, loopback origin)
+    Unified sign-in (OIDC, multi-user). Either a JSON file:
+    ERP_IDENTITY_CONFIG    platform identity JSON (PlatformIdentityConfig fields)
+    or the individual settings (used by the Docker stack with Keycloak):
+    ERP_OIDC_ISSUER        issuer, e.g. https://erp.example.internal/auth/realms/erp
+    ERP_OIDC_CLIENT_ID     public PKCE client                                     [erp-workbench]
+    ERP_PUBLIC_ORIGIN      address users type (the workbench origin)
+    ERP_IDENTITY_CORE      identity core serving /api/me                          [http://127.0.0.1:8081]
+    ERP_TENANT_ID          tenant id shared with the identity core                [company]
+    ERP_OIDC_CA_BUNDLE     CA file when the issuer uses a private CA (gateway's internal CA)
+    ERP_SIGN_IN            unified (default when ERP_OIDC_ISSUER is set) | local (owner login only)
 
 The process deliberately runs ONE worker: cross-domain consistency still uses
 in-process locks in addition to database locks. With PostgreSQL, reads never
@@ -61,6 +69,17 @@ def build():
     if os.environ.get("ERP_IDENTITY_CONFIG"):
         from core.platform_identity import PlatformIdentityConfig
         identity = PlatformIdentityConfig.from_file(os.environ["ERP_IDENTITY_CONFIG"])
+    elif os.environ.get("ERP_OIDC_ISSUER") and os.environ.get("ERP_SIGN_IN", "unified") != "local":
+        from core.platform_identity import PlatformIdentityConfig
+        origin = os.environ.get("ERP_PUBLIC_ORIGIN", "")
+        if not origin:
+            raise SystemExit("ERP_PUBLIC_ORIGIN is required with ERP_OIDC_ISSUER")
+        identity = PlatformIdentityConfig(
+            core_origin=os.environ.get("ERP_IDENTITY_CORE", "http://127.0.0.1:8081"),
+            issuer=os.environ["ERP_OIDC_ISSUER"].rstrip("/"),
+            client_id=os.environ.get("ERP_OIDC_CLIENT_ID", "erp-workbench"),
+            tenant_id=os.environ.get("ERP_TENANT_ID", "company"),
+            workbench_origin=origin.rstrip("/"))
     return create_app(root, password=password, mode=mode, identity_config=identity)
 
 
