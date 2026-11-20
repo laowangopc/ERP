@@ -12,6 +12,10 @@ the existing LAN packages.
     ERP_OWNER_PASSWORD     owner account password (or ERP_OWNER_PASSWORD_FILE)
     ERP_BIND / ERP_PORT    listen address                                        [127.0.0.1:8000]
     ERP_THREADS            request worker threads                                [64]
+    ERP_LOG_FORMAT         json (one object per line) | text                     [json]
+    ERP_LOG_LEVEL          debug | info | warning | error                        [info]
+    ERP_SLOW_MS            requests slower than this are logged as warnings      [2000]
+    Probes: GET /health (liveness), GET /health/ready (database reachable, else 503).
     Unified sign-in (OIDC, multi-user). Either a JSON file:
     ERP_IDENTITY_CONFIG    platform identity JSON (PlatformIdentityConfig fields)
     or the individual settings (used by the Docker stack with Keycloak):
@@ -100,13 +104,113 @@ class _ThreadTuned:
         return getattr(self.app, name)
 
 
+class JsonFormatter:
+    """One JSON object per line (docker logs / Loki / any log shipper)."""
+
+    def __init__(self):
+        import logging
+        self._base = logging.Formatter()
+
+    def format(self, record):
+        import json
+        from datetime import datetime, timezone
+        entry = {"ts": datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec="milliseconds"),
+                 "level": record.levelname.lower(), "logger": record.name, "msg": record.getMessage()}
+        entry.update(getattr(record, "fields", {}))
+        if record.exc_info:
+            entry["exc"] = self._base.formatException(record.exc_info)
+        return json.dumps(entry, ensure_ascii=False)
+
+
+def setup_logging():
+    import logging
+    level = os.environ.get("ERP_LOG_LEVEL", "info").upper()
+    handler = logging.StreamHandler(sys.stdout)
+    if os.environ.get("ERP_LOG_FORMAT", "json") == "json":
+        handler.setFormatter(JsonFormatter())
+    else:
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    root = logging.getLogger()
+    root.handlers[:] = [handler]
+    root.setLevel(level)
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logging.getLogger(name).handlers[:] = []
+        logging.getLogger(name).propagate = True
+
+
+def database_ready():
+    """Readiness: the database answers within the pool timeout."""
+    from core.store import postgres_enabled
+    if not postgres_enabled():
+        return True, "sqlite"
+    try:
+        from core import pgstore
+        with pgstore.pool().connection(timeout=3) as conn:
+            conn.execute("SELECT 1")
+        return True, "postgresql"
+    except Exception as error:  # report, never raise from a probe
+        return False, type(error).__name__
+
+
+class Observed:
+    """Access log (one JSON line per request, no query strings), request ids,
+    slow-request warnings and a readiness probe at /health/ready."""
+
+    def __init__(self, app, slow_ms=None):
+        import logging
+        self.app = app
+        self.log = logging.getLogger("erp.access")
+        self.slow_ms = float(slow_ms if slow_ms is not None else os.environ.get("ERP_SLOW_MS", "2000"))
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        import json
+        import logging
+        import secrets
+        import time
+        from starlette.concurrency import run_in_threadpool
+        if scope["path"] == "/health/ready":
+            ok, detail = await run_in_threadpool(database_ready)
+            body = json.dumps({"status": "ready" if ok else "unavailable", "database": detail}).encode()
+            await send({"type": "http.response.start", "status": 200 if ok else 503,
+                        "headers": [(b"content-type", b"application/json"), (b"cache-control", b"no-store")]})
+            await send({"type": "http.response.body", "body": body})
+            return
+        rid = secrets.token_hex(8)
+        started = time.perf_counter()
+        status = {"code": 500}
+
+        async def tracked(message):
+            if message["type"] == "http.response.start":
+                status["code"] = message["status"]
+                message = dict(message, headers=list(message.get("headers", [])) + [(b"x-request-id", rid.encode())])
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracked)
+        finally:
+            ms = round((time.perf_counter() - started) * 1000, 1)
+            code = status["code"]
+            level = logging.ERROR if code >= 500 else logging.WARNING if ms >= self.slow_ms else logging.INFO
+            if scope["path"] in {"/health", "/health/ready"} and level == logging.INFO:
+                return
+            self.log.log(level, "%s %s %s %.0fms", scope["method"], scope["path"], code, ms,
+                         extra={"fields": {"rid": rid, "method": scope["method"], "path": scope["path"][:300],
+                                           "status": code, "ms": ms, "slow": ms >= self.slow_ms}})
+
+    def __getattr__(self, name):
+        return getattr(self.app, name)
+
+
 def main():
     import uvicorn
 
-    app = _ThreadTuned(build(), int(os.environ.get("ERP_THREADS", "64")))
+    setup_logging()
+    app = Observed(_ThreadTuned(build(), int(os.environ.get("ERP_THREADS", "64"))))
     uvicorn.run(app, host=os.environ.get("ERP_BIND", "127.0.0.1"), port=int(os.environ.get("ERP_PORT", "8000")),
                 proxy_headers=False, server_header=False, log_level=os.environ.get("ERP_LOG_LEVEL", "info"),
-                timeout_keep_alive=30)
+                access_log=False, log_config=None, timeout_keep_alive=30)
 
 if __name__ == "__main__":
     main()

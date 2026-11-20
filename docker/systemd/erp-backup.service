@@ -1,0 +1,14 @@
+# Nightly backup of the ERP stack (PostgreSQL dump incl. accounts + uploaded originals).
+# Install: see docs/DEPLOYMENT-LINUX-DOCKER-POSTGRES.md, "备份与恢复".
+# Adjust WorkingDirectory to the repository checkout on this host.
+[Unit]
+Description=ERP nightly backup
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/erp
+ExecStart=/usr/bin/docker compose -f docker/compose.yaml --env-file docker/.env --profile backup run --rm backup
+Nice=10
+IOSchedulingClass=idle
