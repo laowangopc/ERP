@@ -22,7 +22,7 @@
 - 应用仍只监听容器内回环地址，与 Windows 包的信任模型一致；宿主机只暴露网关端口。
 - 跨业务域办理（采购、报销、离职结算等）在 PostgreSQL 中是**同一个数据库事务**，不再依赖 SQLite 多文件超级日志。
 - 写事务按 schema 取事务级 advisory 锁，保持原有的“串行写”语义；GET 请求在**同一个只读 REPEATABLE READ 快照**中读取所有业务域，不排队、不抢写锁，读到的各库数据属于同一时刻。
-- 仍为单进程：跨域一致性另有进程内锁。100 人并发实测由单进程承担（见第 7 节）。
+- 仍为单进程：跨域一致性另有进程内锁。100 人并发实测由单进程承担（见第 8 节）。
 
 ## 2. 首次部署
 
@@ -124,9 +124,32 @@ docker compose -f docker/compose.yaml --env-file docker/.env run --rm \
 docker compose -f docker/compose.yaml --env-file docker/.env --profile backup run --rm backup
 ```
 
-建议用宿主机 cron/systemd timer 每晚执行，并把 `backups` 卷同步到异地。恢复：新环境启动 postgres 后 `pg_restore -d erp erp.dump`，再解压 `data.tgz` 到 appdata 卷。请定期做恢复演练。
+每晚自动执行（systemd 定时器，随仓库提供）：
 
-## 6. 升级
+```bash
+sudo cp docker/systemd/erp-backup.{service,timer} /etc/systemd/system/
+sudo sed -i 's#WorkingDirectory=/opt/erp#WorkingDirectory=/实际/仓库路径#' /etc/systemd/system/erp-backup.service
+sudo systemctl daemon-reload && sudo systemctl enable --now erp-backup.timer
+systemctl list-timers erp-backup.timer        # 下次执行时间（默认每晚 02:30 左右）
+journalctl -u erp-backup.service -n 20        # 最近一次结果（成功时末行为 backup ok）
+```
+
+备份同时包含 Keycloak 账号与角色（同库 `keycloak` schema）。请把 `backups` 卷同步到异地。恢复：新环境启动 postgres 后 `pg_restore -d erp erp.dump`，再解压 `data.tgz` 到 appdata 卷。请定期做恢复演练。
+
+## 6. 运行监控
+
+| 项目 | 说明 |
+| --- | --- |
+| `GET /health` | 存活检查（进程在运行） |
+| `GET /health/ready` | 就绪检查：数据库可用返回 200，否则 503（容器健康检查使用此项） |
+| 访问日志 | 每个请求一行 JSON：时间、方法、路径（不含查询参数，登录回调中的授权码不会落盘）、状态码、耗时、请求编号；`docker compose logs app` 查看 |
+| 请求编号 | 每个响应带 `X-Request-Id`，与日志中的 `rid` 对应，用户报错时可凭此定位 |
+| 慢请求 / 错误 | 超过 `ERP_SLOW_MS`（默认 2000 ms）记为 `warning`，5xx 记为 `error`；可用 `docker compose logs app \| grep '"level": "error"'` 筛选 |
+| 日志轮转 | 所有容器日志单文件 20 MB、保留 5 个（`LOG_MAX_SIZE` / `LOG_MAX_FILES`），不会占满磁盘 |
+
+数据库重启（升级、维护）后，连接池会在取用时校验并替换失效连接，用户请求不会因此报错（实测：重启后 30 个并发请求全部成功）。
+
+## 7. 升级
 
 ```bash
 git pull && docker compose -f docker/compose.yaml --env-file docker/.env up -d --build
@@ -134,7 +157,7 @@ git pull && docker compose -f docker/compose.yaml --env-file docker/.env up -d -
 
 app 重启时 gateway 会随之重启（两者共享网络命名空间）。升级前先执行一次备份。
 
-## 7. 容量实测（4 vCPU / 15 GB，合成数据）
+## 8. 容量实测（4 vCPU / 15 GB，合成数据）
 
 | 场景 | 结果 |
 | --- | --- |
@@ -143,7 +166,7 @@ app 重启时 gateway 会随之重启（两者共享网络命名空间）。升�
 
 压测工具：`scripts/load_test.py`（混合读写、可选报表循环、可调操作间隔），每次发布前建议复测。真实办公场景的操作频率通常远低于上述压力。
 
-## 8. 已知限制与上线前须知
+## 9. 已知限制与上线前须知
 
 1. **统一身份已上线**（2026-11-20）：生产模式可使用统一账号；工作台地址可为局域网/公司域名的 HTTPS 地址。端到端实测（真实浏览器 → 网关 → Keycloak → 工作台）：管理员/员工/审核人登录、首次登录强制改密、错误密码提示、退出后需重新输入密码、在线移除角色与停用账号后会话被拒绝，均通过。
 2. 独立的财务票据应用（PRJ-202608-006 冻结发行包）仍使用其自身的 SQLite，不在本次迁移范围；Docker 栈暂未包含该服务。

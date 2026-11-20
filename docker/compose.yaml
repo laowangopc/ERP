@@ -16,8 +16,16 @@ name: erp
 x-public: &public
   ERP_PUBLIC_ORIGIN: ${ERP_PUBLIC_ORIGIN:-https://localhost}
 
+# Bounded container logs (docker's default json-file grows without limit).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-20m}
+    max-file: "${LOG_MAX_FILES:-5}"
+
 services:
   postgres:
+    logging: *logging
     image: ${LIBRARY:-docker.io/library}/postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -40,6 +48,7 @@ services:
       retries: 10
 
   app:
+    logging: *logging
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -58,6 +67,8 @@ services:
       ERP_PG_NAMESPACE: main
       ERP_PG_POOL_MAX: ${ERP_PG_POOL_MAX:-80}
       ERP_THREADS: ${ERP_THREADS:-64}
+      ERP_LOG_FORMAT: json
+      ERP_SLOW_MS: ${ERP_SLOW_MS:-2000}
       ERP_OWNER_PASSWORD_FILE: /run/secrets/owner_password
       # Unified sign-in (default). ERP_SIGN_IN=local keeps the single owner login.
       ERP_SIGN_IN: ${ERP_SIGN_IN:-unified}
@@ -81,6 +92,7 @@ services:
       - "${ERP_PUBLISH_ADDRESS:-0.0.0.0}:${ERP_PUBLIC_PORT:-443}:${ERP_PUBLIC_PORT:-443}"
 
   identity:
+    logging: *logging
     # Identity core adapter: answers the workbench's per-request "who is this,
     # which roles now" from Keycloak's UserInfo (short cache).
     image: erp-workbench:${ERP_VERSION:-latest}
@@ -103,6 +115,7 @@ services:
       retries: 5
 
   identity-db:
+    logging: *logging
     # One-shot: Keycloak keeps its tables in schema "keycloak" of the same
     # database, so the nightly pg_dump also covers accounts and roles.
     image: ${LIBRARY:-docker.io/library}/postgres:16-alpine
@@ -124,6 +137,7 @@ services:
         psql -v ON_ERROR_STOP=1 -qc 'CREATE SCHEMA IF NOT EXISTS keycloak'
 
   keycloak:
+    logging: *logging
     image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.4}
     restart: unless-stopped
     depends_on:
@@ -166,6 +180,7 @@ services:
       retries: 10
 
   gateway:
+    logging: *logging
     image: ${LIBRARY:-docker.io/library}/caddy:2-alpine
     restart: unless-stopped
     network_mode: "service:app"
@@ -185,6 +200,7 @@ services:
       - caddydata:/data
 
   backup:
+    logging: *logging
     image: ${LIBRARY:-docker.io/library}/postgres:16-alpine
     profiles: [backup]
     depends_on:

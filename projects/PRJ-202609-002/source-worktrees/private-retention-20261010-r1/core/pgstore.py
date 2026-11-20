@@ -232,7 +232,10 @@ def pool():
         if _pool is None:
             size = int(os.environ.get("ERP_PG_POOL_MAX", "64"))
             _pool = ConnectionPool(_url(), min_size=2, max_size=size, timeout=float(os.environ.get("ERP_PG_POOL_TIMEOUT", "10")),
-                                   configure=_configure, reset=_reset, open=True, name="erp-stores")
+                                   configure=_configure, reset=_reset, open=True, name="erp-stores",
+                                   # Validate on checkout: after a database restart, stale
+                                   # connections are replaced instead of failing user requests.
+                                   check=ConnectionPool.check_connection)
             atexit.register(close_pool)
             with _pool.connection() as conn:
                 conn.execute("SELECT pg_advisory_lock(424242)")
