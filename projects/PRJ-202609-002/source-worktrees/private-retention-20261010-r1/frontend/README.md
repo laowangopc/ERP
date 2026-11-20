@@ -4,7 +4,8 @@
 
 ## 渐进替换方式
 
-- `src/main.tsx` 登记由 React 渲染的页面（当前：`office-work` 工作台、`office-inventory` 库存查询）。
+- `src/main.tsx` 登记由 React 渲染的页面（当前：`office-work` 工作台、`office-inventory` 库存查询、`office-business-documents` 业务办理的单据列表）。
+- 也可只接管页面中的一块：业务办理页的业务域/子页签、经营核对、库存余额仍由 `office_business.js` 渲染，通用单据列表挂载到 `#business-body`，`mount(page, host, props)` 传入当前页签、接口路径、状态名称和筛选条件；筛选变化经 `onFilters` 回写旧模块，保存后重渲染时保留。
 - 旧模块渲染前询问 `window.ErpReact.has(page)`；为真时调用 `mount(page, #content)`，离开页面时 `unmount()`。
 - 导航、详情抽屉、权限、写操作仍走 `app.js` 既有流程：React 中带 `data-page`、`data-ow` 等属性的按钮由原有事件委托处理，因此可以一页一页迁移。
 - 若构建产物缺失，旧模块自动回退为原生渲染。

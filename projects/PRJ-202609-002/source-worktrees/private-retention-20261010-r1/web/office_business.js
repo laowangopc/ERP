@@ -81,7 +81,7 @@ window.OfficeBusinessUI=(()=>{
   }  function amount(row){const d=row.data;return d.totals?.total??d.total??d.cost??d.snapshot?.used??'';}
   async function render(){
     if(window.OfficePayrollUI)OfficePayrollUI.leave();
-    generation++;current=null;const valid=scope();heading('业务办理','按业务域进入链路；采购、报销、库存、工资和总账都从这里回到原单。','');
+    generation++;current=null;window.ErpReact?.unmount('office-business-documents');const valid=scope();heading('业务办理','按业务域进入链路；采购、报销、库存、工资和总账都从这里回到原单。','');
     $('#content').innerHTML='<p>正在读取业务资料…</p>';
     try{
       profile=await api(base+'/profile',undefined,{},valid);if(!valid()||!profile)return;
@@ -97,6 +97,14 @@ window.OfficeBusinessUI=(()=>{
       if(tab==='inventory'){await renderInventory(valid);return;}
       // "按报价生成订单" is an action on approved quotations, not a document kind of its own.
       const awardView=tab==='award';
+      const note=tab==='receipt'?'从已批准的采购订单登记收货，保留订单和每次入库记录。':tab==='award'?'这里列出已批准的供应商报价。打开报价后使用“按报价生成订单”，订单保留报价、需求和审批来源。':'';
+      if(window.ErpReact?.has('office-business-documents')){
+        // React renders the generic list; opening a record still goes through data-biz="open" below.
+        window.ErpReact.mount('office-business-documents',$('#business-body'),{base,tab,collection:typedSurfaces[tab]||('/documents/'+(awardView?'quotation':tab)),
+          typed:!!typedSurfaces[tab],kindLabels:labels,statusLabels,defaultStatus:awardView?'approved':'',initialQuery:query,initialStatus:status,note,
+          onFilters:f=>{query=f.query;status=f.status;cursor='';}});
+        return;
+      }
       const params=new URLSearchParams({q:query,status:awardView&&!status?'approved':status,limit:'50',...(cursor?{before:cursor}:{})});
       const collection=typedSurfaces[tab]||('/documents/'+(awardView?'quotation':tab));
       const result=await api(base+collection+'?'+params,undefined,{},valid);if(!valid()||!result)return;
@@ -529,7 +537,7 @@ window.OfficeBusinessUI=(()=>{
   }
   function active(){const found=catalog().find(group=>group.keys.some(x=>x.key===tab));return {tab,label:labels[tab]||'',group:found?.id||'',groupLabel:found?.label||''};}
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
-  return {select,catalog,active,render,open,leave(){generation++;current=null;if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
+  return {select,catalog,active,render,open,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();
