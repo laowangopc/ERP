@@ -3,7 +3,13 @@ import type { BusinessRecord } from '../lib/api';
 import { amountOf, kindOf, money, recordState } from './BusinessDocuments';
 
 /** Kinds whose body React renders; every other kind keeps the classic documentBody(). */
-export const REACT_BODY_KINDS = new Set(['requisition', 'quotation', 'order', 'receipt', 'return', 'bill', 'payment']);
+export const REACT_BODY_KINDS = new Set([
+  // procurement chain
+  'requisition', 'quotation', 'order', 'receipt', 'return', 'bill', 'payment',
+  // sales chain
+  'customer', 'sale_quotation', 'sale_order', 'sale_order_change', 'sale_advance', 'sale_advance_apply',
+  'sale_delivery', 'sale_invoice', 'sale_return', 'sale_collection',
+]);
 
 type Data = Record<string, unknown>;
 type Ref = { name?: string } | null | undefined;
@@ -35,7 +41,8 @@ function Table({ headers, rows, numeric = [] }: { headers: string[]; rows: unkno
 }
 
 const STOCK_OPERATIONS: Record<string, string> = { issue: '领用', loss: '盘亏', transfer: '调拨', gain: '盘盈', opening: '期初登记' };
-const NO_DIRECTION = ['service_accrual', 'service_credit', 'obligation_cash', 'service_advance_apply', 'purchase_advance',
+// sale_advance prints its own direction line (客户预收登记 / 原客户预收退款).
+const NO_DIRECTION = ['sale_advance', 'service_accrual', 'service_credit', 'obligation_cash', 'service_advance_apply', 'purchase_advance',
   'settlement_adjustment', 'native_cash_journal', 'native_cash_link'];
 
 function directionLabel(k: string, d: Data) {
@@ -82,12 +89,21 @@ export function DocumentBody({ record: row, balance, cashPosition, statusLabels,
       {Boolean(d.name) && <h3>{s(d.name)}</h3>}
       {d.accounting_effect === 'no_amount' && <p>本次未产生金额变动，原单、数量和办理记录已保留。</p>}
       {d.customer && <p>客户：{d.customer.code + ' · ' + d.customer.name}</p>}
+      {k === 'sale_quotation' && <p>报价有效期至：{s(d.valid_until) || '待核对'}</p>}
       {Boolean(d.quotation_id) && <p>来源销售报价：{s(d.quotation_code) || s(d.quotation_id)} · 保存报价版本 {s(d.quotation_version) || '—'}</p>}
       {d.references && <p>{refLabel(d.references)}</p>}
       {Boolean(d.invoice_number) && <p>发票或结算单号：{s(d.invoice_number)} · 到期日 {s(d.due_date)}</p>}
       {Boolean(d.delivery_reference) && <p>送货单号：{s(d.delivery_reference)} · 来源订单 {s(d.order_code)}</p>}
       {Boolean(d.target_code) && <p>原单：{s(d.target_code)}</p>}
       {Boolean(d.bank_reference) && <p>资金凭据编号：{s(d.bank_reference)}</p>}
+      {k === 'sale_advance' && (
+        <p>办理类型：{d.direction === 'refund' ? '原客户预收退款' : '客户预收登记'}
+          {d.advance_code ? ' · 原预收 ' + s(d.advance_code) + ' · 原预收版本 ' + (s(d.advance_version) || '—') : ''}</p>)}
+      {k === 'sale_advance_apply' && (
+        <>
+          <p>原客户预收：{s(d.advance_code) || s(d.advance_id)} · 交付应收：{s(d.delivery_code) || s(d.delivery_id)} · 预收版本 {s(d.advance_version) || '—'} · 交付版本 {s(d.delivery_version) || '—'}</p>
+          <p>本次只转出客户预收并核销交付应收，不新增银行资金。</p>
+        </>)}
       {Boolean(d.native_claim_code) && <p>原报销申请：{s(d.native_claim_code)} · 报销人 {s(d.claimant)}</p>}
       {Boolean(d.native_cash_reference) && <p>实际资金凭据：{s(d.native_cash_reference)} · 原账户 {s(d.native_cash_account)}</p>}
       {Boolean(d.release_code) && <p>核准薪资汇总：{s(d.release_code)} · 工资月份 {s(d.payroll_period)}</p>}
