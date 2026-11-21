@@ -54,3 +54,11 @@ body.shell-v2 .react-sub { display: block; margin-top: 2px; color: var(--muted);
 body.shell-v2 .react-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-right: 10px; vertical-align: middle; }
 body.shell-v2 .business-metrics strong.is-warn { color: var(--warn); }
 body.shell-v2 .react-page tr[data-low] td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+
+/* Business document list: open + report downloads on one wrapping line. */
+body.shell-v2 .business-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}

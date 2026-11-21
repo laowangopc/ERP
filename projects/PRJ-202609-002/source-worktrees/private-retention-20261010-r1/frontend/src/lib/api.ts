@@ -104,3 +104,19 @@ export function listInventory(query: { q?: string; before?: string }, signal?: A
   if (query.before) params.set('before', query.before);
   return request<StockPage>('/api/erp/office/inventory/items?' + params.toString(), { signal });
 }
+
+/* ------------------------------------------------------------ business documents */
+export interface BusinessRecord {
+  id: string;
+  kind: string;
+  version: number;
+  data: Record<string, unknown> & { status?: string; code?: string };
+}
+
+/** One page of a business document list (generic `/documents/<kind>` or a typed surface). */
+export function listBusinessDocuments(collection: string, query: { q?: string; status?: string; before?: string },
+                                      signal?: AbortSignal): Promise<Page<BusinessRecord>> {
+  const params = new URLSearchParams({ q: query.q ?? '', status: query.status ?? '', limit: '50' });
+  if (query.before) params.set('before', query.before);
+  return request<Page<BusinessRecord>>(`${collection}?${params}`, { signal });
+}

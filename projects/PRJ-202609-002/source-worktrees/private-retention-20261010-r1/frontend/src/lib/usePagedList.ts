@@ -7,10 +7,10 @@ export type ListState = { status: 'loading' } | { status: 'error'; message: stri
 /** `page`: reload when the classic modules report a saved change for it
  *  (document event `erp:changed` with detail.page). */
 export function usePagedList<T>(fetchPage: (q: string, before: string | undefined, signal: AbortSignal) => Promise<Page<T>>,
-                                fallbackError: string, page?: string) {
+                                fallbackError: string, page?: string, initialQuery = '') {
   const [items, setItems] = useState<T[]>([]);
   const [next, setNext] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [state, setState] = useState<ListState>({ status: 'loading' });
   const [loadingMore, setLoadingMore] = useState(false);
   const [meta, setMeta] = useState<Page<T> | null>(null);
