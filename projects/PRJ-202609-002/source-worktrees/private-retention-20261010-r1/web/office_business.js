@@ -380,7 +380,7 @@ window.OfficeBusinessUI=(()=>{
     if(k==='purchase_advance')body+='<p>'+esc(d.direction==='pay'?'库存采购预付':'原采购预付款退回')+' · 原订单 '+esc(d.order_code)+(d.advance_code?' · 原预付款 '+esc(d.advance_code):'')+'</p>'+(d.direction==='refund'?'<p>本次未用款退回 '+esc(money(d.unused_refund))+' 元</p>'+table(['原核销单','原发票','本次核销款退回（元）'],d.applications.map(x=>'<tr>'+td(x.application_code)+td(x.bill_code)+td(money(x.amount),true)+'</tr>')):'');
     if(k==='purchase_advance_apply')body+='<p>原预付款 '+esc(d.advance_code)+' · 原订单 '+esc(d.order_code)+' · 核销发票 '+esc(d.bill_code)+'</p><p>本次只核销原预付款，不再登记银行付款或费用。</p>';
     if(k==='obligation_cash')body+='<p>原流水 '+esc(d.native_cash_reference)+' · 原分期 '+esc(d.term_key)+' · '+esc(({payment:'付款',receipt:'收款',refund_in:'付款收回',refund_out:'退回收款'})[d.direction])+' · 履约核销 '+esc(money(d.applied))+' 元 · 预付预收或退回 '+esc(money(d.advance))+' 元</p>'+table(['对应履约单','原分期','核销或退回金额'],d.applications.map(x=>'<tr>'+td(x.accrual_code)+td(x.term_key)+td(money(x.amount),true)+'</tr>'));
-    if(current.cash_position)body+='<p>当前未核销的原预付或预收 '+esc(money(current.cash_position.advance))+' 元</p>';
+    if(current?.cash_position)body+='<p>当前未核销的原预付或预收 '+esc(money(current.cash_position.advance))+' 元</p>';
     if(d.entries)body+=table(['摘要','科目','借方（元）','贷方（元）'],d.entries.map(x=>'<tr>'+td(x.summary)+td(x.account)+td(money(x.debit),true)+td(money(x.credit),true)+'</tr>'));
     if(d.closing_receipt)body+='<p>本次结账核对的损益结转：'+esc(d.closing_receipt.profit_close_code)+'。结账时的财务核对结果已保留，更正通过新的反结账与结转申请办理。</p>';
     if(d.allocations){
@@ -422,7 +422,7 @@ window.OfficeBusinessUI=(()=>{
     if(operator()&&k==='sale_advance'&&d.status==='posted'&&d.direction==='receive')actions+=btn('apply-sale-advance','核销客户预收')+btn('refund-sale-advance','登记原预收退款');
     if(d.native_claim_id)actions+=btn('native-expense','查看原报销申请');
     if((['draft','returned'].includes(d.status)&&current.actions.includes('edit')&&(!['payroll_accrual','payroll_settlement'].includes(k)||admin()))||(k==='bill'&&['pending','approved','posted'].includes(d.status)&&operator()))actions+=btn('upload','补充原件');
-    const head='<div class="actions">'+actions+'</div>';let body=head+documentBody(row,current.balance);
+    const head='<div class="actions">'+actions+'</div>',main=documentBody(row,current.balance);let body=head+main;
     if(current.service_positions)body+='<section><h3>分期履约与会计资金核对</h3>'+table(['原分期','到期日','核准金额','抵减','实际资金与预付核销净额','非现金差额','未结净额','待付或待收','待退款'],current.service_positions.map(x=>'<tr>'+td(x.term_key)+td(x.due_date)+td(money(x.gross),true)+td(money(x.credit),true)+td(money(x.paid),true)+td(money(x.settlement),true)+td(money(x.balance),true)+td(money(x.outstanding),true)+td(money(x.refund_due),true)+'</tr>'))+'</section>';
     if(current.purchase_advance_position){const p=current.purchase_advance_position;body+='<section><h3>原采购预付款核对</h3>'+table(['原预付金额','累计核销','已关联未用款退回','已关联核销款退回','账面未用'],['<tr>'+td(money(d.total),true)+td(money(p.applied),true)+td(money(p.refunded_unused),true)+td(money(p.refunded_applied),true)+td(money(p.unused),true)+'</tr>'])+'</section>';}
     if(current.purchase_budget_preview){const p=current.purchase_budget_preview;
@@ -442,7 +442,7 @@ window.OfficeBusinessUI=(()=>{
       openDialog((labels[k]||'业务记录')+' · '+d.code,'<div id="business-detail-host"></div>','office-business');
       window.ErpReact.mount('office-business-detail',$('#business-detail-host'),{base,detail:current,
         permissions:{operator:!!operator(),admin:!!admin(),businessUser:!!profile?.roles.includes('BUSINESS_USER'),payrollAccess:!!profile?.payroll_access},
-        kindLabels:labels,statusLabels,actionLabels,bodyHtml:body.slice(head.length)});
+        kindLabels:labels,statusLabels,actionLabels,bodyHtml:main,panelsHtml:body.slice(head.length+main.length),balance:current.balance||null});
       return;
     }
     body+='<section><h3>原件</h3><ul>'+(current.originals||[]).map(file=>file.error?'<li>'+esc(file.error)+'</li>':'<li><a href="'+base+'/record/'+k+'/'+encodeURIComponent(row.id)+'/originals/'+encodeURIComponent(file.id)+'">'+esc(file.filename)+'</a> · '+esc(file.reason)+'</li>').join('')+'</ul></section>';
@@ -547,7 +547,9 @@ window.OfficeBusinessUI=(()=>{
   }
   function active(){const found=catalog().find(group=>group.keys.some(x=>x.key===tab));return {tab,label:labels[tab]||'',group:found?.id||'',groupLabel:found?.label||''};}
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
-  return {select,catalog,active,render,open,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
+  return {select,catalog,active,render,open,
+    // Parity checks for the React document body (read-only, no state change).
+    documentBodyHtml:(row,balance=null)=>documentBody(row,balance),statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();
