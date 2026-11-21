@@ -6,7 +6,8 @@
 
 - `src/main.tsx` 登记由 React 渲染的页面（当前：`office-work` 工作台、`office-inventory` 库存查询、`office-business-documents` 业务办理的单据列表、`office-business-detail` 业务单据详情抽屉）。
 - 可同时挂载多个页面（每个页面名一个根，例如列表 + 详情抽屉）；旧代码替换宿主内容时，下次挂载会自动释放失联的根。
-- 详情抽屉：操作栏规则在 `detailActions()`（纯函数、有单元测试，与旧实现逐条一致），原件、关联单据、历史由 React 渲染；按单据种类的正文仍由旧 `documentBody()` 生成（已转义的 HTML）。
+- 详情抽屉：操作栏规则在 `detailActions()`（纯函数、有单元测试，与旧实现逐条一致），原件、关联单据、历史由 React 渲染；单据正文：采购链（需求、报价、订单、收货、退货、应付、付款，见 `REACT_BODY_KINDS`）由 `DocumentBody` 渲染，其余种类仍用旧 `documentBody()` 生成的已转义 HTML；按种类的核对面板（预算预检、预付余额、实物流转等）仍由旧代码生成，经 `panelsHtml` 传入。
+- 迁移一类正文前，先用同一批记录对新旧实现做文本与结构对比（`OfficeBusinessUI.documentBodyHtml` 提供旧实现输出），无差异再加入 `REACT_BODY_KINDS`。
 - 也可只接管页面中的一块：业务办理页的业务域/子页签、经营核对、库存余额仍由 `office_business.js` 渲染，通用单据列表挂载到 `#business-body`，`mount(page, host, props)` 传入当前页签、接口路径、状态名称和筛选条件；筛选变化经 `onFilters` 回写旧模块，保存后重渲染时保留。
 - 旧模块渲染前询问 `window.ErpReact.has(page)`；为真时调用 `mount(page, #content)`，离开页面时 `unmount()`。
 - 导航、详情抽屉、权限、写操作仍走 `app.js` 既有流程：React 中带 `data-page`、`data-ow` 等属性的按钮由原有事件委托处理，因此可以一页一页迁移。

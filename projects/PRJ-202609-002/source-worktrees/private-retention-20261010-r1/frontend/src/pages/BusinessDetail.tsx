@@ -1,5 +1,6 @@
 import type { BusinessRecord } from '../lib/api';
 import { kindOf, recordState } from './BusinessDocuments';
+import { DocumentBody, REACT_BODY_KINDS, type Balance } from './DocumentBody';
 
 /** What `/record/<id>` returns (only the parts the drawer itself reads). */
 export interface RecordDetail {
@@ -103,11 +104,14 @@ export interface BusinessDetailProps {
   kindLabels: Record<string, string>;
   statusLabels: Record<string, string>;
   actionLabels: Record<string, string>;
-  /** Kind-specific facts, lines and balances, still produced (and escaped) by office_business.js. */
+  /** Classic documentBody() output (escaped), used for kinds React does not render yet. */
   bodyHtml: string;
+  /** Classic kind panels (budget preview, positions, stock movement…), escaped. */
+  panelsHtml?: string;
+  balance?: Balance | null;
 }
 
-export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, bodyHtml }: BusinessDetailProps) {
+export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, bodyHtml, panelsHtml = '', balance = null }: BusinessDetailProps) {
   const row = detail.record;
   const k = kindOf(row);
   const actions = detailActions(detail, permissions, actionLabels);
@@ -123,8 +127,16 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
         </div>
       )}
 
-      {/* Escaped by the classic documentBody(); same markup the drawer showed before. */}
-      <div className="business-detail-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+      {REACT_BODY_KINDS.has(k)
+        ? (
+          <div className="business-detail-body" data-body="react">
+            <DocumentBody record={row} balance={balance} statusLabels={statusLabels} actionLabels={actionLabels}
+              cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
+          </div>
+        )
+        // Escaped by the classic documentBody(); same markup the drawer showed before.
+        : <div className="business-detail-body" data-body="classic" dangerouslySetInnerHTML={{ __html: bodyHtml }} />}
+      {panelsHtml && <div className="business-detail-panels" dangerouslySetInnerHTML={{ __html: panelsHtml }} />}
 
       <section>
         <h3>原件</h3>

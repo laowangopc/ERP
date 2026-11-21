@@ -74,7 +74,8 @@ describe('BusinessDetail', () => {
         history: [{ data: { subject_version: 2, action: 'edit', reason: '更正金额', actor: { display_name: '张三' } } }],
       })} />);
     expect(screen.getByRole('button', { name: '申请付款' }).getAttribute('data-direction')).toBe('pay');
-    expect(screen.getByText('单据总额：1,000.00 元')).toBeTruthy();
+    expect(document.querySelector('[data-body="react"]')?.textContent).toContain('X-1');  // bill body is React now
+    expect(screen.queryByText('单据总额：1,000.00 元')).toBeNull();
     expect(screen.getByRole('link', { name: '发票.pdf' }).getAttribute('href')).toBe('/b/record/bill/r-1/originals/f1');
     expect(screen.getByText('原件校验未通过')).toBeTruthy();
     expect(screen.getByText('记账凭证')).toBeTruthy();
@@ -82,6 +83,16 @@ describe('BusinessDetail', () => {
     expect(screen.getAllByRole('button', { name: '查看' })[0].getAttribute('data-id')).toBe('j1');
     expect(screen.getByText('修改前第 2 版')).toBeTruthy();
     expect(screen.getByRole('button', { name: '查看修改前内容' }).getAttribute('data-index')).toBe('0');
+  });
+});
+
+describe('BusinessDetail classic body', () => {
+  it('keeps the classic HTML body and kind panels for kinds not migrated yet', () => {
+    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
+      bodyHtml='<p>凭证正文</p>' panelsHtml='<section><h3>额度核对</h3></section>'
+      detail={detail('journal', { status: 'posted' })} />);
+    expect(document.querySelector('[data-body="classic"]')?.textContent).toBe('凭证正文');
+    expect(screen.getByText('额度核对')).toBeTruthy();
   });
 });
 
