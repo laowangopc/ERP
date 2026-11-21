@@ -422,7 +422,7 @@ window.OfficeBusinessUI=(()=>{
     if(operator()&&k==='sale_advance'&&d.status==='posted'&&d.direction==='receive')actions+=btn('apply-sale-advance','核销客户预收')+btn('refund-sale-advance','登记原预收退款');
     if(d.native_claim_id)actions+=btn('native-expense','查看原报销申请');
     if((['draft','returned'].includes(d.status)&&current.actions.includes('edit')&&(!['payroll_accrual','payroll_settlement'].includes(k)||admin()))||(k==='bill'&&['pending','approved','posted'].includes(d.status)&&operator()))actions+=btn('upload','补充原件');
-    let body='<div class="actions">'+actions+'</div>'+documentBody(row,current.balance);
+    const head='<div class="actions">'+actions+'</div>';let body=head+documentBody(row,current.balance);
     if(current.service_positions)body+='<section><h3>分期履约与会计资金核对</h3>'+table(['原分期','到期日','核准金额','抵减','实际资金与预付核销净额','非现金差额','未结净额','待付或待收','待退款'],current.service_positions.map(x=>'<tr>'+td(x.term_key)+td(x.due_date)+td(money(x.gross),true)+td(money(x.credit),true)+td(money(x.paid),true)+td(money(x.settlement),true)+td(money(x.balance),true)+td(money(x.outstanding),true)+td(money(x.refund_due),true)+'</tr>'))+'</section>';
     if(current.purchase_advance_position){const p=current.purchase_advance_position;body+='<section><h3>原采购预付款核对</h3>'+table(['原预付金额','累计核销','已关联未用款退回','已关联核销款退回','账面未用'],['<tr>'+td(money(d.total),true)+td(money(p.applied),true)+td(money(p.refunded_unused),true)+td(money(p.refunded_applied),true)+td(money(p.unused),true)+'</tr>'])+'</section>';}
     if(current.purchase_budget_preview){const p=current.purchase_budget_preview;
@@ -436,6 +436,15 @@ window.OfficeBusinessUI=(()=>{
     if(current.receivable){const p=current.receivable;body+='<div class="business-metrics">'+[['交付应收',p.total],['退回抵减',p.credit],['已收净额',p.collected],['非现金结算差额',p.settlement],['应收未收',p.outstanding],['待退款',p.refund_due]].map(([label,value])=>'<div><span>'+esc(label)+'（元）</span><strong>'+esc(money(value))+'</strong></div>').join('')+'</div>';}
     if(current.sale_advance_position){const p=current.sale_advance_position;body+='<section><h3>客户预收余额核对</h3>'+table(['原预收金额','已核销','已退款','未核销'],['<tr>'+td(money(p.total),true)+td(money(p.applied),true)+td(money(p.refunded),true)+td(money(p.unused),true)+'</tr>'])+'</section>';}
     if(current.native_asset){const n=current.native_asset.data;body+='<section><h3>资产实物台账</h3><p>当前状态：'+esc({available:'可领用',loaned:'领用中',repair:'维修中',lost:'已核准丢失',disposed:'已处置'}[n.status]||'待核对')+' · 位置 '+esc(n.location||'未登记')+'</p>'+table(['日期','办理事项','经办人','说明'],(n.asset_history||[]).map(h=>'<tr>'+td(h.occurred_on||h.at)+td(OfficeBusinessForms.assetActions[h.action]||{fulfill:'验收入库'}[h.action]||'资产变更')+td(h.actor_identity?.display_name||h.actor)+td(h.note)+'</tr>'))+'</section>';}
+    if(window.ErpReact?.has('office-business-detail')){
+      // React renders the action bar, originals, related records and history; the kind-specific
+      // body above stays classic (escaped HTML). Buttons keep using the data-biz delegation.
+      openDialog((labels[k]||'业务记录')+' · '+d.code,'<div id="business-detail-host"></div>','office-business');
+      window.ErpReact.mount('office-business-detail',$('#business-detail-host'),{base,detail:current,
+        permissions:{operator:!!operator(),admin:!!admin(),businessUser:!!profile?.roles.includes('BUSINESS_USER'),payrollAccess:!!profile?.payroll_access},
+        kindLabels:labels,statusLabels,actionLabels,bodyHtml:body.slice(head.length)});
+      return;
+    }
     body+='<section><h3>原件</h3><ul>'+(current.originals||[]).map(file=>file.error?'<li>'+esc(file.error)+'</li>':'<li><a href="'+base+'/record/'+k+'/'+encodeURIComponent(row.id)+'/originals/'+encodeURIComponent(file.id)+'">'+esc(file.filename)+'</a> · '+esc(file.reason)+'</li>').join('')+'</ul></section>';
     if(current.private_originals)body+='<p>薪资原件由有薪资资料权限的管理员保管；本页仅展示核准汇总和资金记录。</p>';
     if(d.native_claim_id)body+='<p>原费用票据、核准依据和资金原件保留在原报销申请，可通过上方“查看原报销申请”核对。</p>';
@@ -520,6 +529,7 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='upload')openDialog('补充业务原件','<form id="business-upload" data-key="'+esc(key())+'"><label>原件<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" required></label><label>上传说明<textarea name="reason" minlength="2" maxlength="1000" required></textarea></label><button type="submit">保存原件</button></form>','office-business');
     })().catch(error=>notice(error.message,true));
   });
+  document.addEventListener('close',event=>{if(event.target?.id==='detail')window.ErpReact?.unmount('office-business-detail');},true);
   document.addEventListener('submit',event=>{
     const form=event.target;if(state.page!=='office-business'||!['business-search','business-period','business-action','business-upload','inventory-search'].includes(form.id))return;event.preventDefault();
     const buttons=[...form.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);
@@ -537,7 +547,7 @@ window.OfficeBusinessUI=(()=>{
   }
   function active(){const found=catalog().find(group=>group.keys.some(x=>x.key===tab));return {tab,label:labels[tab]||'',group:found?.id||'',groupLabel:found?.label||''};}
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
-  return {select,catalog,active,render,open,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
+  return {select,catalog,active,render,open,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');if(window.OfficePayrollUI)OfficePayrollUI.leave();},scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();
