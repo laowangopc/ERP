@@ -188,6 +188,9 @@ class PlatformAuth(Auth):
             return
         if path.startswith("/api/erp/development/") and not write and roles & {"ADMIN", "BUILDER"}:
             return
+        if not write and "READER" in roles and (path.startswith("/api/erp/office/hr/") or path == "/api/erp/office/access/me"):
+            # Read-only accounts see HR data only through their configured grants.
+            return
         if "ADMIN" not in roles:
             raise HTTPException(403, "当前账号无权办理此事项，请联系管理员。")
         # Existing owner-only native commands cannot bypass the new approval BFF.
