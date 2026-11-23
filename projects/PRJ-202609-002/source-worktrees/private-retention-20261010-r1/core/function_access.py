@@ -24,7 +24,9 @@ def public(identity):return {k:deepcopy(identity[k]) for k in ('username','displ
 
 
 class FunctionAccess:
-    def __init__(self,office):self.office,self.store,self.auth=office,office.erp.store,office.auth
+    def __init__(self,office):
+        self.office,self.store,self.auth=office,office.erp.store,office.auth
+        self.grants=None  # core.access_grants.AccessRoles, set by OfficePeople
 
     @staticmethod
     def _require_principal_shape(row):
@@ -69,11 +71,15 @@ class FunctionAccess:
         if level=='operator' and not roles&{'ADMIN','OPERATOR'}:return False
         if 'ADMIN' in roles:return True
         row=self.assignment(identity,domain,level,db)
+        valid=True
         if row:
             try:self._require_assignment_shape(row)
-            except Conflict:return False
-        return bool(row and row['data'].get('active') is True and row['data'].get('tenant_id')==identity['tenant_id']
-            and row['data'].get('actor')==identity['username'] and row['data'].get('domain')==domain and row['data'].get('level')==level)
+            except Conflict:valid=False
+        if valid and row and row['data'].get('active') is True and row['data'].get('tenant_id')==identity['tenant_id'] \
+                and row['data'].get('actor')==identity['username'] and row['data'].get('domain')==domain and row['data'].get('level')==level:
+            return True
+        # Configurable roles: a grant on this domain with data scope ALL counts as the function post.
+        return bool(self.grants is not None and self.grants.role_allows(identity,domain,level,db))
 
     def require(self,identity,domain,level,db=None):
         if not self.allows(identity,domain,level,db):raise Conflict('当前账号尚无'+DOMAINS[domain]+LEVELS[level]+'岗位，请联系管理员分配。')

@@ -9,6 +9,10 @@ declare global {
     identity?: { identity_mode?: string; roles?: string[]; display_name?: string };
   }
 
+  /** app.js declares `const state` at top level: a global binding, not a window property. */
+  // eslint-disable-next-line no-var
+  var state: LegacyState | undefined;
+
   interface Window {
     state?: LegacyState;
     showLogin?: () => void;

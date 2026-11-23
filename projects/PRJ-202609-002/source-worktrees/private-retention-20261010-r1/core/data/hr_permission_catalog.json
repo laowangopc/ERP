@@ -1,0 +1,800 @@
+{
+ "source": "laowangopc/HR PermissionCatalog",
+ "resources": [
+  {
+   "key": "ARCHIVE",
+   "label": "员工档案",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "DELETE",
+    "IMPORT",
+    "EXPORT",
+    "DOWNLOAD",
+    "REVIEW"
+   ],
+   "fields": [
+    {
+     "key": "employeeNo",
+     "label": "工号"
+    },
+    {
+     "key": "name",
+     "label": "姓名"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    },
+    {
+     "key": "position",
+     "label": "岗位"
+    },
+    {
+     "key": "status",
+     "label": "人员状态"
+    },
+    {
+     "key": "joinDate",
+     "label": "入职日期"
+    },
+    {
+     "key": "leaveDate",
+     "label": "离职日期"
+    },
+    {
+     "key": "probationEndDate",
+     "label": "试用结束日期"
+    },
+    {
+     "key": "email",
+     "label": "邮箱"
+    },
+    {
+     "key": "checklist",
+     "label": "材料清单"
+    },
+    {
+     "key": "materialReviews",
+     "label": "材料复核意见"
+    },
+    {
+     "key": "profile.gender",
+     "label": "性别"
+    },
+    {
+     "key": "profile.birthDate",
+     "label": "出生日期"
+    },
+    {
+     "key": "profile.nationality",
+     "label": "民族国籍"
+    },
+    {
+     "key": "profile.education",
+     "label": "学历"
+    },
+    {
+     "key": "profile.school",
+     "label": "院校"
+    },
+    {
+     "key": "profile.major",
+     "label": "专业"
+    },
+    {
+     "key": "profile.graduationDate",
+     "label": "毕业日期"
+    },
+    {
+     "key": "profile.phone",
+     "label": "电话"
+    },
+    {
+     "key": "profile.address",
+     "label": "地址"
+    },
+    {
+     "key": "profile.emergencyContact",
+     "label": "紧急联系人"
+    },
+    {
+     "key": "profile.emergencyPhone",
+     "label": "紧急电话"
+    },
+    {
+     "key": "profile.idType",
+     "label": "证件类型"
+    },
+    {
+     "key": "profile.idNumber",
+     "label": "证件号码"
+    },
+    {
+     "key": "profile.idAddress",
+     "label": "证件地址"
+    },
+    {
+     "key": "profile.employmentType",
+     "label": "用工类型"
+    },
+    {
+     "key": "profile.recruitmentSource",
+     "label": "资料来源"
+    },
+    {
+     "key": "profile.allocationDepartment",
+     "label": "分配部门"
+    },
+    {
+     "key": "profile.allocationPosition",
+     "label": "分配岗位"
+    },
+    {
+     "key": "profile.residentCity",
+     "label": "常驻城市"
+    },
+    {
+     "key": "profile.notes",
+     "label": "档案说明"
+    }
+   ]
+  },
+  {
+   "key": "CONTRACT",
+   "label": "劳动合同",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "DELETE",
+    "IMPORT",
+    "EXPORT",
+    "DOWNLOAD",
+    "SUBMIT"
+   ],
+   "fields": [
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    },
+    {
+     "key": "contractNo",
+     "label": "合同编号"
+    },
+    {
+     "key": "contractType",
+     "label": "合同类型"
+    },
+    {
+     "key": "employer",
+     "label": "签约主体"
+    },
+    {
+     "key": "signedOn",
+     "label": "签订日期"
+    },
+    {
+     "key": "startsOn",
+     "label": "开始日期"
+    },
+    {
+     "key": "endsOn",
+     "label": "到期日期"
+    },
+    {
+     "key": "status",
+     "label": "合同状态"
+    },
+    {
+     "key": "documentIds",
+     "label": "关联原件"
+    },
+    {
+     "key": "previousContractId",
+     "label": "前一合同"
+    },
+    {
+     "key": "notes",
+     "label": "合同说明"
+    },
+    {
+     "key": "events",
+     "label": "办理历史"
+    },
+    {
+     "key": "createdAt",
+     "label": "登记时间"
+    }
+   ]
+  },
+  {
+   "key": "VIOLATION",
+   "label": "违纪办理",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "DELETE",
+    "EXPORT",
+    "DOWNLOAD",
+    "SUBMIT",
+    "REVIEW"
+   ],
+   "fields": [
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    },
+    {
+     "key": "title",
+     "label": "标题"
+    },
+    {
+     "key": "facts",
+     "label": "事实说明"
+    },
+    {
+     "key": "occurredOn",
+     "label": "发生日期"
+    },
+    {
+     "key": "typeCode",
+     "label": "分类"
+    },
+    {
+     "key": "grade",
+     "label": "等级"
+    },
+    {
+     "key": "ruleReferences",
+     "label": "制度依据"
+    },
+    {
+     "key": "decisionReason",
+     "label": "处理原因"
+    },
+    {
+     "key": "documentIds",
+     "label": "关联材料"
+    },
+    {
+     "key": "status",
+     "label": "办理状态"
+    },
+    {
+     "key": "reviews",
+     "label": "审核历史"
+    },
+    {
+     "key": "delivery",
+     "label": "送达记录"
+    },
+    {
+     "key": "createdBy",
+     "label": "创建人"
+    },
+    {
+     "key": "createdAt",
+     "label": "登记时间"
+    }
+   ]
+  },
+  {
+   "key": "FILES",
+   "label": "材料与证件",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "DELETE",
+    "IMPORT",
+    "UPLOAD",
+    "PREVIEW",
+    "DOWNLOAD",
+    "EXPORT",
+    "REVIEW",
+    "WITHDRAW"
+   ],
+   "fields": [
+    {
+     "key": "originalName",
+     "label": "原文件名"
+    },
+    {
+     "key": "category",
+     "label": "材料类别"
+    },
+    {
+     "key": "size",
+     "label": "大小"
+    },
+    {
+     "key": "sha256",
+     "label": "摘要"
+    },
+    {
+     "key": "expiresOn",
+     "label": "到期日期"
+    },
+    {
+     "key": "createdAt",
+     "label": "上传时间"
+    },
+    {
+     "key": "current",
+     "label": "当前版本"
+    },
+    {
+     "key": "replacedById",
+     "label": "替代版本"
+    },
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "employeeNo",
+     "label": "员工工号"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    },
+    {
+     "key": "certificateType",
+     "label": "证件类型"
+    },
+    {
+     "key": "certificateNo",
+     "label": "证件号码"
+    },
+    {
+     "key": "issuingAuthority",
+     "label": "发证单位"
+    },
+    {
+     "key": "issuedOn",
+     "label": "发证日期"
+    },
+    {
+     "key": "notes",
+     "label": "证件说明"
+    }
+   ]
+  },
+  {
+   "key": "SETTINGS",
+   "label": "字典与业务规则",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "IMPORT",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "code",
+     "label": "编码"
+    },
+    {
+     "key": "name",
+     "label": "名称"
+    },
+    {
+     "key": "kind",
+     "label": "类别"
+    },
+    {
+     "key": "enabled",
+     "label": "启用"
+    },
+    {
+     "key": "status",
+     "label": "发布状态"
+    },
+    {
+     "key": "effectiveFrom",
+     "label": "生效日期"
+    },
+    {
+     "key": "effectiveTo",
+     "label": "截止日期"
+    },
+    {
+     "key": "data",
+     "label": "规则内容"
+    }
+   ]
+  },
+  {
+   "key": "TEMPLATES",
+   "label": "文书模板",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "UPLOAD",
+    "DOWNLOAD"
+   ],
+   "fields": [
+    {
+     "key": "code",
+     "label": "编码"
+    },
+    {
+     "key": "name",
+     "label": "名称"
+    },
+    {
+     "key": "kind",
+     "label": "类别"
+    },
+    {
+     "key": "enabled",
+     "label": "启用"
+    },
+    {
+     "key": "status",
+     "label": "发布状态"
+    },
+    {
+     "key": "effectiveFrom",
+     "label": "生效日期"
+    },
+    {
+     "key": "effectiveTo",
+     "label": "截止日期"
+    },
+    {
+     "key": "data",
+     "label": "模板内容"
+    }
+   ]
+  },
+  {
+   "key": "ACCOUNTS",
+   "label": "账号管理",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "IMPORT",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "username",
+     "label": "账号"
+    },
+    {
+     "key": "displayName",
+     "label": "显示姓名"
+    },
+    {
+     "key": "role",
+     "label": "兼容角色"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    },
+    {
+     "key": "employeeId",
+     "label": "员工关联"
+    },
+    {
+     "key": "enabled",
+     "label": "启用"
+    }
+   ]
+  },
+  {
+   "key": "AUTHORIZATION",
+   "label": "角色与授权管理",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "MANAGE"
+   ],
+   "fields": [
+    {
+     "key": "code",
+     "label": "编码"
+    },
+    {
+     "key": "name",
+     "label": "名称"
+    }
+   ]
+  },
+  {
+   "key": "AUDIT",
+   "label": "操作记录",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "READ",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "actorName",
+     "label": "操作人"
+    },
+    {
+     "key": "action",
+     "label": "动作"
+    },
+    {
+     "key": "resourceType",
+     "label": "资源类别"
+    },
+    {
+     "key": "resourceId",
+     "label": "记录"
+    },
+    {
+     "key": "result",
+     "label": "结果"
+    },
+    {
+     "key": "createdAt",
+     "label": "时间"
+    }
+   ]
+  },
+  {
+   "key": "NOTIFICATION",
+   "label": "提醒发送记录",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "READ",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "recipient",
+     "label": "收件邮箱"
+    },
+    {
+     "key": "resourceType",
+     "label": "提醒类别"
+    },
+    {
+     "key": "dueOn",
+     "label": "到期日期"
+    },
+    {
+     "key": "status",
+     "label": "发送结果"
+    },
+    {
+     "key": "attempts",
+     "label": "尝试次数"
+    },
+    {
+     "key": "sentAt",
+     "label": "发送时间"
+    },
+    {
+     "key": "createdAt",
+     "label": "记录时间"
+    },
+    {
+     "key": "lastError",
+     "label": "发送失败标记"
+    }
+   ]
+  },
+  {
+   "key": "KNOWLEDGE",
+   "label": "历史文本",
+   "employee_scoped": false,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE"
+   ],
+   "fields": [
+    {
+     "key": "title",
+     "label": "标题"
+    },
+    {
+     "key": "content",
+     "label": "正文"
+    },
+    {
+     "key": "versionLabel",
+     "label": "版本"
+    },
+    {
+     "key": "createdAt",
+     "label": "记录时间"
+    }
+   ]
+  },
+  {
+   "key": "MOVEMENT",
+   "label": "异动管理",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    },
+    {
+     "key": "position",
+     "label": "岗位"
+    },
+    {
+     "key": "status",
+     "label": "人员状态"
+    },
+    {
+     "key": "joinDate",
+     "label": "入职日期"
+    },
+    {
+     "key": "leaveDate",
+     "label": "离职日期"
+    },
+    {
+     "key": "probationEndDate",
+     "label": "试用结束日期"
+    },
+    {
+     "key": "secondLevelDepartment",
+     "label": "二级部门"
+    },
+    {
+     "key": "personnelLevel",
+     "label": "人员级别"
+    },
+    {
+     "key": "regularizationDate",
+     "label": "转正日期"
+    },
+    {
+     "key": "leaveReason",
+     "label": "离职原因"
+    },
+    {
+     "key": "destination",
+     "label": "去向"
+    },
+    {
+     "key": "reason",
+     "label": "异动原因"
+    }
+   ]
+  },
+  {
+   "key": "TRAVEL",
+   "label": "差旅差补",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    }
+   ]
+  },
+  {
+   "key": "ASSIGNMENT",
+   "label": "项目派驻",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "employeeName",
+     "label": "员工姓名"
+    },
+    {
+     "key": "department",
+     "label": "部门"
+    }
+   ]
+  },
+  {
+   "key": "REWARD",
+   "label": "奖惩记录",
+   "employee_scoped": true,
+   "actions": [
+    "MENU",
+    "READ",
+    "CREATE",
+    "UPDATE",
+    "EXPORT"
+   ],
+   "fields": [
+    {
+     "key": "rewardType",
+     "label": "奖惩类型"
+    },
+    {
+     "key": "title",
+     "label": "奖惩名称"
+    },
+    {
+     "key": "reason",
+     "label": "奖惩事由"
+    },
+    {
+     "key": "awardedOn",
+     "label": "奖惩日期"
+    },
+    {
+     "key": "documentNo",
+     "label": "文件编号"
+    },
+    {
+     "key": "amount",
+     "label": "金额"
+    },
+    {
+     "key": "notes",
+     "label": "备注"
+    }
+   ]
+  }
+ ]
+}

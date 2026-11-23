@@ -24,6 +24,13 @@ const iaModules={
   'office-inventory':{kicker:'库存查询',title:'库存按时点和来源核对',description:'库存余额、批次、流水和盘点调整都能回到原单。',links:[['office-inventory','库存余额','按时点查看数量和金额'],['office-business','库存办理','收货、退货、调整和资产'],['office-attribution','报表与审计','查看归属和历史报告']]},
   'office-receipts':{kicker:'票据收件箱',title:'先识别，再关联，再进入报销',description:'票据原件、识别结果和报销申请保持同一条可追溯链路。',links:[['office-receipts','票据收件箱','上传、识别和查重'],['biz:expense_accrual','费用与报销','关联申请并提交审批'],['office-attribution','报告与审计','查看原件、修改和导出']]}
 };
+/* Pages rendered entirely by React (frontend/src/pages); app.js only hosts them. */
+const REACT_PAGES={
+  'office-access':{title:'角色与授权',description:'按功能、动作、数据范围和字段设置角色；平台角色仍是上限，原有职能岗位继续有效。'},
+  'office-dictionary':{title:'字典管理',description:'民族、学历、人员级别、奖惩与异动原因等下拉选项，各表单共用。'}
+};
+Object.entries(REACT_PAGES).forEach(([page,spec])=>{labels[page]=spec.title;iaModules[page]={kicker:'系统设置',title:spec.title,description:spec.description,
+  links:[['office-access','角色与授权','功能 × 范围 × 字段'],['office-dictionary','字典管理','表单下拉选项']]};});
 function renderIAContext(){
   const wrap=$('#ia-context'),platform=state.identity?.identity_mode==='platform';
   if(!wrap)return;
@@ -75,7 +82,7 @@ async function api(path, body, extra={}, isCurrent=null){
 function showLogin(){state.navigationGeneration++;if(window.OfficeEmployeeAdvancesUI)OfficeEmployeeAdvancesUI.leave();if(window.OfficePayrollReceiptsUI)OfficePayrollReceiptsUI.leave();if(window.OfficeSalarySlipsUI)OfficeSalarySlipsUI.leave();if(window.OfficeCompensationUI)OfficeCompensationUI.leave();if(window.OfficePerformanceUI)OfficePerformanceUI.leave();if(window.OfficeAttendanceUI)OfficeAttendanceUI.leave();if(window.OfficeRosterUI)OfficeRosterUI.leave();if(window.OfficePayrollUI)OfficePayrollUI.leave();if(window.OfficePrivateUI)window.OfficePrivateUI.leave();if(typeof PrivatePeopleUI!=='undefined')void PrivatePeopleUI.leave();if(typeof PrivateCandidatesUI!=='undefined')void PrivateCandidatesUI.leave();if(window.HarnessUI)window.HarnessUI.reset();if(window.AgentContextUI?.resetJourney)window.AgentContextUI.resetJourney();if(typeof OffboardingSettlementUI!=='undefined')OffboardingSettlementUI.reset();state.csrf='';$('#workspace').hidden=true;$('#login').hidden=false;if($('#detail').open)$('#detail').close();}
 async function refresh(){
   if(state.identity?.identity_mode==='platform'){
-    if(!['office','office-business','office-people','office-money','office-inventory','office-receipts','office-attribution','office-work','office-workflows','office-agents','erp'].includes(state.page))state.page='office-work';
+    if(!['office','office-business','office-people','office-money','office-inventory','office-receipts','office-attribution','office-work','office-workflows','office-agents','erp',...Object.keys(REACT_PAGES)].includes(state.page))state.page='office-work';
     render();
     return;
   }
@@ -134,7 +141,12 @@ function render(){
   if(state.page!=='office-work'&&window.OfficeWorkUI)OfficeWorkUI.leave();
   if(state.page!=='office-workflows'&&window.OfficeWorkflowUI)OfficeWorkflowUI.leave();
   if(state.page!=='office-agents'&&window.OfficeAgentUI)OfficeAgentUI.leave();
-  if(state.page==='office-agents'){
+  Object.keys(REACT_PAGES).forEach(page=>{if(state.page!==page)window.ErpReact?.unmount(page);});
+  if(REACT_PAGES[state.page]){
+    heading(REACT_PAGES[state.page].title,REACT_PAGES[state.page].description,'');
+    if(window.ErpReact?.has(state.page))window.ErpReact.mount(state.page,$('#content'));
+    else $('#content').innerHTML='<section class="panel"><p>页面组件未加载，请刷新后重试。</p></section>';
+  }else if(state.page==='office-agents'){
     void OfficeAgentUI.render();
   }else if(state.page==='office-workflows'){
     void OfficeWorkflowUI.render();
@@ -995,7 +1007,7 @@ function applyOfficeNavigation(){
   const roles=state.identity.roles||[];
   document.querySelectorAll('[data-ia-top],[data-ia-secondary]').forEach(button=>{
     const page=button.dataset.page;
-    const allowed=page!=='erp'||roles.includes('ADMIN');
+    const allowed=(page!=='erp'&&!button.hasAttribute('data-requires-admin'))||roles.includes('ADMIN');
     const moneyAllowed=page!=='office-money'||roles.some(role=>['ADMIN','OPERATOR'].includes(role));
     const receiptsAllowed=page!=='office-receipts'||roles.includes('BUSINESS_USER');
     button.hidden=!(allowed&&moneyAllowed&&receiptsAllowed);

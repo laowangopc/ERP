@@ -1,5 +1,7 @@
 import { createBridge } from './bridge';
+import { AccessRoles } from './pages/AccessRoles';
 import { BusinessDetail } from './pages/BusinessDetail';
+import { Dictionary } from './pages/Dictionary';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -14,5 +16,8 @@ window.ErpReact = createBridge({
   'office-business-documents': BusinessDocuments,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
+  // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
+  'office-access': AccessRoles,
+  'office-dictionary': Dictionary,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

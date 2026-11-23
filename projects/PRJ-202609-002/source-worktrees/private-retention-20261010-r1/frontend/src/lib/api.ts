@@ -12,7 +12,9 @@ const FALLBACK = '操作未完成，请刷新后重试。';
 const hasChinese = (text: unknown): text is string => typeof text === 'string' && /[一-鿿]/.test(text);
 
 export function csrfToken(): string {
-  return window.state?.csrf ?? '';
+  // The classic `const state` is reachable by name from any script, but is not window.state.
+  const legacy = typeof state !== 'undefined' ? state : undefined;
+  return legacy?.csrf || window.state?.csrf || '';
 }
 
 export async function request<T>(path: string, init: { body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
@@ -120,3 +122,55 @@ export function listBusinessDocuments(collection: string, query: { q?: string; s
   if (query.before) params.set('before', query.before);
   return request<Page<BusinessRecord>>(`${collection}?${params}`, { signal });
 }
+
+/* ------------------------------------------------------------ roles, grants, dictionary */
+export type ScopeType = 'ALL' | 'DEPARTMENT' | 'EMPLOYEE' | 'PROJECT' | 'SELF';
+export type FieldMode = 'HIDDEN' | 'MASKED' | 'READ' | 'WRITE';
+export interface Grant {
+  resource: string;
+  actions: string[];
+  scope: { type: ScopeType; values: string[] };
+  fields: Record<string, FieldMode>;
+}
+export interface RoleData {
+  code: string;
+  name: string;
+  enabled: boolean;
+  grants: Grant[];
+  members: { actors: string[]; employees: string[] };
+}
+export interface Role { id: string; version: number; data: RoleData; changes: number }
+export interface CatalogResource {
+  key: string;
+  label: string;
+  employee_scoped: boolean;
+  actions: string[];
+  fields: { key: string; label: string }[];
+}
+export interface AccessCatalog {
+  resources: CatalogResource[];
+  actions: Record<string, string>;
+  scopes: Record<ScopeType, string>;
+  field_modes: Record<FieldMode, string>;
+}
+export interface AccessMe { admin: boolean; roles: string[]; resources: Record<string, { actions: string[]; scopes: string[] }> }
+export interface Principal { actor: string; display_name: string; last_seen: string }
+export interface EmployeeRef { id: string; version: number; data: { code: string; name: string; department?: string; status?: string } }
+export interface DictionaryCategory { category: string; label: string; version: number; items: { value: string; enabled: boolean }[] }
+
+/** Writes use the classic command envelope: idempotency key, expected version, Chinese reason. */
+export function command(fields: unknown, version: number, reason: string) {
+  return { key: 'k-' + crypto.randomUUID(), version, reason, fields };
+}
+
+export const getAccessMe = (signal?: AbortSignal) => request<AccessMe>('/api/erp/office/access/me', { signal });
+export const getAccessCatalog = (signal?: AbortSignal) => request<AccessCatalog>('/api/erp/office/access/catalog', { signal });
+export const listRoles = (signal?: AbortSignal) => request<{ items: Role[] }>('/api/erp/office/access/roles', { signal });
+export const saveRole = (data: RoleData, version: number, reason: string) =>
+  request<Role>('/api/erp/office/access/roles', { body: command(data, version, reason) });
+export const listPrincipals = (signal?: AbortSignal) => request<{ items: Principal[] }>('/api/erp/office/people/directory', { signal });
+export const listEmployees = (signal?: AbortSignal) => request<{ items: EmployeeRef[] }>('/api/erp/office/people/employees?q=', { signal });
+export const getDictionary = (signal?: AbortSignal) =>
+  request<{ can_manage: boolean; categories: DictionaryCategory[] }>('/api/erp/office/hr/dictionary', { signal });
+export const saveDictionary = (category: string, items: DictionaryCategory['items'], version: number, reason: string) =>
+  request<DictionaryCategory>('/api/erp/office/hr/dictionary/' + encodeURIComponent(category), { body: command({ items }, version, reason) });

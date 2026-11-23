@@ -48,6 +48,8 @@ window.ShellUI=(()=>{
     'office-inventory':{icon:'box',label:'库存查询'},
     'office-agents':{icon:'spark',label:'智能助手'},
     'erp':{icon:'database',label:'基础资料'},
+    'office-access':{icon:'users',label:'角色与授权'},
+    'office-dictionary':{icon:'folder',label:'字典管理'},
     'office':{icon:'folder',label:'业务办理（旧）'},
     overview:{icon:'home',label:'工作总览'},
     workflows:{icon:'flow',label:'流程办理'},
