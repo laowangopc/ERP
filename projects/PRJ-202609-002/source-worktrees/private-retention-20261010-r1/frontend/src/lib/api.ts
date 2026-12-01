@@ -174,3 +174,55 @@ export const getDictionary = (signal?: AbortSignal) =>
   request<{ can_manage: boolean; categories: DictionaryCategory[] }>('/api/erp/office/hr/dictionary', { signal });
 export const saveDictionary = (category: string, items: DictionaryCategory['items'], version: number, reason: string) =>
   request<DictionaryCategory>('/api/erp/office/hr/dictionary/' + encodeURIComponent(category), { body: command({ items }, version, reason) });
+
+/* ------------------------------------------------------------ employee archive */
+export interface ArchiveListItem { id: string; values: Record<string, string> }
+export interface ArchiveField {
+  key: string; label: string; group: string; mode: FieldMode; writable: boolean;
+  locked: 'master' | 'computed' | null; movement_only: boolean; dictionary: string | null; sensitive: boolean;
+}
+export interface ArchiveEntry {
+  record_key: string; version: number; changes: number; values: Record<string, string>;
+  voided: { at: string; reason: string; actor: { display_name: string } } | null;
+}
+export interface ArchiveSection { key: 'BASE' | 'CONTACTS'; label: string; multiple: boolean; writable: boolean; fields: ArchiveField[]; entries: ArchiveEntry[] }
+export interface ArchiveView { employee: { id: string } & Record<string, string>; sections: ArchiveSection[]; can_export: boolean }
+export interface ImportReport {
+  rows: { row: number; employee_no: string; name: string; fields: number; error: string }[];
+  total: number; errors: number; employees: number; fields: number; applied?: boolean;
+}
+
+const ARCHIVES = '/api/erp/office/hr/archives';
+export const listArchives = (q: string, signal?: AbortSignal) =>
+  request<{ items: ArchiveListItem[]; truncated: boolean; can_import: boolean; can_export: boolean }>(
+    ARCHIVES + '?q=' + encodeURIComponent(q), { signal });
+export const getArchive = (id: string, signal?: AbortSignal) => request<ArchiveView>(ARCHIVES + '/' + encodeURIComponent(id), { signal });
+export const saveArchive = (id: string, section: string, recordKey: string, values: Record<string, string>, version: number, reason: string) =>
+  request<ArchiveView>(`${ARCHIVES}/${encodeURIComponent(id)}/${section}/${encodeURIComponent(recordKey)}`, { body: command({ values }, version, reason) });
+export const voidContact = (id: string, recordKey: string, version: number, reason: string) =>
+  request<ArchiveView>(`${ARCHIVES}/${encodeURIComponent(id)}/CONTACTS/${encodeURIComponent(recordKey)}/void`, { body: command({}, version, reason) });
+export const archiveUrls = {
+  list: (q: string) => ARCHIVES + '/export.xlsx?q=' + encodeURIComponent(q),
+  one: (id: string) => `${ARCHIVES}/${encodeURIComponent(id)}/export.xlsx`,
+  template: ARCHIVES + '/template.xlsx',
+};
+
+/** Excel import: raw file body, idempotency key and reason in headers (like other uploads). */
+export async function importArchives(file: Blob, mode: 'check' | 'apply', reason: string): Promise<ImportReport> {
+  let response: Response;
+  try {
+    response = await fetch(`${ARCHIVES}/import?mode=${mode}`, {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(),
+        'X-Command-Key': 'k-' + crypto.randomUUID(), 'X-Change-Reason': encodeURIComponent(reason) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '导入未完成，请检查文件后重试。', response.status);
+  }
+  return data as ImportReport;
+}

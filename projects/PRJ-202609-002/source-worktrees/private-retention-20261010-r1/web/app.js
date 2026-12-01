@@ -27,10 +27,12 @@ const iaModules={
 /* Pages rendered entirely by React (frontend/src/pages); app.js only hosts them. */
 const REACT_PAGES={
   'office-access':{title:'角色与授权',description:'按功能、动作、数据范围和字段设置角色；平台角色仍是上限，原有职能岗位继续有效。'},
-  'office-dictionary':{title:'字典管理',description:'民族、学历、人员级别、奖惩与异动原因等下拉选项，各表单共用。'}
+  'office-dictionary':{title:'字典管理',description:'民族、学历、人员级别、奖惩与异动原因等下拉选项，各表单共用。'},
+  'office-hr-archive':{title:'员工档案',description:'人员基础信息与紧急联系人；按授权的人员范围和字段显示，敏感字段加密保存。',kicker:'人员与薪资',
+    links:[['office-hr-archive','员工档案','基础信息与联系人'],['office-people','员工与人事','入转调离、假勤、薪资'],['office-dictionary','字典管理','表单下拉选项']]}
 };
-Object.entries(REACT_PAGES).forEach(([page,spec])=>{labels[page]=spec.title;iaModules[page]={kicker:'系统设置',title:spec.title,description:spec.description,
-  links:[['office-access','角色与授权','功能 × 范围 × 字段'],['office-dictionary','字典管理','表单下拉选项']]};});
+Object.entries(REACT_PAGES).forEach(([page,spec])=>{labels[page]=spec.title;iaModules[page]={kicker:spec.kicker||'系统设置',title:spec.title,description:spec.description,
+  links:spec.links||[['office-access','角色与授权','功能 × 范围 × 字段'],['office-dictionary','字典管理','表单下拉选项']]};});
 function renderIAContext(){
   const wrap=$('#ia-context'),platform=state.identity?.identity_mode==='platform';
   if(!wrap)return;

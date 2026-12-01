@@ -44,6 +44,12 @@ LEVEL_ACTIONS = {'operator': {'MENU', 'READ', 'CREATE', 'UPDATE', 'SUBMIT', 'UPL
                  'reviewer': {'MENU', 'READ', 'REVIEW', 'EXPORT', 'DOWNLOAD', 'PREVIEW'}}
 # HR resources whose account management/audit already live in Keycloak and the workbench audit trail.
 NOT_PORTED = {'ACCOUNTS', 'AUTHORIZATION', 'AUDIT', 'KNOWLEDGE'}
+# Archive fields kept encrypted at rest and, for the existing 人事 posts, visible only with
+# the 人事私密资料 post (same rule as private materials today).
+SENSITIVE_ARCHIVE_FIELDS = {
+    'idNumber', 'gender', 'birthDate', 'notes', 'phone', 'householdRegistrationLocation', 'householdRegistrationPlace',
+    'education.first.diplomaNo', 'education.second.diplomaNo', 'salaryOrganization', 'salaryStatus', 'regularSalary',
+    'probationSalary', 'currentSalary', 'probationRegularRatio', 'contactPhone'}
 
 
 def _now():
@@ -73,6 +79,9 @@ def load_catalog():
 
 
 CATALOG = load_catalog()
+ARCHIVE_SENSITIVE_PERMISSIONS = sorted(
+    f['permission'] for s in json.loads((DATA / 'hr_archive_fields.json').read_text(encoding='utf-8'))
+    if s['resource'] == 'ARCHIVE' for f in s['fields'] if f['key'] in SENSITIVE_ARCHIVE_FIELDS)
 
 
 def ceiling(roles, action):
@@ -314,6 +323,17 @@ class AccessRoles:
                 if data and data.get('active') is True and data.get('tenant_id') == identity['tenant_id'] and data.get('actor') == identity['username']:
                     grants.append({'resource': domain, 'actions': sorted(actions), 'scope': {'type': 'ALL', 'values': []},
                                    'fields': {'*': 'WRITE' if level == 'operator' else 'READ'}, 'origin': 'function:' + level})
+        # Existing 人事 posts also cover the employee archive; sensitive fields need 人事私密资料.
+        posts = {g['origin'].split(':')[1] + ':' + g['resource'] for g in grants}
+        for level in ('operator', 'reviewer'):
+            if level + ':people' not in posts:
+                continue
+            mode = 'WRITE' if level == 'operator' else 'READ'
+            private = ('operator:people_private' in posts and 'WRITE') or ('reviewer:people_private' in posts and 'READ')
+            fields = {'*': mode, **{key: private or 'HIDDEN' for key in ARCHIVE_SENSITIVE_PERMISSIONS}}
+            actions = sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['ARCHIVE']['actions']))
+            grants.append({'resource': 'ARCHIVE', 'actions': actions, 'scope': {'type': 'ALL', 'values': []},
+                           'fields': fields, 'origin': 'function:' + level})
         return grants
 
     def effective(self, identity, db=None):
