@@ -2,6 +2,7 @@ import { createBridge } from './bridge';
 import { AccessRoles } from './pages/AccessRoles';
 import { BusinessDetail } from './pages/BusinessDetail';
 import { Dictionary } from './pages/Dictionary';
+import { EmployeeArchive } from './pages/EmployeeArchive';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -19,5 +20,6 @@ window.ErpReact = createBridge({
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
   'office-access': AccessRoles,
   'office-dictionary': Dictionary,
+  'office-hr-archive': EmployeeArchive,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

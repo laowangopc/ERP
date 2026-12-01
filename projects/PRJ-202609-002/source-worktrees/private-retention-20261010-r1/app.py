@@ -106,6 +106,7 @@ from core.erp_business.api import OfficeBusiness
 from core.erp_office_payroll import OfficePayroll
 from core.erp_office_people import OfficePeople
 from core.erp_office_hr_access import OfficeHrAccess
+from core.hr_archive import OfficeHrArchive
 from core.erp_office_employee_advances import OfficeEmployeeAdvances
 from core.erp_office_employment import OfficeEmployment
 from core.erp_office_leave import OfficeLeave
@@ -363,6 +364,9 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     office_hr_access=OfficeHrAccess(office_people)
     app.include_router(office_hr_access.router)
     app.state.office_hr_access=office_hr_access
+    office_hr_archive=OfficeHrArchive(office_hr_access,root/"identity"/"archive.key",today=today)
+    app.include_router(office_hr_archive.router)
+    app.state.office_hr_archive=office_hr_archive
     office_employee_advances=OfficeEmployeeAdvances(erp_office)
     app.include_router(office_employee_advances.router)
     app.state.office_employee_advances=office_employee_advances
