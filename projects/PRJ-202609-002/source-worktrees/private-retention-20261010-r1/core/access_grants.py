@@ -334,6 +334,8 @@ class AccessRoles:
             actions = sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['ARCHIVE']['actions']))
             grants.append({'resource': 'ARCHIVE', 'actions': actions, 'scope': {'type': 'ALL', 'values': []},
                            'fields': fields, 'origin': 'function:' + level})
+            grants.append({'resource': 'MOVEMENT', 'actions': sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['MOVEMENT']['actions'])),
+                           'scope': {'type': 'ALL', 'values': []}, 'fields': {'*': mode}, 'origin': 'function:' + level})
         return grants
 
     def effective(self, identity, db=None):

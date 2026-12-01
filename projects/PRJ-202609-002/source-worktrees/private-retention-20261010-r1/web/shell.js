@@ -51,6 +51,7 @@ window.ShellUI=(()=>{
     'office-access':{icon:'users',label:'角色与授权'},
     'office-dictionary':{icon:'folder',label:'字典管理'},
     'office-hr-archive':{icon:'users',label:'员工档案'},
+    'office-hr-movements':{icon:'flow',label:'异动管理'},
     'office':{icon:'folder',label:'业务办理（旧）'},
     overview:{icon:'home',label:'工作总览'},
     workflows:{icon:'flow',label:'流程办理'},

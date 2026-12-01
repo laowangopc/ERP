@@ -107,6 +107,7 @@ from core.erp_office_payroll import OfficePayroll
 from core.erp_office_people import OfficePeople
 from core.erp_office_hr_access import OfficeHrAccess
 from core.hr_archive import OfficeHrArchive
+from core.hr_movements import OfficeHrMovements
 from core.erp_office_employee_advances import OfficeEmployeeAdvances
 from core.erp_office_employment import OfficeEmployment
 from core.erp_office_leave import OfficeLeave
@@ -367,6 +368,9 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     office_hr_archive=OfficeHrArchive(office_hr_access,root/"identity"/"archive.key",today=today)
     app.include_router(office_hr_archive.router)
     app.state.office_hr_archive=office_hr_archive
+    office_hr_movements=OfficeHrMovements(office_hr_archive)
+    app.include_router(office_hr_movements.router)
+    app.state.office_hr_movements=office_hr_movements
     office_employee_advances=OfficeEmployeeAdvances(erp_office)
     app.include_router(office_employee_advances.router)
     app.state.office_employee_advances=office_employee_advances
@@ -620,6 +624,7 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     app.include_router(harness_cloud.router)
     reminders = ReminderRunner(workflows.domains, reminder_interval, native={'people': people.employment, 'admin': people.assets, 'legal': legal.milestones}, additional=[people.recruitment,people.time_requests,people.leave_balances,people.payroll,people.stock,people.seals,people.meetings,people.renewals,people.documents,people.service_requests,PurchaseFollowup(people),labor_contracts,legal_resolutions,cashbook.obligations,cashbook.reimbursements,cashbook.handovers,*workflows.schedules.values()])
     app.state.reminders = reminders
+    reminders.hooks.append(('hr_movements', office_hr_movements.advance))
     app.include_router(reminders.router(auth))
     if receipt_inbox is None and finance_url:
         receipt_inbox = ReceiptInboxGateway(finance_url, root / "identity" / "finance-account.json")
