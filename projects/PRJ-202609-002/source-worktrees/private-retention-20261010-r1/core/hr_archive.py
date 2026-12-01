@@ -39,8 +39,12 @@ from core.store import Conflict, Missing, Store, encoded
 from core.write_authority import protected_write
 
 KIND = 'erp_hr_archive'
-SECTIONS = {s['key']: s for s in json.loads((grants.DATA / 'hr_archive_fields.json').read_text(encoding='utf-8'))
-            if s['key'] in ('BASE', 'CONTACTS')}
+# Every per-employee section of the HR catalog (violations are kept with their own records).
+ALL_SECTIONS = {s['key']: s for s in json.loads((grants.DATA / 'hr_archive_fields.json').read_text(encoding='utf-8'))
+                if s['key'] != 'VIOLATION'}
+# The archive page itself; other sections belong to their modules' ledgers (差旅差补、项目派驻 ...).
+SECTIONS = {k: v for k, v in ALL_SECTIONS.items() if k in ('BASE', 'CONTACTS')}
+UUID_KEY = r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 MASTER = {'employeeNo': 'code', 'name': 'name', 'department': 'department', 'status': 'status', 'position': 'role',
           'joinDate': 'start', 'leaveDate': 'end', 'email': None}
 STATUS_LABELS = {'onboarding': '入职办理中', 'active': '在职', 'probation': '试用期', 'offboarding': '离职交接中', 'departed': '已离职'}
@@ -50,7 +54,7 @@ COMPUTED = {'rowNumber', 'calculationAsOfDate', 'age', 'companyServiceYears'}
 DICTIONARY_FIELDS = {'ethnicity': 'ETHNICITY', 'resourceType': 'RESOURCE_TYPE', 'personnelLevel': 'PERSONNEL_LEVEL',
                      'education.first.level': 'EDUCATION', 'education.second.level': 'EDUCATION', 'highestEducation': 'EDUCATION'}
 MAX_VALUE = 2000
-MAX_CONTACTS = 200
+MAX_ROWS = 200
 MAX_IMPORT_ROWS = 2000
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 SAFE_SHEET_PREFIX = ('=', '+', '-', '@')
@@ -312,8 +316,9 @@ class OfficeHrArchive:
 
     def check_values(self, identity, section, ref, current, incoming, effective, dictionary):
         """Validated changes {key: value}; raises Conflict with the first problem."""
-        write_modes = self.modes(effective, 'UPDATE', ref) if effective.can('ARCHIVE', 'UPDATE', ref) else {}
-        defined = {f['key']: f for f in SECTIONS[section]['fields']}
+        resource = ALL_SECTIONS[section]['resource']
+        write_modes = effective.fields(resource, 'UPDATE', ref) if effective.can(resource, 'UPDATE', ref) else {}
+        defined = {f['key']: f for f in ALL_SECTIONS[section]['fields']}
         changes = {}
         for key, value in incoming.items():
             field = defined.get(key)
@@ -331,7 +336,7 @@ class OfficeHrArchive:
                 raise Conflict(field['label'] + '由系统计算，不能直接修改。')
             if write_modes.get(field['permission']) != 'WRITE':
                 raise Conflict('当前账号无权修改“' + field['label'] + '”。')
-            if key in MOVEMENT_ONLY and before:
+            if section == 'BASE' and key in MOVEMENT_ONLY and before:
                 raise Conflict(field['label'] + '已登记，后续变化请在“人事业务 / 异动管理”中办理。')
             category = DICTIONARY_FIELDS.get(key)
             if value and category and dictionary.get(category) and value not in dictionary[category]:
@@ -365,10 +370,13 @@ class OfficeHrArchive:
                          (KIND, self.dedupe(identity['tenant_id'], employee_id, section, record_key))).fetchone()
         return Store.row(raw) if raw else None
 
-    def save(self, identity, employee_id, section, record_key, body, *, guard):
-        if section not in SECTIONS:
+    def save(self, identity, employee_id, section, record_key, body, *, guard, sections=SECTIONS):
+        """Save one record; `sections` limits which catalog sections the calling page may write."""
+        if section not in sections:
             raise Missing('档案类别不存在。')
-        if section == 'BASE' and record_key != 'main' or section == 'CONTACTS' and not re.fullmatch(r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', record_key):
+        resource = ALL_SECTIONS[section]['resource']
+        multiple = ALL_SECTIONS[section]['multiple']
+        if not multiple and record_key != 'main' or multiple and not re.fullmatch(UUID_KEY, record_key):
             raise Conflict('明细标识不正确，请刷新后重试。')
         incoming = body.fields.get('values')
         if set(body.fields) != {'values'} or not isinstance(incoming, dict) or len(incoming) > 200:
@@ -379,15 +387,15 @@ class OfficeHrArchive:
         def operation(db):
             row = self.employee(identity, employee_id, db)
             ref = self.ref(row)
-            if not effective.can('ARCHIVE', 'UPDATE', ref):
-                raise Conflict('当前账号无权修改这位员工的档案。')
+            if not effective.can(resource, 'UPDATE', ref):
+                raise Conflict('当前账号无权修改这位员工的' + ALL_SECTIONS[section]['label'] + '。')
             prior = self.find(db, identity, employee_id, section, record_key)
             if (prior['version'] if prior else 0) != body.version:
                 raise Conflict('档案刚被修改，请刷新后重新核对。')
             if prior and prior['data'].get('voided'):
                 raise Conflict('该记录已作废，不能修改。')
-            if section == 'CONTACTS' and not prior and sum(1 for r in self.records(identity, employee_id, db) if r['data']['section'] == 'CONTACTS') >= MAX_CONTACTS:
-                raise Conflict('紧急联系人最多 ' + str(MAX_CONTACTS) + ' 条。')
+            if multiple and not prior and sum(1 for r in self.records(identity, employee_id, db) if r['data']['section'] == section) >= MAX_ROWS:
+                raise Conflict(ALL_SECTIONS[section]['label'] + '每人最多 ' + str(MAX_ROWS) + ' 条。')
             current = self.stored_values(prior) if prior else {}
             # Hidden/masked values the caller cannot see are never touched: keep stored ones.
             changes = self.check_values(identity, section, ref, current, incoming, effective, dictionary)
@@ -398,19 +406,22 @@ class OfficeHrArchive:
             return {'id': object_id, 'version': version}
 
         key = 'hr-archive:' + sha256(encoded([identity['tenant_id'], identity['username'], body.key]).encode()).hexdigest()
-        self.store.command(key, ['hr.archive.save', employee_id, section, record_key, body.model_dump(mode='json')], operation, guard=guard)
-        return self.view(identity, employee_id)
+        saved = self.store.command(key, ['hr.archive.save', employee_id, section, record_key, body.model_dump(mode='json')], operation, guard=guard)
+        return self.view(identity, employee_id) if sections is SECTIONS else saved
 
-    def void(self, identity, employee_id, record_key, body, *, guard):
+    def void(self, identity, employee_id, record_key, body, *, guard, section='CONTACTS', sections=SECTIONS):
+        if section not in sections or not ALL_SECTIONS[section]['multiple']:
+            raise Missing('该类资料不能作废。')
+        resource = ALL_SECTIONS[section]['resource']
         if set(body.fields) - {'confirm'}:
             raise Conflict('请确认作废。')
         effective = self.effective(identity)
 
         def operation(db):
             row = self.employee(identity, employee_id, db)
-            if not effective.can('ARCHIVE', 'UPDATE', self.ref(row)):
-                raise Conflict('当前账号无权修改这位员工的档案。')
-            prior = self.find(db, identity, employee_id, 'CONTACTS', record_key)
+            if not effective.can(resource, 'UPDATE', self.ref(row)):
+                raise Conflict('当前账号无权修改这位员工的' + ALL_SECTIONS[section]['label'] + '。')
+            prior = self.find(db, identity, employee_id, section, record_key)
             if not prior or prior['version'] != body.version:
                 raise Conflict('记录刚被修改，请刷新后重新核对。')
             if prior['data'].get('voided'):
@@ -425,8 +436,8 @@ class OfficeHrArchive:
             return {'id': prior['id']}
 
         key = 'hr-archive-void:' + sha256(encoded([identity['tenant_id'], identity['username'], body.key]).encode()).hexdigest()
-        self.store.command(key, ['hr.archive.void', employee_id, record_key, body.model_dump(mode='json')], operation, guard=guard)
-        return self.view(identity, employee_id)
+        voided = self.store.command(key, ['hr.archive.void', employee_id, section, record_key, body.model_dump(mode='json')], operation, guard=guard)
+        return self.view(identity, employee_id) if sections is SECTIONS else voided
 
     # ---------------------------------------------------------------- Excel
     @staticmethod

@@ -42,3 +42,4 @@ tests/test_server_observability.py
 tests/test_hr_access.py
 tests/test_hr_archive.py
 tests/test_hr_movements.py
+tests/test_hr_travel.py

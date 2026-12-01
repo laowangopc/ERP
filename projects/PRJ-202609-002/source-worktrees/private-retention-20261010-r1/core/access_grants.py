@@ -79,6 +79,9 @@ def load_catalog():
 
 
 CATALOG = load_catalog()
+TRAVEL_SENSITIVE_PERMISSIONS = sorted(
+    f['permission'] for s in json.loads((DATA / 'hr_archive_fields.json').read_text(encoding='utf-8'))
+    if s['resource'] == 'TRAVEL' for f in s['fields'] if f['key'] in SENSITIVE_ARCHIVE_FIELDS)
 ARCHIVE_SENSITIVE_PERMISSIONS = sorted(
     f['permission'] for s in json.loads((DATA / 'hr_archive_fields.json').read_text(encoding='utf-8'))
     if s['resource'] == 'ARCHIVE' for f in s['fields'] if f['key'] in SENSITIVE_ARCHIVE_FIELDS)
@@ -334,8 +337,11 @@ class AccessRoles:
             actions = sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['ARCHIVE']['actions']))
             grants.append({'resource': 'ARCHIVE', 'actions': actions, 'scope': {'type': 'ALL', 'values': []},
                            'fields': fields, 'origin': 'function:' + level})
-            grants.append({'resource': 'MOVEMENT', 'actions': sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['MOVEMENT']['actions'])),
-                           'scope': {'type': 'ALL', 'values': []}, 'fields': {'*': mode}, 'origin': 'function:' + level})
+            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT'):
+                grants.append({'resource': resource, 'actions': sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG[resource]['actions'])),
+                               'scope': {'type': 'ALL', 'values': []},
+                               'fields': {'*': mode, **{key: private or 'HIDDEN' for key in TRAVEL_SENSITIVE_PERMISSIONS}} if resource == 'TRAVEL' else {'*': mode},
+                               'origin': 'function:' + level})
         return grants
 
     def effective(self, identity, db=None):

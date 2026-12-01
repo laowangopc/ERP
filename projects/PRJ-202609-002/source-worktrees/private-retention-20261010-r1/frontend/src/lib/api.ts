@@ -252,3 +252,42 @@ export const createMovement = (draft: MovementDraft, reason: string) =>
   request<{ id: string; status: string; code: string }>(MOVEMENTS, { body: command(draft, 0, reason) });
 export const actOnMovement = (id: string, action: 'effect' | 'cancel', version: number, reason: string) =>
   request<{ id: string; status: string }>(`${MOVEMENTS}/${encodeURIComponent(id)}/${action}`, { body: command({}, version, reason) });
+
+/* ------------------------------------------------------------ ledgers (差旅差补、项目派驻) and allowance standards */
+export interface LedgerField { key: string; label: string; mode: FieldMode; writable: boolean; sensitive: boolean }
+export interface LedgerSection { key: string; label: string; resource: string; fields: LedgerField[] }
+export interface LedgerRow {
+  section: string; employee: { id: string; code: string; name: string; department: string };
+  record_key: string; version: number; values: Record<string, string>; writable: boolean; voided: { reason: string } | null;
+}
+export interface LedgerList {
+  group: string; label: string; sections: LedgerSection[]; items: LedgerRow[]; truncated: boolean; can_create: boolean; can_export: boolean;
+}
+const LEDGERS = '/api/erp/office/hr/ledgers/';
+export const listLedger = (group: string, section: string, q: string, signal?: AbortSignal) =>
+  request<LedgerList>(LEDGERS + group + '?' + new URLSearchParams({ section, q }), { signal });
+export const ledgerExportUrl = (group: string, section: string, q: string) => LEDGERS + group + '/export.xlsx?' + new URLSearchParams({ section, q });
+export const saveLedgerRow = (group: string, section: string, employee: string, recordKey: string, values: Record<string, string>, version: number, reason: string) =>
+  request<{ id: string; version: number }>(`${LEDGERS}${group}/${section}/${encodeURIComponent(employee)}/${encodeURIComponent(recordKey)}`,
+    { body: command({ values }, version, reason) });
+export const voidLedgerRow = (group: string, section: string, employee: string, recordKey: string, version: number, reason: string) =>
+  request<{ id: string }>(`${LEDGERS}${group}/${section}/${encodeURIComponent(employee)}/${encodeURIComponent(recordKey)}/void`,
+    { body: command({}, version, reason) });
+
+export interface AllowanceStandard {
+  id: string; version: number; allowance_type: string; region: string; personnel_level: string; unit: string; amount: string;
+  effective_from: string; effective_to: string | null; enabled: boolean; notes: string; changes: number;
+}
+export interface StandardList { items: AllowanceStandard[]; types: Record<string, string>; units: Record<string, string>; can_manage: boolean; can_export: boolean }
+export interface Applicable {
+  employee: { id: string; code: string; name: string }; on: string; city: string; personnel_level: string; basis: string;
+  standards: AllowanceStandard[];
+  adjustments: { section: string; label: string; effective_on: string; non_payment_area: string; adjustments: Record<string, string>; details: string }[];
+}
+const TRAVEL = '/api/erp/office/hr/travel';
+export const listStandards = (signal?: AbortSignal) => request<StandardList>(TRAVEL + '/standards', { signal });
+export const standardsExportUrl = TRAVEL + '/standards/export.xlsx';
+export const saveStandard = (value: Omit<AllowanceStandard, 'id' | 'version' | 'changes'> & { id?: string }, version: number, reason: string) =>
+  request<{ id: string; version: number }>(TRAVEL + '/standards', { body: command(value, version, reason) });
+export const getApplicable = (employee: string, on: string, city: string, signal?: AbortSignal) =>
+  request<Applicable>(`${TRAVEL}/applicable/${encodeURIComponent(employee)}?` + new URLSearchParams({ on, city }), { signal });
