@@ -85,6 +85,8 @@ TRAVEL_SENSITIVE_PERMISSIONS = sorted(
 ARCHIVE_SENSITIVE_PERMISSIONS = sorted(
     f['permission'] for s in json.loads((DATA / 'hr_archive_fields.json').read_text(encoding='utf-8'))
     if s['resource'] == 'ARCHIVE' for f in s['fields'] if f['key'] in SENSITIVE_ARCHIVE_FIELDS)
+# Sensitive fields per resource for grants derived from 人事 posts (need 人事私密资料).
+SENSITIVE_BY_RESOURCE = {'TRAVEL': TRAVEL_SENSITIVE_PERMISSIONS, 'FILES': ('certificateNo',)}
 
 
 def ceiling(roles, action):
@@ -344,10 +346,10 @@ class AccessRoles:
             actions = sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['ARCHIVE']['actions']))
             grants.append({'resource': 'ARCHIVE', 'actions': actions, 'scope': {'type': 'ALL', 'values': []},
                            'fields': fields, 'origin': 'function:' + level})
-            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT', 'REWARD', 'VIOLATION'):
+            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT', 'REWARD', 'VIOLATION', 'FILES', 'NOTIFICATION'):
                 grants.append({'resource': resource, 'actions': sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG[resource]['actions'])),
                                'scope': {'type': 'ALL', 'values': []},
-                               'fields': {'*': mode, **{key: private or 'HIDDEN' for key in TRAVEL_SENSITIVE_PERMISSIONS}} if resource == 'TRAVEL' else {'*': mode},
+                               'fields': {'*': mode, **{key: private or 'HIDDEN' for key in SENSITIVE_BY_RESOURCE.get(resource, ())}},
                                'origin': 'function:' + level})
         return grants
 

@@ -46,7 +46,7 @@ ALL_SECTIONS = {s['key']: s for s in json.loads((grants.DATA / 'hr_archive_field
 SECTIONS = {k: v for k, v in ALL_SECTIONS.items() if k in ('BASE', 'CONTACTS')}
 UUID_KEY = r'[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 MASTER = {'employeeNo': 'code', 'name': 'name', 'department': 'department', 'status': 'status', 'position': 'role',
-          'joinDate': 'start', 'leaveDate': 'end', 'email': None}
+          'joinDate': 'start', 'leaveDate': 'end'}
 STATUS_LABELS = {'onboarding': '入职办理中', 'active': '在职', 'probation': '试用期', 'offboarding': '离职交接中', 'departed': '已离职'}
 MOVEMENT_ONLY = {'previousSocialInsuranceCity', 'currentSocialInsuranceCity', 'onboardingCity', 'residentCity',
                  'secondLevelDepartment', 'personnelLevel', 'regularizationDate', 'leaveReason', 'destination'}

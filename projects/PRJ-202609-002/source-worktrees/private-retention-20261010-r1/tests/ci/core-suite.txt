@@ -44,3 +44,4 @@ tests/test_hr_archive.py
 tests/test_hr_movements.py
 tests/test_hr_travel.py
 tests/test_hr_conduct.py
+tests/test_hr_certificates.py
