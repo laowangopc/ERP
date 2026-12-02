@@ -501,3 +501,64 @@ export async function generateDocument(id: string, sourceId: string, fallbackNam
   // Removing the link or revoking the URL at once can lose the file name in some browsers.
   setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 1000);
 }
+
+/* ------------------------------------------------------------ 人员与薪资 · 假勤事项 */
+export interface PeopleProfile {
+  roles: string[]; operator: boolean; reviewer: boolean; admin: boolean; mode: string;
+  employee: { id: string; data: { code: string; name: string } } | null;
+}
+export interface TimeRecord {
+  id: string; version: number;
+  data: {
+    code: string; category: 'leave' | 'overtime' | 'attendance_correction'; status: string; starts_on: string; ends_on: string;
+    quantity: string; unit: string; actual_quantity?: string | null; request_reference?: string; note?: string;
+    policy_links?: { policy_id: string; policy_version: number; clause: number; stage: string }[];
+    history?: { on: string; action: string; actor?: string; actor_identity?: { display_name?: string }; note?: string }[];
+  };
+}
+export interface TimeEmployee { id: string; data: { code: string; name: string; status?: string } }
+export interface TimeDetail {
+  record: TimeRecord; employee: TimeEmployee; actions: string[]; staff: boolean;
+  originals: ({ id: string; filename: string; reason: string; office_employee_visible?: boolean } | { id?: string; error: string })[];
+  policy?: {
+    fingerprint: string; needs_recheck: boolean;
+    sources: { stage: string; citation: { title: string; heading: string }; problems: string[] }[];
+    requirements: { stage: string; material: string; status: string; policy_id: string; clause: number }[];
+  } | null;
+}
+export interface PeoplePolicy { id: string; version: number; title: string; clauses: { number: number; heading: string }[] }
+const PEOPLE = '/api/erp/office/people';
+export const listTime = (q: string, status: string, signal?: AbortSignal) =>
+  request<{ items: { record: TimeRecord; employee: TimeEmployee }[] }>(PEOPLE + '/time?' + new URLSearchParams({ q, status }), { signal });
+export const getTime = (id: string, signal?: AbortSignal) => request<TimeDetail>(`${PEOPLE}/time/${encodeURIComponent(id)}`, { signal });
+export const listTimeEmployees = (signal?: AbortSignal) => request<{ items: TimeEmployee[] }>(PEOPLE + '/employees', { signal });
+export const listPeoplePolicies = (signal?: AbortSignal) => request<{ items: PeoplePolicy[] }>(PEOPLE + '/policies', { signal });
+export const createTime = (fields: Record<string, unknown>, reason: string) => request<{ id: string }>(PEOPLE + '/time', { body: command(fields, 0, reason) });
+export const timeAction = (id: string, action: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(`${PEOPLE}/time/${encodeURIComponent(id)}/actions/${action}`, { body: command(fields, version, reason) });
+export const listTimeReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string }[] }>(`${PEOPLE}/time/${encodeURIComponent(id)}/reports`, { signal });
+export const saveTimeReport = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${PEOPLE}/time/${encodeURIComponent(id)}/reports`, { body: command({}, version, reason) });
+export const timeOriginalUrl = (id: string, originalId: string) => `${PEOPLE}/time/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const timeReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${PEOPLE}/time/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export async function uploadTimeOriginal(id: string, file: File, version: number, reason: string, employeeVisible: boolean): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
+        'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason),
+        'X-Employee-Visible': String(employeeVisible) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '原件未保存，请刷新后核对。', response.status);
+  }
+  return data;
+}
