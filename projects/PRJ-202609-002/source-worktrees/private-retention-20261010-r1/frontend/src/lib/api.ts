@@ -501,3 +501,249 @@ export async function generateDocument(id: string, sourceId: string, fallbackNam
   // Removing the link or revoking the URL at once can lose the file name in some browsers.
   setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 1000);
 }
+
+/* ------------------------------------------------------------ 人员与薪资 · 假勤事项 */
+export interface PeopleProfile {
+  roles: string[]; operator: boolean; reviewer: boolean; admin: boolean; mode: string;
+  employee: { id: string; data: { code: string; name: string } } | null;
+}
+export interface TimeRecord {
+  id: string; version: number;
+  data: {
+    code: string; category: 'leave' | 'overtime' | 'attendance_correction'; status: string; starts_on: string; ends_on: string;
+    quantity: string; unit: string; actual_quantity?: string | null; request_reference?: string; note?: string;
+    policy_links?: { policy_id: string; policy_version: number; clause: number; stage: string }[];
+    history?: { on: string; action: string; actor?: string; actor_identity?: { display_name?: string }; note?: string }[];
+  };
+}
+export interface TimeEmployee { id: string; data: { code: string; name: string; status?: string } }
+export interface TimeDetail {
+  record: TimeRecord; employee: TimeEmployee; actions: string[]; staff: boolean;
+  originals: ({ id: string; filename: string; reason: string; office_employee_visible?: boolean } | { id?: string; error: string })[];
+  policy?: {
+    fingerprint: string; needs_recheck: boolean;
+    sources: { stage: string; citation: { title: string; heading: string }; problems: string[] }[];
+    requirements: { stage: string; material: string; status: string; policy_id: string; clause: number }[];
+  } | null;
+}
+export interface PeoplePolicy { id: string; version: number; title: string; clauses: { number: number; heading: string }[] }
+const PEOPLE = '/api/erp/office/people';
+export const listTime = (q: string, status: string, signal?: AbortSignal) =>
+  request<{ items: { record: TimeRecord; employee: TimeEmployee }[] }>(PEOPLE + '/time?' + new URLSearchParams({ q, status }), { signal });
+export const getTime = (id: string, signal?: AbortSignal) => request<TimeDetail>(`${PEOPLE}/time/${encodeURIComponent(id)}`, { signal });
+export const listTimeEmployees = (signal?: AbortSignal) => request<{ items: TimeEmployee[] }>(PEOPLE + '/employees', { signal });
+export const listPeoplePolicies = (signal?: AbortSignal) => request<{ items: PeoplePolicy[] }>(PEOPLE + '/policies', { signal });
+export const createTime = (fields: Record<string, unknown>, reason: string) => request<{ id: string }>(PEOPLE + '/time', { body: command(fields, 0, reason) });
+export const timeAction = (id: string, action: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(`${PEOPLE}/time/${encodeURIComponent(id)}/actions/${action}`, { body: command(fields, version, reason) });
+export const listTimeReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string }[] }>(`${PEOPLE}/time/${encodeURIComponent(id)}/reports`, { signal });
+export const saveTimeReport = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${PEOPLE}/time/${encodeURIComponent(id)}/reports`, { body: command({}, version, reason) });
+export const timeOriginalUrl = (id: string, originalId: string) => `${PEOPLE}/time/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const timeReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${PEOPLE}/time/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const uploadTimeOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean | null): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
+        'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason),
+        ...(employeeVisible === null ? {} : { 'X-Employee-Visible': String(employeeVisible) }) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '原件未保存，请刷新后核对。', response.status);
+  }
+  return data;
+}
+
+/* ------------------------------------------------------------ 人员与薪资 · 假额与请假归属 */
+export interface LeaveBalance { approved_days: string; used_days: string; reserved_days: string; available_days: string; verified?: boolean; ledger_remaining_days?: string }
+export interface LeaveAccount {
+  id: string; version: number;
+  data: {
+    code: string; label: string; status: 'draft' | 'approved' | 'closed'; starts_on: string; ends_on: string; opening_days?: string; reference?: string;
+    allocations?: Record<string, { state: string; days: string }>; exclusions?: Record<string, { state: string }>;
+    credits: { id: string; on: string; kind: string; days: string; reference: string }[];
+    history: { on: string; action: string; actor?: string; actor_identity?: { display_name?: string }; note?: string }[];
+  };
+}
+export interface LeaveSource {
+  request_id: string; source_version: number; quantity: string; disposition: string; account_days?: string; basis_note?: string; problems: string[];
+  source: { data: { code: string; starts_on: string; ends_on: string; status: string } } | null;
+  peers: { account_id: string; code: string; days: string; stage: string }[];
+}
+export interface LeaveDetail {
+  record: LeaveAccount; employee: TimeEmployee; balance: LeaveBalance; actions: string[]; staff: boolean; allocation_open: boolean;
+  issues: string[]; fingerprint: string; sources: LeaveSource[];
+  originals: ({ id: string; filename: string; reason: string; office_employee_visible?: boolean } | { id?: string; error: string })[];
+}
+const LEAVE = PEOPLE + '/leave-balances';
+export const listLeave = (q: string, year: string, signal?: AbortSignal) =>
+  request<{ items: { record: LeaveAccount; employee: TimeEmployee; balance: LeaveBalance; allocation_open: boolean }[] }>(
+    LEAVE + '?' + new URLSearchParams(year ? { q, year } : { q }), { signal });
+export const getLeave = (id: string, signal?: AbortSignal) => request<LeaveDetail>(`${LEAVE}/${encodeURIComponent(id)}`, { signal });
+export const leaveAction = (id: string | null, action: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(id ? `${LEAVE}/${encodeURIComponent(id)}/actions/${action}` : LEAVE, { body: command(fields, version, reason) });
+export const listLeaveReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string }[] }>(`${LEAVE}/${encodeURIComponent(id)}/reports`, { signal });
+export const saveLeaveReport = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${LEAVE}/${encodeURIComponent(id)}/reports`, { body: command({}, version, reason) });
+export const leaveOriginalUrl = (id: string, originalId: string) => `${LEAVE}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const leaveReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${LEAVE}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+/** Same raw-body upload as 假勤事项, for a leave account. */
+export const uploadLeaveOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${LEAVE}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 排班 */
+export interface ShiftFields {
+  code: string; name: string; starts_at: string; ends_at: string; crosses_midnight: boolean; break_minutes: number; standard_minutes: number;
+  grace_in_minutes: number; grace_out_minutes: number; is_flexible: boolean; timezone: string;
+}
+export interface ScheduleFields { code: string; name: string; working_days: number[]; shift_id: string | null; shift_version?: number | null }
+export interface RosterDefinition<F = ShiftFields | ScheduleFields> {
+  id: string; version: number;
+  data: { fields: F; active: boolean; reason?: string; history: { at: string; actor: { display_name: string }; reason: string; previous: RosterPlanData }[] };
+}
+export interface RosterPlanData {
+  status?: string; fields: Record<string, unknown> & { code?: string; name?: string; starts_on?: string; ends_on?: string; work_date?: string; reference?: string; working_days?: number[] };
+  basis?: { employee?: { data: { code: string; name: string } }; schedule?: { data: { fields: ScheduleFields; shift_snapshot?: { data: { fields: ShiftFields } } } }; shift?: { data: { fields: ShiftFields } } };
+  replaces_id?: string; replaced_by?: string;
+  history?: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous?: RosterPlanData }[];
+}
+export interface RosterPlan { id: string; version: number; data: RosterPlanData & { status: string; fields: RosterPlanData['fields'] & { code: string } } }
+export interface RosterDay {
+  work_date: string; source: string; holiday?: boolean; is_day_off?: boolean; shift?: { data: { fields: ShiftFields } } | null;
+  plans: { id: string; code: string; version?: number }[];
+}
+export interface RosterEmployee { id: string; version: number; data: { code: string; name: string } }
+const ROSTER = PEOPLE + '/roster';
+export const rosterCalendar = (starts_on: string, ends_on: string, q: string, signal?: AbortSignal) =>
+  request<{ employees: { employee: RosterEmployee; days: RosterDay[] }[] }>(ROSTER + '/calendar?' + new URLSearchParams({ starts_on, ends_on, q }), { signal });
+export const rosterDefinitions = (kind: 'shift' | 'schedule', q = '', signal?: AbortSignal) =>
+  request<{ items: RosterDefinition[] }>(`${ROSTER}/definitions/${kind}?` + new URLSearchParams({ q }), { signal });
+export const rosterDefinition = (kind: string, id: string, signal?: AbortSignal) =>
+  request<{ record: RosterDefinition; operator: boolean }>(`${ROSTER}/definitions/${kind}/${encodeURIComponent(id)}`, { signal });
+export const rosterPlans = (kind: string, q: string, status: string, signal?: AbortSignal) =>
+  request<{ items: { record: RosterPlan }[] }>(ROSTER + '/plans?' + new URLSearchParams({ q, kind, status }), { signal });
+export const rosterPlan = (kind: string, id: string, signal?: AbortSignal) =>
+  request<{ record: RosterPlan; actions: string[]; staff: boolean }>(`${ROSTER}/plans/${kind}/${encodeURIComponent(id)}`, { signal });
+export const rosterEmployees = (q = '', signal?: AbortSignal) => request<{ items: RosterEmployee[] }>(ROSTER + '/employees?' + new URLSearchParams({ q }), { signal });
+export const rosterWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(ROSTER + path, { body: command(fields, version, reason) });
+export const rosterReports = (before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; starts_on: string; ends_on: string; audience: string }[]; next?: string }>(
+    ROSTER + '/reports' + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const rosterReportUrl = (id: string, format: 'xlsx' | 'html') => `${ROSTER}/reports/${encodeURIComponent(id)}/${format}`;
+
+/* ------------------------------------------------------------ 人员与薪资 · 打卡与日考勤 */
+export interface AttendanceMetrics {
+  status: string; worked_minutes?: number | null; late_minutes?: number; early_leave_minutes?: number; short_seconds?: number; candidate_overtime_seconds?: number;
+  explicit_break_seconds?: number; configured_break_seconds?: number; inter_session_gap_seconds?: number; issues: string[];
+}
+export interface AttendanceDay {
+  id: string; version: number;
+  data: {
+    work_date: string; timezone: string; status: string;
+    proposal: { selected_ids: string[]; exclusions: { punch_id: string; reason: string }[]; break_mode: string; disposition: string; absence_original_id?: string | null;
+      shortfall_reason: string; leave_links: { time_request_id: string; days: string; starts_at?: string | null; ends_at?: string | null }[]; extra_time_ids: string[] };
+    approved?: { version: number; at: string; metrics: AttendanceMetrics } | null;
+    history: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous_version?: number }[];
+  };
+}
+export interface AttendancePunch { id: string; occurred_at: string; type: string; source: string; original_id?: string | null; capture_day_id: string }
+export interface AttendanceDetail {
+  record: AttendanceDay; employee: TimeEmployee; actions: string[]; staff: boolean; punches: AttendancePunch[];
+  originals: ({ id: string; filename: string } | { id?: string; error: string })[];
+  assessment: { metrics?: AttendanceMetrics | null; source_error?: string; needs_recheck: boolean;
+    basis?: { roster: RosterDay & { shift?: { data: { fields: ShiftFields } } | null }; leave_links: { code: string; days?: string; actual_quantity?: string; time_request_id: string; category?: string }[];
+      extra_time: { code: string; actual_quantity?: string; time_request_id: string; category?: string }[] } | null };
+}
+export interface AttendanceSource { time_request_id: string; code: string; category: string; actual_quantity: string }
+const ATTENDANCE = PEOPLE + '/attendance';
+export const listAttendance = (starts_on: string, ends_on: string, q: string, status: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; employee: TimeEmployee; work_date: string; status: string; metrics?: AttendanceMetrics | null; source_error?: string; needs_recheck?: boolean }[] }>(
+    ATTENDANCE + '?' + new URLSearchParams({ starts_on, ends_on, q, status }), { signal });
+export const getAttendance = (id: string, signal?: AbortSignal) => request<AttendanceDetail>(`${ATTENDANCE}/${encodeURIComponent(id)}`, { signal });
+export const attendanceSources = (id: string, signal?: AbortSignal) =>
+  request<{ items: AttendanceSource[]; blocked?: { time_request_id: string; reason: string }[] }>(`${ATTENDANCE}/${encodeURIComponent(id)}/time-sources`, { signal });
+export const attendanceWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(ATTENDANCE + path, { body: command(fields, version, reason) });
+export const attendanceReports = (before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string; filter: { starts_on: string; ends_on: string } }[]; next?: string }>(
+    ATTENDANCE + '/reports' + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const attendanceReportUrl = (id: string, format: 'xlsx' | 'html') => `${ATTENDANCE}/reports/${encodeURIComponent(id)}/${format}`;
+export const attendanceOriginalUrl = (dayId: string, originalId: string) => `${ATTENDANCE}/${encodeURIComponent(dayId)}/originals/${encodeURIComponent(originalId)}`;
+export async function uploadAttendanceOriginal(id: string, file: File, version: number, reason: string): Promise<unknown> {
+  return uploadPeopleOriginal(`${ATTENDANCE}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+}
+
+/* ------------------------------------------------------------ 人员与薪资 · 绩效与发展 */
+export interface PerfCompetency { code: string; name: string; weight: string | number }
+export interface PerfBand { grade: string; name: string; minimum: string | number }
+export interface PerfCycleFields {
+  code: string; name: string; starts_on: string; ends_on: string; goal_due: string; self_due: string; manager_due: string;
+  kpi_weight: number; competency_weight: number; achievement_cap: number; max_scale: number; include_self_review?: boolean;
+  competencies: PerfCompetency[]; bands: PerfBand[];
+}
+export interface PerfCycle { id: string; version: number; data: { status: string; fields: PerfCycleFields; history?: { at: string; action: string; reason: string }[] } }
+export interface PerfGoal {
+  id: string; title: string; description?: string; unit: string; direction: string; target: string | number; baseline?: string | number | null;
+  weight: string | number; due_on: string;
+}
+export interface PerfReview {
+  ratings: { code: string; score: string | number; comment: string }[]; strengths: string; improvements: string; development_plan: string; comment: string;
+  original_ids: string[];
+}
+export interface PerfCaseData {
+  status: string; round: number; employee_id: string; cycle_id: string; manager_actor: string; final_actor: string;
+  assignment: { manager: { display_name: string }; final: { display_name: string } };
+  goals: PerfGoal[]; goal_exclusions: { goal_id: string; reason: string }[];
+  self_review?: { input: PerfReview } | null; manager_review?: { input: PerfReview } | null;
+  published?: { version: number; score: { overall: string | number; raw_grade: string }; final_grade: string; manager_input?: PerfReview } | null;
+  history: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous_version: number;
+    previous: { status: string; round: number; goals: PerfGoal[]; published?: { final_grade: string } | null } }[];
+}
+export interface PerfCase { id: string; version: number; data: PerfCaseData }
+export interface PerfCaseDetail {
+  record: PerfCase; employee: TimeEmployee; cycle: { fields: PerfCycleFields }; actions: string[]; mode: 'self' | 'management';
+  check: {
+    basis?: { goals: { goal: PerfGoal; observation?: { value: string; original_id: string } | null; achievement: number | null }[] } | null;
+    kpi?: { scored_goals: number; unscored_goals: number } | null; problems?: string[]; published_ready?: boolean; self_review_current?: boolean;
+  };
+  originals: ({ id: string; filename: string; employee_visible?: boolean } | { id?: string; error: string })[];
+}
+const PERF = PEOPLE + '/performance';
+export const perfProfile = (signal?: AbortSignal) => request<PeopleProfile>(PERF + '/profile', { signal });
+export const perfCycles = (q: string, signal?: AbortSignal) => request<{ items: PerfCycle[] }>(PERF + '/cycles?' + new URLSearchParams({ q }), { signal });
+export const perfCycle = (id: string, signal?: AbortSignal) => request<{ record: PerfCycle; actions: string[] }>(`${PERF}/cycles/${encodeURIComponent(id)}`, { signal });
+export const perfCases = (q: string, cycleId: string, signal?: AbortSignal) =>
+  request<{ items: (PerfCase & { employee: TimeEmployee; cycle_name: string; published_grade?: string | null })[] }>(
+    PERF + '/cases?' + new URLSearchParams(cycleId ? { q, cycle_id: cycleId } : { q }), { signal });
+export const perfCase = (id: string, signal?: AbortSignal) => request<PerfCaseDetail>(`${PERF}/cases/${encodeURIComponent(id)}`, { signal });
+export const perfAccess = (id: string, signal?: AbortSignal) =>
+  request<{ mode: string; actions: string[] }>(`${PERF}/cases/${encodeURIComponent(id)}/access`, { signal });
+export const perfCheckins = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; occurred_on: string; goal_id: string; goal: { title: string; unit: string }; value: string; reference: string; original_id: string }[]; next?: string }>(
+    `${PERF}/cases/${encodeURIComponent(id)}/checkins` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const perfReports = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string }>(
+    `${PERF}/cases/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const perfLookup = (kind: 'employees' | 'assessors', q: string, signal?: AbortSignal) =>
+  request<{ items: ({ id: string; data: { code: string; name: string } } & { actor?: string; display_name?: string })[] }>(
+    `${PERF}/${kind}?` + new URLSearchParams({ q }), { signal });
+export const perfWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(PERF + path, { body: command(fields, version, reason) });
+export const perfOriginalUrl = (caseId: string, originalId: string) => `${PERF}/cases/${encodeURIComponent(caseId)}/originals/${encodeURIComponent(originalId)}`;
+export const perfReportUrl = (caseId: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${PERF}/cases/${encodeURIComponent(caseId)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const uploadPerfOriginal = (caseId: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${PERF}/cases/${encodeURIComponent(caseId)}/originals`, file, version, reason, employeeVisible);
