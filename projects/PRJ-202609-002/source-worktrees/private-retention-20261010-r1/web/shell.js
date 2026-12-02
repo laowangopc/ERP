@@ -56,6 +56,7 @@ window.ShellUI=(()=>{
     'office-hr-assignments':{icon:'briefcase',label:'项目派驻'},
     'office-hr-rewards':{icon:'spark',label:'奖惩管理'},
     'office-hr-violations':{icon:'scale',label:'违纪单'},
+    'office-hr-certificates':{icon:'bell',label:'证件与提醒'},
     'office':{icon:'folder',label:'业务办理（旧）'},
     overview:{icon:'home',label:'工作总览'},
     workflows:{icon:'flow',label:'流程办理'},

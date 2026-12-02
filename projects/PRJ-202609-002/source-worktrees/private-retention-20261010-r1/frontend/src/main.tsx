@@ -6,6 +6,7 @@ import { EmployeeArchive } from './pages/EmployeeArchive';
 import { Movements } from './pages/Movements';
 import { Travel } from './pages/Travel';
 import { Assignments, Rewards, Violations } from './pages/Conduct';
+import { Certificates } from './pages/Certificates';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -29,5 +30,6 @@ window.ErpReact = createBridge({
   'office-hr-assignments': Assignments,
   'office-hr-rewards': Rewards,
   'office-hr-violations': Violations,
+  'office-hr-certificates': Certificates,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

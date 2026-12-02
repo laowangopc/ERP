@@ -39,7 +39,9 @@ const REACT_PAGES={
   'office-hr-rewards':{title:'奖惩管理',description:'奖励登记、修改与作废；惩处记录汇总已确认的违纪单。',kicker:'人员与薪资',
     links:[['office-hr-rewards','奖惩管理','奖励与惩处'],['office-hr-violations','违纪单','登记、审核、送达'],['office-dictionary','字典管理','奖励、惩处类型']]},
   'office-hr-violations':{title:'违纪单',description:'违纪事实登记、提交审核（经办与审核分离）、确认后送达并留存签收回执。',kicker:'人员与薪资',
-    links:[['office-hr-violations','违纪单','登记、审核、送达'],['office-hr-rewards','奖惩管理','惩处记录'],['office-hr-archive','员工档案','基础信息']]}
+    links:[['office-hr-violations','违纪单','登记、审核、送达'],['office-hr-rewards','奖惩管理','惩处记录'],['office-hr-archive','员工档案','基础信息']]},
+  'office-hr-certificates':{title:'证件与提醒',description:'员工证件台账与原件；证件和劳动合同到期的站内提醒、邮件提醒规则与发送记录。',kicker:'人员与薪资',
+    links:[['office-hr-certificates','证件与提醒','台账与到期'],['office-hr-archive','员工档案','员工邮箱'],['office-people','员工与人事','劳动合同']]}
 };
 Object.entries(REACT_PAGES).forEach(([page,spec])=>{labels[page]=spec.title;iaModules[page]={kicker:spec.kicker||'系统设置',title:spec.title,description:spec.description,
   links:spec.links||[['office-access','角色与授权','功能 × 范围 × 字段'],['office-dictionary','字典管理','表单下拉选项']]};});

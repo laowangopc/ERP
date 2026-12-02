@@ -354,3 +354,69 @@ export async function uploadViolationOriginal(id: string, file: File, version: n
   }
   return data as ViolationItem;
 }
+
+/* ------------------------------------------------------------ 证件台账、到期提醒 */
+export interface CertificateItem {
+  id: string; version: number; employee: PersonRef; values: Record<string, string>;
+  expiry: { state: 'NONE' | 'EXPIRED' | 'EXPIRING' | 'VALID'; label: string; days: number | null };
+  originals: { id: string; filename: string; reason: string; size: number; error?: string | null }[];
+  writable: boolean; editable: string[]; can_upload: boolean; can_download: boolean;
+}
+export interface CertificateList { items: CertificateItem[]; can_create: boolean; can_export: boolean; expiring_days: number }
+export interface CertificateDraft {
+  id?: string; employee_id?: string; certificateType: string; certificateNo: string; issuingAuthority: string; issuedOn: string; expiresOn: string; notes: string;
+}
+export const listCertificates = (q: string, status: string, signal?: AbortSignal) =>
+  request<CertificateList>(HR + '/certificates?' + new URLSearchParams({ q, status }), { signal });
+export const certificatesExportUrl = (q: string, status: string) => HR + '/certificates/export.xlsx?' + new URLSearchParams({ q, status });
+export const saveCertificate = (draft: CertificateDraft, version: number, reason: string) =>
+  request<{ id: string; version: number }>(HR + '/certificates', { body: command(draft, version, reason) });
+export const voidCertificate = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${HR}/certificates/${encodeURIComponent(id)}/void`, { body: command({}, version, reason) });
+export const certificateOriginalUrl = (id: string, originalId: string) =>
+  `${HR}/certificates/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+
+/** Raw-body upload shared by 违纪单回执 and 证件原件. */
+export async function uploadOriginal(path: string, file: File, version: number, reason: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
+        'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '上传未完成，请检查文件后重试。', response.status);
+  }
+  return data;
+}
+export const uploadCertificateOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadOriginal(`${HR}/certificates/${encodeURIComponent(id)}/originals`, file, version, reason);
+
+export interface ReminderPolicy {
+  id?: string; version?: number; name: string; module: 'CERTIFICATE' | 'CONTRACT'; days_before: number; repeat_days: number;
+  in_app: boolean; email: boolean; notify_employee: boolean; accounts: string[]; emails: string[]; enabled: boolean;
+}
+export interface SmtpState { configured: boolean; description: string }
+export interface ReminderSettings {
+  items: (ReminderPolicy & { id: string; version: number })[]; modules: Record<string, string>; smtp: SmtpState;
+  can_manage: boolean; can_view_outbox: boolean;
+}
+export interface MailItem {
+  id: string; employee: { name: string; code: string }; module: string; label: string; recipient: string; due_on: string;
+  status: string; status_label: string; created_at: string; sent_at: string; error: string;
+}
+export interface NoticeItem { id: string; title: string; module: string; due_on: string; overdue: boolean; active: boolean; read: boolean; created_at: string }
+export const getReminders = (signal?: AbortSignal) => request<ReminderSettings>(HR + '/reminders', { signal });
+export const saveReminderPolicy = (value: ReminderPolicy, version: number, reason: string) =>
+  request<{ id: string; version: number }>(HR + '/reminders/policies', { body: command(value, version, reason) });
+export const runReminders = () => request<Record<string, number>>(HR + '/reminders/run', { body: {} });
+export const listOutbox = (status: string, signal?: AbortSignal) =>
+  request<{ items: MailItem[]; statuses: Record<string, string>; smtp: SmtpState }>(HR + '/reminders/outbox?' + new URLSearchParams({ status }), { signal });
+export const listNotices = (signal?: AbortSignal) => request<{ items: NoticeItem[]; unread: number }>(HR + '/notices', { signal });
+export const readNotice = (id: string) => request<{ ok: boolean }>(`${HR}/notices/${encodeURIComponent(id)}/read`, { body: {} });

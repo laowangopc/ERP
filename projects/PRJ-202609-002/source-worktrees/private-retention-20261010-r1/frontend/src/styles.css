@@ -173,3 +173,15 @@ body.shell-v2 .conduct-search input { flex: 1 1 240px; max-width: 360px; }
 body.shell-v2 .conduct-search select { width: auto; min-width: 140px; }
 body.shell-v2 .conduct-search a.button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
+
+/* 证件与提醒 */
+body.shell-v2 .certificate-upload { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }
+body.shell-v2 .certificate-upload input[type="file"] { max-width: 180px; font-size: 12px; }
+body.shell-v2 .ledger .business-table td a { margin-right: 8px; }
+body.shell-v2 .notice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+body.shell-v2 .notice-list li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface); }
+body.shell-v2 .notice-list li[data-read="true"] { opacity: .65; }
+body.shell-v2 .notice-list .notice-title { flex: 1; }
+body.shell-v2 .business-tabs .tab-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px;
+  background: #c2362c; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }

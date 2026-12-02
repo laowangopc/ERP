@@ -9,7 +9,7 @@ import { LedgerSectionView } from './Ledger';
 
 const message = (error: unknown, fallback = '资料暂不可读取，请刷新重试。') => (error instanceof ApiError ? error.message : fallback);
 
-function useOptions(category: string) {
+export function useOptions(category: string) {
   const [options, setOptions] = useState<string[]>([]);
   useEffect(() => {
     getDictionary().then((d) => setOptions(d.categories.find((c) => c.category === category)?.items.map((i) => i.value) ?? [])).catch(() => {});
@@ -17,13 +17,13 @@ function useOptions(category: string) {
   return options;
 }
 
-function usePeople(enabled: boolean) {
+export function usePeople(enabled: boolean) {
   const [people, setPeople] = useState<ArchiveListItem[]>([]);
   useEffect(() => { if (enabled) listArchives('').then((r) => setPeople(r.items)).catch(() => {}); }, [enabled]);
   return people;
 }
 
-function PersonSelect({ people, value, onChange }: { people: ArchiveListItem[]; value: string; onChange: (id: string) => void }) {
+export function PersonSelect({ people, value, onChange }: { people: ArchiveListItem[]; value: string; onChange: (id: string) => void }) {
   return (
     <label>员工
       <select required value={value} onChange={(e) => onChange(e.target.value)}>
@@ -34,7 +34,7 @@ function PersonSelect({ people, value, onChange }: { people: ArchiveListItem[]; 
   );
 }
 
-function Choice({ label, options, value, onChange, required = false }: {
+export function Choice({ label, options, value, onChange, required = false }: {
   label: string; options: string[]; value: string; onChange: (v: string) => void; required?: boolean;
 }) {
   return (
@@ -48,7 +48,7 @@ function Choice({ label, options, value, onChange, required = false }: {
 }
 
 /** Inline reason prompt for irreversible or recorded actions (作废、退回…). */
-function ReasonPrompt({ label, confirm, onCancel, onConfirm }: {
+export function ReasonPrompt({ label, confirm, onCancel, onConfirm }: {
   label: string; confirm: string; onCancel: () => void; onConfirm: (reason: string) => Promise<void>;
 }) {
   const [reason, setReason] = useState('');
