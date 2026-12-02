@@ -14,6 +14,7 @@ import { PeopleTime } from './pages/PeopleTime';
 import { PeopleLeave } from './pages/PeopleLeave';
 import { PeopleRoster } from './pages/PeopleRoster';
 import { PeopleAttendance } from './pages/PeopleAttendance';
+import { PeoplePerformance } from './pages/PeoplePerformance';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -47,5 +48,6 @@ window.ErpReact = createBridge({
   'office-people-leave': PeopleLeave,
   'office-people-roster': PeopleRoster,
   'office-people-attendance': PeopleAttendance,
+  'office-people-performance': PeoplePerformance,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

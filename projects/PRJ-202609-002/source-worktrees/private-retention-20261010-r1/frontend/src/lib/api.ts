@@ -685,3 +685,65 @@ export const attendanceOriginalUrl = (dayId: string, originalId: string) => `${A
 export async function uploadAttendanceOriginal(id: string, file: File, version: number, reason: string): Promise<unknown> {
   return uploadPeopleOriginal(`${ATTENDANCE}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
 }
+
+/* ------------------------------------------------------------ 人员与薪资 · 绩效与发展 */
+export interface PerfCompetency { code: string; name: string; weight: string | number }
+export interface PerfBand { grade: string; name: string; minimum: string | number }
+export interface PerfCycleFields {
+  code: string; name: string; starts_on: string; ends_on: string; goal_due: string; self_due: string; manager_due: string;
+  kpi_weight: number; competency_weight: number; achievement_cap: number; max_scale: number; include_self_review?: boolean;
+  competencies: PerfCompetency[]; bands: PerfBand[];
+}
+export interface PerfCycle { id: string; version: number; data: { status: string; fields: PerfCycleFields; history?: { at: string; action: string; reason: string }[] } }
+export interface PerfGoal {
+  id: string; title: string; description?: string; unit: string; direction: string; target: string | number; baseline?: string | number | null;
+  weight: string | number; due_on: string;
+}
+export interface PerfReview {
+  ratings: { code: string; score: string | number; comment: string }[]; strengths: string; improvements: string; development_plan: string; comment: string;
+  original_ids: string[];
+}
+export interface PerfCaseData {
+  status: string; round: number; employee_id: string; cycle_id: string; manager_actor: string; final_actor: string;
+  assignment: { manager: { display_name: string }; final: { display_name: string } };
+  goals: PerfGoal[]; goal_exclusions: { goal_id: string; reason: string }[];
+  self_review?: { input: PerfReview } | null; manager_review?: { input: PerfReview } | null;
+  published?: { version: number; score: { overall: string | number; raw_grade: string }; final_grade: string; manager_input?: PerfReview } | null;
+  history: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous_version: number;
+    previous: { status: string; round: number; goals: PerfGoal[]; published?: { final_grade: string } | null } }[];
+}
+export interface PerfCase { id: string; version: number; data: PerfCaseData }
+export interface PerfCaseDetail {
+  record: PerfCase; employee: TimeEmployee; cycle: { fields: PerfCycleFields }; actions: string[]; mode: 'self' | 'management';
+  check: {
+    basis?: { goals: { goal: PerfGoal; observation?: { value: string; original_id: string } | null; achievement: number | null }[] } | null;
+    kpi?: { scored_goals: number; unscored_goals: number } | null; problems?: string[]; published_ready?: boolean; self_review_current?: boolean;
+  };
+  originals: ({ id: string; filename: string; employee_visible?: boolean } | { id?: string; error: string })[];
+}
+const PERF = PEOPLE + '/performance';
+export const perfProfile = (signal?: AbortSignal) => request<PeopleProfile>(PERF + '/profile', { signal });
+export const perfCycles = (q: string, signal?: AbortSignal) => request<{ items: PerfCycle[] }>(PERF + '/cycles?' + new URLSearchParams({ q }), { signal });
+export const perfCycle = (id: string, signal?: AbortSignal) => request<{ record: PerfCycle; actions: string[] }>(`${PERF}/cycles/${encodeURIComponent(id)}`, { signal });
+export const perfCases = (q: string, cycleId: string, signal?: AbortSignal) =>
+  request<{ items: (PerfCase & { employee: TimeEmployee; cycle_name: string; published_grade?: string | null })[] }>(
+    PERF + '/cases?' + new URLSearchParams(cycleId ? { q, cycle_id: cycleId } : { q }), { signal });
+export const perfCase = (id: string, signal?: AbortSignal) => request<PerfCaseDetail>(`${PERF}/cases/${encodeURIComponent(id)}`, { signal });
+export const perfAccess = (id: string, signal?: AbortSignal) =>
+  request<{ mode: string; actions: string[] }>(`${PERF}/cases/${encodeURIComponent(id)}/access`, { signal });
+export const perfCheckins = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; occurred_on: string; goal_id: string; goal: { title: string; unit: string }; value: string; reference: string; original_id: string }[]; next?: string }>(
+    `${PERF}/cases/${encodeURIComponent(id)}/checkins` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const perfReports = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string }>(
+    `${PERF}/cases/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const perfLookup = (kind: 'employees' | 'assessors', q: string, signal?: AbortSignal) =>
+  request<{ items: ({ id: string; data: { code: string; name: string } } & { actor?: string; display_name?: string })[] }>(
+    `${PERF}/${kind}?` + new URLSearchParams({ q }), { signal });
+export const perfWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(PERF + path, { body: command(fields, version, reason) });
+export const perfOriginalUrl = (caseId: string, originalId: string) => `${PERF}/cases/${encodeURIComponent(caseId)}/originals/${encodeURIComponent(originalId)}`;
+export const perfReportUrl = (caseId: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${PERF}/cases/${encodeURIComponent(caseId)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const uploadPerfOriginal = (caseId: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${PERF}/cases/${encodeURIComponent(caseId)}/originals`, file, version, reason, employeeVisible);
