@@ -110,6 +110,10 @@ from core.hr_archive import OfficeHrArchive
 from core.hr_movements import OfficeHrMovements
 from core.hr_ledgers import OfficeHrLedgers
 from core.hr_travel import OfficeHrTravel
+from core.hr_conduct import OfficeHrConduct
+from core.hr_certificates import OfficeHrCertificates
+from core.hr_policies import OfficeHrPolicies
+from core.hr_templates import OfficeHrTemplates
 from core.erp_office_employee_advances import OfficeEmployeeAdvances
 from core.erp_office_employment import OfficeEmployment
 from core.erp_office_leave import OfficeLeave
@@ -378,6 +382,15 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     office_hr_travel=OfficeHrTravel(office_hr_archive)
     app.include_router(office_hr_travel.router)
     app.state.office_hr_travel=office_hr_travel
+    office_hr_conduct=OfficeHrConduct(office_hr_archive)
+    app.include_router(office_hr_conduct.router)
+    office_hr_certificates=OfficeHrCertificates(office_hr_archive)
+    app.include_router(office_hr_certificates.router)
+    app.state.office_hr_certificates=office_hr_certificates
+    office_hr_policies=OfficeHrPolicies(office_hr_archive)
+    app.include_router(office_hr_policies.router)
+    office_hr_templates=OfficeHrTemplates(office_hr_archive,office_hr_conduct)
+    app.include_router(office_hr_templates.router)
     office_employee_advances=OfficeEmployeeAdvances(erp_office)
     app.include_router(office_employee_advances.router)
     app.state.office_employee_advances=office_employee_advances
@@ -632,6 +645,7 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     reminders = ReminderRunner(workflows.domains, reminder_interval, native={'people': people.employment, 'admin': people.assets, 'legal': legal.milestones}, additional=[people.recruitment,people.time_requests,people.leave_balances,people.payroll,people.stock,people.seals,people.meetings,people.renewals,people.documents,people.service_requests,PurchaseFollowup(people),labor_contracts,legal_resolutions,cashbook.obligations,cashbook.reimbursements,cashbook.handovers,*workflows.schedules.values()])
     app.state.reminders = reminders
     reminders.hooks.append(('hr_movements', office_hr_movements.advance))
+    reminders.hooks.append(('hr_certificates', office_hr_certificates.advance))
     app.include_router(reminders.router(auth))
     if receipt_inbox is None and finance_url:
         receipt_inbox = ReceiptInboxGateway(finance_url, root / "identity" / "finance-account.json")

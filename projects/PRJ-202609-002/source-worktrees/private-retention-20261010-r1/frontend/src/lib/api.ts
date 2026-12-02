@@ -291,3 +291,213 @@ export const saveStandard = (value: Omit<AllowanceStandard, 'id' | 'version' | '
   request<{ id: string; version: number }>(TRAVEL + '/standards', { body: command(value, version, reason) });
 export const getApplicable = (employee: string, on: string, city: string, signal?: AbortSignal) =>
   request<Applicable>(`${TRAVEL}/applicable/${encodeURIComponent(employee)}?` + new URLSearchParams({ on, city }), { signal });
+
+/* ------------------------------------------------------------ 奖惩管理、违纪单 */
+export interface PersonRef { id: string; code: string; name: string; department: string }
+export interface RewardItem { id: string; version: number; employee: PersonRef; values: Record<string, string>; writable: boolean; editable: string[] }
+export interface PunishmentItem { id: string; employee: PersonRef; type: string; title: string; occurred_on: string; grade: string; code: string; delivered: boolean }
+export interface RewardList { rewards: RewardItem[]; punishments: PunishmentItem[]; can_create: boolean; can_export: boolean }
+export interface RewardDraft {
+  id?: string; employee_id?: string; rewardType: string; title: string; reason: string; awardedOn: string; documentNo: string; amount: string; notes: string;
+}
+const HR = '/api/erp/office/hr';
+export const listRewards = (q: string, signal?: AbortSignal) => request<RewardList>(HR + '/rewards?' + new URLSearchParams({ q }), { signal });
+export const rewardsExportUrl = (q: string) => HR + '/rewards/export.xlsx?' + new URLSearchParams({ q });
+export const saveReward = (draft: RewardDraft, version: number, reason: string) =>
+  request<{ id: string; version: number }>(HR + '/rewards', { body: command(draft, version, reason) });
+export const voidReward = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${HR}/rewards/${encodeURIComponent(id)}/void`, { body: command({}, version, reason) });
+
+export interface ViolationActor { username: string; display_name: string }
+export interface ViolationItem {
+  id: string; version: number; code: string; employee: PersonRef;
+  title: string; facts: string; occurredOn: string; typeCode: string; grade: string; ruleReferences: string; decisionReason: string;
+  status: 'DRAFT' | 'HR_REVIEW' | 'RETURNED' | 'CONFIRMED' | 'VOIDED'; status_label: string;
+  reviews: { at: string; actor: ViolationActor; action: 'APPROVE' | 'RETURN'; comment: string }[];
+  deliveries: { at: string; actor: ViolationActor; method: string; delivered_on: string; result: string; result_label: string; notes: string; original_ids: string[] }[];
+  originals: { id: string; filename: string; reason: string; size: number; error?: string | null }[];
+  created_by: string; created_at: string; void_reason: string;
+  can_edit: boolean; can_submit: boolean; can_review: boolean; can_deliver: boolean; can_download: boolean;
+}
+export interface ViolationList {
+  items: ViolationItem[]; statuses: Record<string, string>; grades: string[]; results: Record<string, string>; can_create: boolean;
+}
+export type ViolationDraft = Pick<ViolationItem, 'title' | 'facts' | 'occurredOn' | 'typeCode' | 'grade' | 'ruleReferences' | 'decisionReason'> & {
+  id?: string; employee_id?: string;
+};
+export type ViolationAction = 'submit' | 'approve' | 'return' | 'deliver' | 'void';
+export const listViolations = (q: string, status: string, signal?: AbortSignal) =>
+  request<ViolationList>(HR + '/violations?' + new URLSearchParams({ q, status }), { signal });
+export const saveViolation = (draft: ViolationDraft, version: number, reason: string) =>
+  request<{ id: string; version: number }>(HR + '/violations', { body: command(draft, version, reason) });
+export const actOnViolation = (id: string, action: ViolationAction, version: number, reason: string, fields: Record<string, unknown> = {}) =>
+  request<{ id: string; version: number }>(`${HR}/violations/${encodeURIComponent(id)}/${action}`, { body: command(fields, version, reason) });
+export const violationOriginalUrl = (id: string, originalId: string) =>
+  `${HR}/violations/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+
+/** 签收回执等原件：raw body; key, version, file name and reason in headers. */
+export async function uploadViolationOriginal(id: string, file: File, version: number, reason: string): Promise<ViolationItem> {
+  let response: Response;
+  try {
+    response = await fetch(`${HR}/violations/${encodeURIComponent(id)}/originals`, {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
+        'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '上传未完成，请检查文件后重试。', response.status);
+  }
+  return data as ViolationItem;
+}
+
+/* ------------------------------------------------------------ 证件台账、到期提醒 */
+export interface CertificateItem {
+  id: string; version: number; employee: PersonRef; values: Record<string, string>;
+  expiry: { state: 'NONE' | 'EXPIRED' | 'EXPIRING' | 'VALID'; label: string; days: number | null };
+  originals: { id: string; filename: string; reason: string; size: number; error?: string | null }[];
+  writable: boolean; editable: string[]; can_upload: boolean; can_download: boolean;
+}
+export interface CertificateList { items: CertificateItem[]; can_create: boolean; can_export: boolean; expiring_days: number }
+export interface CertificateDraft {
+  id?: string; employee_id?: string; certificateType: string; certificateNo: string; issuingAuthority: string; issuedOn: string; expiresOn: string; notes: string;
+}
+export const listCertificates = (q: string, status: string, signal?: AbortSignal) =>
+  request<CertificateList>(HR + '/certificates?' + new URLSearchParams({ q, status }), { signal });
+export const certificatesExportUrl = (q: string, status: string) => HR + '/certificates/export.xlsx?' + new URLSearchParams({ q, status });
+export const saveCertificate = (draft: CertificateDraft, version: number, reason: string) =>
+  request<{ id: string; version: number }>(HR + '/certificates', { body: command(draft, version, reason) });
+export const voidCertificate = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${HR}/certificates/${encodeURIComponent(id)}/void`, { body: command({}, version, reason) });
+export const certificateOriginalUrl = (id: string, originalId: string) =>
+  `${HR}/certificates/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+
+/** Raw-body upload shared by 违纪单回执 and 证件原件. */
+export async function uploadOriginal(path: string, file: File, version: number, reason: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
+        'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '上传未完成，请检查文件后重试。', response.status);
+  }
+  return data;
+}
+export const uploadCertificateOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadOriginal(`${HR}/certificates/${encodeURIComponent(id)}/originals`, file, version, reason);
+
+export interface ReminderPolicy {
+  id?: string; version?: number; name: string; module: 'CERTIFICATE' | 'CONTRACT'; days_before: number; repeat_days: number;
+  in_app: boolean; email: boolean; notify_employee: boolean; accounts: string[]; emails: string[]; enabled: boolean;
+}
+export interface SmtpState { configured: boolean; description: string }
+export interface ReminderSettings {
+  items: (ReminderPolicy & { id: string; version: number })[]; modules: Record<string, string>; smtp: SmtpState;
+  can_manage: boolean; can_view_outbox: boolean;
+}
+export interface MailItem {
+  id: string; employee: { name: string; code: string }; module: string; label: string; recipient: string; due_on: string;
+  status: string; status_label: string; created_at: string; sent_at: string; error: string;
+}
+export interface NoticeItem { id: string; title: string; module: string; due_on: string; overdue: boolean; active: boolean; read: boolean; created_at: string }
+export const getReminders = (signal?: AbortSignal) => request<ReminderSettings>(HR + '/reminders', { signal });
+export const saveReminderPolicy = (value: ReminderPolicy, version: number, reason: string) =>
+  request<{ id: string; version: number }>(HR + '/reminders/policies', { body: command(value, version, reason) });
+export const runReminders = () => request<Record<string, number>>(HR + '/reminders/run', { body: {} });
+export const listOutbox = (status: string, signal?: AbortSignal) =>
+  request<{ items: MailItem[]; statuses: Record<string, string>; smtp: SmtpState }>(HR + '/reminders/outbox?' + new URLSearchParams({ status }), { signal });
+export const listNotices = (signal?: AbortSignal) => request<{ items: NoticeItem[]; unread: number }>(HR + '/notices', { signal });
+export const readNotice = (id: string) => request<{ ok: boolean }>(`${HR}/notices/${encodeURIComponent(id)}/read`, { body: {} });
+
+/* ------------------------------------------------------------ 制度库 */
+export interface PolicyVersion {
+  title: string; category: string; summary: string; content: string; version_label: string; effective_on: string;
+  original_ids: string[]; published_at: string; published_by: string; note: string;
+}
+export interface PolicyListItem {
+  id: string; version: number; status: 'DRAFT' | 'PUBLISHED' | 'RETIRED'; status_label: string; title: string; category: string; summary: string;
+  version_label: string; effective_on: string; has_draft_changes: boolean;
+}
+export interface PolicyOriginal { id: string; filename: string; reason: string; size: number; error?: string | null }
+export interface PolicyDetail {
+  id: string; version: number; status: PolicyListItem['status']; status_label: string; can_edit: boolean;
+  current: (PolicyVersion & { originals: PolicyOriginal[] }) | null;
+  draft?: { title: string; category: string; summary: string; content: string }; draft_changed?: boolean; originals?: PolicyOriginal[];
+  versions?: { version_label: string; effective_on: string; title: string; published_at: string; published_by: string; note: string }[];
+}
+const POLICIES = HR + '/policies';
+export const listPolicies = (q: string, signal?: AbortSignal) =>
+  request<{ items: PolicyListItem[]; can_edit: boolean; categories: string[] }>(POLICIES + '?' + new URLSearchParams({ q }), { signal });
+export const getPolicy = (id: string, signal?: AbortSignal) => request<PolicyDetail>(`${POLICIES}/${encodeURIComponent(id)}`, { signal });
+export const savePolicy = (value: { id?: string; title: string; category: string; summary: string; content: string }, version: number, reason: string) =>
+  request<{ id: string; version: number }>(POLICIES, { body: command(value, version, reason) });
+export const actOnPolicy = (id: string, action: 'publish' | 'retire', version: number, reason: string, fields: Record<string, unknown> = {}) =>
+  request<{ id: string; version: number }>(`${POLICIES}/${encodeURIComponent(id)}/${action}`, { body: command(fields, version, reason) });
+export const uploadPolicyOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadOriginal(`${POLICIES}/${encodeURIComponent(id)}/originals/upload`, file, version, reason);
+export const policyOriginalUrl = (id: string, originalId: string) => `${POLICIES}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+
+/* ------------------------------------------------------------ 文书模板 */
+export interface TemplateFile {
+  id: string; filename: string; format: 'DOCX' | 'XLSX'; size: number; sha256: string; placeholders: string[];
+  uploaded_at: string; uploaded_by: string; reason: string;
+}
+export interface TemplateItem {
+  id: string; version: number; code: string; name: string; module: 'ARCHIVE' | 'VIOLATION'; module_label: string;
+  status: 'DRAFT' | 'PUBLISHED' | 'DISABLED'; status_label: string; notes: string; published: TemplateFile | null; files: TemplateFile[];
+}
+export interface TemplateList {
+  items: TemplateItem[]; modules: Record<string, string>; can_manage: boolean; can_create: boolean; can_upload: boolean; can_download: boolean;
+}
+const TEMPLATES = HR + '/templates';
+export const listTemplates = (signal?: AbortSignal) => request<TemplateList>(TEMPLATES, { signal });
+export const templateFields = (module: string, signal?: AbortSignal) =>
+  request<{ items: { key: string; label: string }[] }>(TEMPLATES + '/fields?' + new URLSearchParams({ module }), { signal });
+export const saveTemplate = (value: { id?: string; code: string; name: string; module: string; notes: string }, version: number, reason: string) =>
+  request<{ id: string; version: number }>(TEMPLATES, { body: command(value, version, reason) });
+export const actOnTemplate = (id: string, action: 'publish' | 'disable', version: number, reason: string, fields: Record<string, unknown> = {}) =>
+  request<{ id: string; version: number }>(`${TEMPLATES}/${encodeURIComponent(id)}/${action}`, { body: command(fields, version, reason) });
+export const uploadTemplateFile = (id: string, file: File, version: number, reason: string) =>
+  uploadOriginal(`${TEMPLATES}/${encodeURIComponent(id)}/files/upload`, file, version, reason);
+export const templateFileUrl = (id: string, fileId: string) => `${TEMPLATES}/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`;
+export const checkTemplate = (id: string, sourceId: string, signal?: AbortSignal) =>
+  request<{ missing: string[] }>(`${TEMPLATES}/${encodeURIComponent(id)}/check?` + new URLSearchParams({ source_id: sourceId }), { signal });
+
+/** Generate a filled document and hand it to the browser as a download. */
+export async function generateDocument(id: string, sourceId: string, fallbackName: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${TEMPLATES}/${encodeURIComponent(id)}/render`, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+      body: JSON.stringify(command({ source_id: sourceId }, 0, '生成文书')),
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '生成未完成，请稍后重试。', response.status);
+  }
+  const match = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get('content-disposition') ?? '');
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = match ? decodeURIComponent(match[1]) : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  // Removing the link or revoking the URL at once can lose the file name in some browsers.
+  setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 1000);
+}

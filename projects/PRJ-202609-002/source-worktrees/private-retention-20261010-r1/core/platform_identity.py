@@ -17,6 +17,10 @@ from .store import safe_root
 
 ROLES = frozenset({"ADMIN", "BUILDER", "OPERATOR", "REVIEWER", "BUSINESS_USER", "READER"})
 PIN = "platform-provider-v1.json"
+# The only writes a read-only account may make: marking its own in-app reminder as
+# read, and generating a document from a template (recorded; values follow its grants).
+OWN_NOTICE_READ = re.compile(r"/api/erp/office/hr/(notices/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/read"
+                             r"|templates/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/render)")
 
 
 def checked_url(value, *, origin=False, loopback=False):
@@ -190,6 +194,8 @@ class PlatformAuth(Auth):
             return
         if not write and "READER" in roles and (path.startswith("/api/erp/office/hr/") or path == "/api/erp/office/access/me"):
             # Read-only accounts see HR data only through their configured grants.
+            return
+        if "READER" in roles and request.method == "POST" and OWN_NOTICE_READ.fullmatch(path):
             return
         if "ADMIN" not in roles:
             raise HTTPException(403, "当前账号无权办理此事项，请联系管理员。")
