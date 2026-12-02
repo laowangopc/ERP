@@ -12,6 +12,8 @@ import { Templates } from './pages/Templates';
 import { TravelReference } from './pages/TravelReference';
 import { PeopleTime } from './pages/PeopleTime';
 import { PeopleLeave } from './pages/PeopleLeave';
+import { PeopleRoster } from './pages/PeopleRoster';
+import { PeopleAttendance } from './pages/PeopleAttendance';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -43,5 +45,7 @@ window.ErpReact = createBridge({
   // 人员与薪资 · 假勤事项 tab, mounted by web/office_people.js into #office-people-body.
   'office-people-time': PeopleTime,
   'office-people-leave': PeopleLeave,
+  'office-people-roster': PeopleRoster,
+  'office-people-attendance': PeopleAttendance,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

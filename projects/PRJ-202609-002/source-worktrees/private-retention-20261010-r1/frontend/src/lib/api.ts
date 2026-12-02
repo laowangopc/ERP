@@ -545,14 +545,14 @@ export const timeReportUrl = (id: string, reportId: string, format: 'xlsx' | 'ht
   `${PEOPLE}/time/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
 export const uploadTimeOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
-export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean): Promise<unknown> {
+export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean | null): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(path, {
       method: 'POST', credentials: 'same-origin', body: file,
       headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
         'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason),
-        'X-Employee-Visible': String(employeeVisible) },
+        ...(employeeVisible === null ? {} : { 'X-Employee-Visible': String(employeeVisible) }) },
     });
   } catch {
     throw new ApiError('网络连接中断，请检查后重试。', 0);
@@ -602,3 +602,86 @@ export const leaveReportUrl = (id: string, reportId: string, format: 'xlsx' | 'h
 /** Same raw-body upload as 假勤事项, for a leave account. */
 export const uploadLeaveOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${LEAVE}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 排班 */
+export interface ShiftFields {
+  code: string; name: string; starts_at: string; ends_at: string; crosses_midnight: boolean; break_minutes: number; standard_minutes: number;
+  grace_in_minutes: number; grace_out_minutes: number; is_flexible: boolean; timezone: string;
+}
+export interface ScheduleFields { code: string; name: string; working_days: number[]; shift_id: string | null; shift_version?: number | null }
+export interface RosterDefinition<F = ShiftFields | ScheduleFields> {
+  id: string; version: number;
+  data: { fields: F; active: boolean; reason?: string; history: { at: string; actor: { display_name: string }; reason: string; previous: RosterPlanData }[] };
+}
+export interface RosterPlanData {
+  status?: string; fields: Record<string, unknown> & { code?: string; name?: string; starts_on?: string; ends_on?: string; work_date?: string; reference?: string; working_days?: number[] };
+  basis?: { employee?: { data: { code: string; name: string } }; schedule?: { data: { fields: ScheduleFields; shift_snapshot?: { data: { fields: ShiftFields } } } }; shift?: { data: { fields: ShiftFields } } };
+  replaces_id?: string; replaced_by?: string;
+  history?: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous?: RosterPlanData }[];
+}
+export interface RosterPlan { id: string; version: number; data: RosterPlanData & { status: string; fields: RosterPlanData['fields'] & { code: string } } }
+export interface RosterDay {
+  work_date: string; source: string; holiday?: boolean; is_day_off?: boolean; shift?: { data: { fields: ShiftFields } } | null;
+  plans: { id: string; code: string; version?: number }[];
+}
+export interface RosterEmployee { id: string; version: number; data: { code: string; name: string } }
+const ROSTER = PEOPLE + '/roster';
+export const rosterCalendar = (starts_on: string, ends_on: string, q: string, signal?: AbortSignal) =>
+  request<{ employees: { employee: RosterEmployee; days: RosterDay[] }[] }>(ROSTER + '/calendar?' + new URLSearchParams({ starts_on, ends_on, q }), { signal });
+export const rosterDefinitions = (kind: 'shift' | 'schedule', q = '', signal?: AbortSignal) =>
+  request<{ items: RosterDefinition[] }>(`${ROSTER}/definitions/${kind}?` + new URLSearchParams({ q }), { signal });
+export const rosterDefinition = (kind: string, id: string, signal?: AbortSignal) =>
+  request<{ record: RosterDefinition; operator: boolean }>(`${ROSTER}/definitions/${kind}/${encodeURIComponent(id)}`, { signal });
+export const rosterPlans = (kind: string, q: string, status: string, signal?: AbortSignal) =>
+  request<{ items: { record: RosterPlan }[] }>(ROSTER + '/plans?' + new URLSearchParams({ q, kind, status }), { signal });
+export const rosterPlan = (kind: string, id: string, signal?: AbortSignal) =>
+  request<{ record: RosterPlan; actions: string[]; staff: boolean }>(`${ROSTER}/plans/${kind}/${encodeURIComponent(id)}`, { signal });
+export const rosterEmployees = (q = '', signal?: AbortSignal) => request<{ items: RosterEmployee[] }>(ROSTER + '/employees?' + new URLSearchParams({ q }), { signal });
+export const rosterWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(ROSTER + path, { body: command(fields, version, reason) });
+export const rosterReports = (before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; starts_on: string; ends_on: string; audience: string }[]; next?: string }>(
+    ROSTER + '/reports' + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const rosterReportUrl = (id: string, format: 'xlsx' | 'html') => `${ROSTER}/reports/${encodeURIComponent(id)}/${format}`;
+
+/* ------------------------------------------------------------ 人员与薪资 · 打卡与日考勤 */
+export interface AttendanceMetrics {
+  status: string; worked_minutes?: number | null; late_minutes?: number; early_leave_minutes?: number; short_seconds?: number; candidate_overtime_seconds?: number;
+  explicit_break_seconds?: number; configured_break_seconds?: number; inter_session_gap_seconds?: number; issues: string[];
+}
+export interface AttendanceDay {
+  id: string; version: number;
+  data: {
+    work_date: string; timezone: string; status: string;
+    proposal: { selected_ids: string[]; exclusions: { punch_id: string; reason: string }[]; break_mode: string; disposition: string; absence_original_id?: string | null;
+      shortfall_reason: string; leave_links: { time_request_id: string; days: string; starts_at?: string | null; ends_at?: string | null }[]; extra_time_ids: string[] };
+    approved?: { version: number; at: string; metrics: AttendanceMetrics } | null;
+    history: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous_version?: number }[];
+  };
+}
+export interface AttendancePunch { id: string; occurred_at: string; type: string; source: string; original_id?: string | null; capture_day_id: string }
+export interface AttendanceDetail {
+  record: AttendanceDay; employee: TimeEmployee; actions: string[]; staff: boolean; punches: AttendancePunch[];
+  originals: ({ id: string; filename: string } | { id?: string; error: string })[];
+  assessment: { metrics?: AttendanceMetrics | null; source_error?: string; needs_recheck: boolean;
+    basis?: { roster: RosterDay & { shift?: { data: { fields: ShiftFields } } | null }; leave_links: { code: string; days?: string; actual_quantity?: string; time_request_id: string; category?: string }[];
+      extra_time: { code: string; actual_quantity?: string; time_request_id: string; category?: string }[] } | null };
+}
+export interface AttendanceSource { time_request_id: string; code: string; category: string; actual_quantity: string }
+const ATTENDANCE = PEOPLE + '/attendance';
+export const listAttendance = (starts_on: string, ends_on: string, q: string, status: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; employee: TimeEmployee; work_date: string; status: string; metrics?: AttendanceMetrics | null; source_error?: string; needs_recheck?: boolean }[] }>(
+    ATTENDANCE + '?' + new URLSearchParams({ starts_on, ends_on, q, status }), { signal });
+export const getAttendance = (id: string, signal?: AbortSignal) => request<AttendanceDetail>(`${ATTENDANCE}/${encodeURIComponent(id)}`, { signal });
+export const attendanceSources = (id: string, signal?: AbortSignal) =>
+  request<{ items: AttendanceSource[]; blocked?: { time_request_id: string; reason: string }[] }>(`${ATTENDANCE}/${encodeURIComponent(id)}/time-sources`, { signal });
+export const attendanceWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(ATTENDANCE + path, { body: command(fields, version, reason) });
+export const attendanceReports = (before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string; filter: { starts_on: string; ends_on: string } }[]; next?: string }>(
+    ATTENDANCE + '/reports' + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const attendanceReportUrl = (id: string, format: 'xlsx' | 'html') => `${ATTENDANCE}/reports/${encodeURIComponent(id)}/${format}`;
+export const attendanceOriginalUrl = (dayId: string, originalId: string) => `${ATTENDANCE}/${encodeURIComponent(dayId)}/originals/${encodeURIComponent(originalId)}`;
+export async function uploadAttendanceOriginal(id: string, file: File, version: number, reason: string): Promise<unknown> {
+  return uploadPeopleOriginal(`${ATTENDANCE}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+}
