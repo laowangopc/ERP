@@ -201,3 +201,8 @@ body.shell-v2 .template-card .biz-state { margin-left: 6px; }
 body.shell-v2 .template-fields ul { columns: 3 220px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
 body.shell-v2 .template-fields code { margin-right: 6px; color: var(--accent, #2457c5); }
 @media (max-width: 900px) { body.shell-v2 .policy-layout { grid-template-columns: 1fr; } }
+
+/* 差补标准参考（报销审核、工资资料核对） */
+.travel-reference { margin: 12px 0; display: grid; gap: 8px; }
+.travel-reference h3 { margin: 0; }
+.travel-reference .business-table td { vertical-align: top; }
