@@ -41,7 +41,11 @@ const REACT_PAGES={
   'office-hr-violations':{title:'违纪单',description:'违纪事实登记、提交审核（经办与审核分离）、确认后送达并留存签收回执。',kicker:'人员与薪资',
     links:[['office-hr-violations','违纪单','登记、审核、送达'],['office-hr-rewards','奖惩管理','惩处记录'],['office-hr-archive','员工档案','基础信息']]},
   'office-hr-certificates':{title:'证件与提醒',description:'员工证件台账与原件；证件和劳动合同到期的站内提醒、邮件提醒规则与发送记录。',kicker:'人员与薪资',
-    links:[['office-hr-certificates','证件与提醒','台账与到期'],['office-hr-archive','员工档案','员工邮箱'],['office-people','员工与人事','劳动合同']]}
+    links:[['office-hr-certificates','证件与提醒','台账与到期'],['office-hr-archive','员工档案','员工邮箱'],['office-people','员工与人事','劳动合同']]},
+  'office-hr-policies':{title:'制度库',description:'公司制度：草稿、发布版本与原件；员工查看当前发布版本，可按关键词检索。',kicker:'人员与薪资',
+    links:[['office-hr-policies','制度库','制度与版本'],['office-hr-violations','违纪单','引用制度依据'],['office-hr-templates','文书模板','通知与表单']]},
+  'office-hr-templates':{title:'文书模板',description:'Word / Excel 模板：按员工档案或违纪单生成文书，内容按生成人的字段权限填写。',kicker:'人员与薪资',
+    links:[['office-hr-templates','文书模板','生成与管理'],['office-hr-archive','员工档案','基础信息'],['office-hr-violations','违纪单','违纪通知']]}
 };
 Object.entries(REACT_PAGES).forEach(([page,spec])=>{labels[page]=spec.title;iaModules[page]={kicker:spec.kicker||'系统设置',title:spec.title,description:spec.description,
   links:spec.links||[['office-access','角色与授权','功能 × 范围 × 字段'],['office-dictionary','字典管理','表单下拉选项']]};});

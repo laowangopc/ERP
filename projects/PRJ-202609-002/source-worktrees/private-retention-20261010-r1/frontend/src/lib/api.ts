@@ -420,3 +420,84 @@ export const listOutbox = (status: string, signal?: AbortSignal) =>
   request<{ items: MailItem[]; statuses: Record<string, string>; smtp: SmtpState }>(HR + '/reminders/outbox?' + new URLSearchParams({ status }), { signal });
 export const listNotices = (signal?: AbortSignal) => request<{ items: NoticeItem[]; unread: number }>(HR + '/notices', { signal });
 export const readNotice = (id: string) => request<{ ok: boolean }>(`${HR}/notices/${encodeURIComponent(id)}/read`, { body: {} });
+
+/* ------------------------------------------------------------ 制度库 */
+export interface PolicyVersion {
+  title: string; category: string; summary: string; content: string; version_label: string; effective_on: string;
+  original_ids: string[]; published_at: string; published_by: string; note: string;
+}
+export interface PolicyListItem {
+  id: string; version: number; status: 'DRAFT' | 'PUBLISHED' | 'RETIRED'; status_label: string; title: string; category: string; summary: string;
+  version_label: string; effective_on: string; has_draft_changes: boolean;
+}
+export interface PolicyOriginal { id: string; filename: string; reason: string; size: number; error?: string | null }
+export interface PolicyDetail {
+  id: string; version: number; status: PolicyListItem['status']; status_label: string; can_edit: boolean;
+  current: (PolicyVersion & { originals: PolicyOriginal[] }) | null;
+  draft?: { title: string; category: string; summary: string; content: string }; draft_changed?: boolean; originals?: PolicyOriginal[];
+  versions?: { version_label: string; effective_on: string; title: string; published_at: string; published_by: string; note: string }[];
+}
+const POLICIES = HR + '/policies';
+export const listPolicies = (q: string, signal?: AbortSignal) =>
+  request<{ items: PolicyListItem[]; can_edit: boolean; categories: string[] }>(POLICIES + '?' + new URLSearchParams({ q }), { signal });
+export const getPolicy = (id: string, signal?: AbortSignal) => request<PolicyDetail>(`${POLICIES}/${encodeURIComponent(id)}`, { signal });
+export const savePolicy = (value: { id?: string; title: string; category: string; summary: string; content: string }, version: number, reason: string) =>
+  request<{ id: string; version: number }>(POLICIES, { body: command(value, version, reason) });
+export const actOnPolicy = (id: string, action: 'publish' | 'retire', version: number, reason: string, fields: Record<string, unknown> = {}) =>
+  request<{ id: string; version: number }>(`${POLICIES}/${encodeURIComponent(id)}/${action}`, { body: command(fields, version, reason) });
+export const uploadPolicyOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadOriginal(`${POLICIES}/${encodeURIComponent(id)}/originals/upload`, file, version, reason);
+export const policyOriginalUrl = (id: string, originalId: string) => `${POLICIES}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+
+/* ------------------------------------------------------------ 文书模板 */
+export interface TemplateFile {
+  id: string; filename: string; format: 'DOCX' | 'XLSX'; size: number; sha256: string; placeholders: string[];
+  uploaded_at: string; uploaded_by: string; reason: string;
+}
+export interface TemplateItem {
+  id: string; version: number; code: string; name: string; module: 'ARCHIVE' | 'VIOLATION'; module_label: string;
+  status: 'DRAFT' | 'PUBLISHED' | 'DISABLED'; status_label: string; notes: string; published: TemplateFile | null; files: TemplateFile[];
+}
+export interface TemplateList {
+  items: TemplateItem[]; modules: Record<string, string>; can_manage: boolean; can_create: boolean; can_upload: boolean; can_download: boolean;
+}
+const TEMPLATES = HR + '/templates';
+export const listTemplates = (signal?: AbortSignal) => request<TemplateList>(TEMPLATES, { signal });
+export const templateFields = (module: string, signal?: AbortSignal) =>
+  request<{ items: { key: string; label: string }[] }>(TEMPLATES + '/fields?' + new URLSearchParams({ module }), { signal });
+export const saveTemplate = (value: { id?: string; code: string; name: string; module: string; notes: string }, version: number, reason: string) =>
+  request<{ id: string; version: number }>(TEMPLATES, { body: command(value, version, reason) });
+export const actOnTemplate = (id: string, action: 'publish' | 'disable', version: number, reason: string, fields: Record<string, unknown> = {}) =>
+  request<{ id: string; version: number }>(`${TEMPLATES}/${encodeURIComponent(id)}/${action}`, { body: command(fields, version, reason) });
+export const uploadTemplateFile = (id: string, file: File, version: number, reason: string) =>
+  uploadOriginal(`${TEMPLATES}/${encodeURIComponent(id)}/files/upload`, file, version, reason);
+export const templateFileUrl = (id: string, fileId: string) => `${TEMPLATES}/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`;
+export const checkTemplate = (id: string, sourceId: string, signal?: AbortSignal) =>
+  request<{ missing: string[] }>(`${TEMPLATES}/${encodeURIComponent(id)}/check?` + new URLSearchParams({ source_id: sourceId }), { signal });
+
+/** Generate a filled document and hand it to the browser as a download. */
+export async function generateDocument(id: string, sourceId: string, fallbackName: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${TEMPLATES}/${encodeURIComponent(id)}/render`, {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+      body: JSON.stringify(command({ source_id: sourceId }, 0, '生成文书')),
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new ApiError(typeof detail === 'string' && /[一-鿿]/.test(detail) ? detail : '生成未完成，请稍后重试。', response.status);
+  }
+  const match = /filename\*=UTF-8''([^;]+)/.exec(response.headers.get('content-disposition') ?? '');
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = match ? decodeURIComponent(match[1]) : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  // Removing the link or revoking the URL at once can lose the file name in some browsers.
+  setTimeout(() => { link.remove(); URL.revokeObjectURL(url); }, 1000);
+}

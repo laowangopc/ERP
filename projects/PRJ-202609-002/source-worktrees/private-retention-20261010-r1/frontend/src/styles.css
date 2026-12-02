@@ -185,3 +185,19 @@ body.shell-v2 .notice-list li[data-read="true"] { opacity: .65; }
 body.shell-v2 .notice-list .notice-title { flex: 1; }
 body.shell-v2 .business-tabs .tab-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px;
   background: #c2362c; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+
+/* 制度库、文书模板 */
+body.shell-v2 .policy-layout { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 16px; align-items: start; }
+body.shell-v2 .policy-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+body.shell-v2 .policy-list button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 12px; height: auto; min-height: 0;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+body.shell-v2 .policy-list button[aria-pressed="true"] { border-color: var(--accent, #2457c5); box-shadow: 0 0 0 1px var(--accent, #2457c5) inset; }
+body.shell-v2 .policy-list small { color: var(--muted); font-size: 12px; }
+body.shell-v2 .policy-content { margin: 12px 0; padding: 14px 16px; border-radius: 10px; background: var(--surface-2, #f6f7fb); line-height: 1.7; }
+body.shell-v2 .policy-editor { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border); display: grid; gap: 10px; }
+body.shell-v2 .template-card { display: grid; gap: 10px; }
+body.shell-v2 .template-card h3 small { font-weight: 400; margin-left: 6px; }
+body.shell-v2 .template-card .biz-state { margin-left: 6px; }
+body.shell-v2 .template-fields ul { columns: 3 220px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
+body.shell-v2 .template-fields code { margin-right: 6px; color: var(--accent, #2457c5); }
+@media (max-width: 900px) { body.shell-v2 .policy-layout { grid-template-columns: 1fr; } }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  ApiError, actOnViolation, getDictionary, listArchives, listRewards, listViolations, rewardsExportUrl, saveReward, saveViolation,
+  ApiError, actOnViolation, getDictionary, listArchives, listPolicies, listRewards, listViolations, rewardsExportUrl, saveReward, saveViolation,
   uploadViolationOriginal, violationOriginalUrl, voidReward,
-  type ArchiveListItem, type RewardDraft, type RewardItem, type RewardList, type ViolationAction, type ViolationDraft,
+  type ArchiveListItem, type PolicyListItem, type RewardDraft, type RewardItem, type RewardList, type ViolationAction, type ViolationDraft,
   type ViolationItem, type ViolationList,
 } from '../lib/api';
 import { LedgerSectionView } from './Ledger';
@@ -201,6 +201,8 @@ function ViolationForm({ editing, people, grades, onCancel, onSaved }: {
   onCancel: () => void; onSaved: () => Promise<void>;
 }) {
   const types = useOptions('PUNISHMENT_TYPE');
+  const [policies, setPolicies] = useState<PolicyListItem[]>([]);
+  useEffect(() => { listPolicies('').then((r) => setPolicies(r.items.filter((p) => p.status === 'PUBLISHED'))).catch(() => {}); }, []);
   const [draft, setDraft] = useState(editing.draft);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -223,6 +225,17 @@ function ViolationForm({ editing, people, grades, onCancel, onSaved }: {
           <option value="">请选择…</option>{grades.map((g) => <option key={g} value={g}>{g} 级</option>)}</select></label>
         <label className="business-form-wide">事实说明<textarea required rows={4} value={draft.facts} onChange={(e) => set('facts')(e.target.value)} /></label>
         <label className="business-form-wide">制度依据<textarea rows={2} value={draft.ruleReferences} onChange={(e) => set('ruleReferences')(e.target.value)} /></label>
+        {policies.length > 0 && (
+          <label>引用制度库
+            <select value="" onChange={(e) => {
+              const p = policies.find((x) => x.id === e.target.value);
+              if (p) set('ruleReferences')([draft.ruleReferences.trim(), `《${p.title}》（${p.version_label}）`].filter(Boolean).join('；'));
+            }}>
+              <option value="">选择制度…</option>
+              {policies.map((p) => <option key={p.id} value={p.id}>{p.title}（{p.version_label}）</option>)}
+            </select>
+          </label>
+        )}
         <label className="business-form-wide">处理理由<textarea rows={2} value={draft.decisionReason} onChange={(e) => set('decisionReason')(e.target.value)} /></label>
         <label>办理原因<input required minLength={2} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       </div>
