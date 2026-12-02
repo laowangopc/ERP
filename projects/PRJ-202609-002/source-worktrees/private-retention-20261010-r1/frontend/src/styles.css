@@ -134,3 +134,19 @@ body.shell-v2 :is(.archive-tools, .archive-head) a.button {
 }
 body.shell-v2 :is(.archive-tools, .archive-head) a.button:hover { border-color: var(--text-2); }
 body.shell-v2 .archive-tools button { height: 36px; min-height: 36px; }
+
+/* Movements */
+body.shell-v2 .movement-page { display: grid; gap: 14px; }
+body.shell-v2 .movement-page .business-search a.button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
+body.shell-v2 .movement-changes { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 13px; }
+body.shell-v2 .movement-changes span { color: var(--muted); margin-right: 6px; }
+body.shell-v2 .movement-cancel { display: inline-flex; gap: 6px; align-items: center; }
+body.shell-v2 .movement-cancel input { width: 140px; height: 32px; min-height: 32px; }
+body.shell-v2 .movement-error { color: #8f1d33; font-size: 12.5px; }
+
+/* Ledgers (差旅差补、项目派驻) */
+body.shell-v2 .ledger { display: grid; gap: 12px; }
+body.shell-v2 .ledger .business-search a.button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
+body.shell-v2 .ledger .business-table td { white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }

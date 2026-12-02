@@ -321,9 +321,16 @@ class ReminderRunner:
         self.last_scan = None
         self.failures = []
         self.running = False
+        # (name, callable) run on every scan, e.g. applying due HR movements.
+        self.hooks = []
 
     def tick(self):
         failures = []
+        for name, hook in self.hooks:
+            try:
+                hook()
+            except Exception:
+                failures.append(name)
         for name, service in [*self.domains.items(), *self.native.items(), *self.additional]:
             try:
                 if hasattr(service.workflow, 'advance'):
