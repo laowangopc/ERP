@@ -112,6 +112,8 @@ from core.hr_ledgers import OfficeHrLedgers
 from core.hr_travel import OfficeHrTravel
 from core.hr_conduct import OfficeHrConduct
 from core.hr_certificates import OfficeHrCertificates
+from core.hr_policies import OfficeHrPolicies
+from core.hr_templates import OfficeHrTemplates
 from core.erp_office_employee_advances import OfficeEmployeeAdvances
 from core.erp_office_employment import OfficeEmployment
 from core.erp_office_leave import OfficeLeave
@@ -385,6 +387,10 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     office_hr_certificates=OfficeHrCertificates(office_hr_archive)
     app.include_router(office_hr_certificates.router)
     app.state.office_hr_certificates=office_hr_certificates
+    office_hr_policies=OfficeHrPolicies(office_hr_archive)
+    app.include_router(office_hr_policies.router)
+    office_hr_templates=OfficeHrTemplates(office_hr_archive,office_hr_conduct)
+    app.include_router(office_hr_templates.router)
     office_employee_advances=OfficeEmployeeAdvances(erp_office)
     app.include_router(office_employee_advances.router)
     app.state.office_employee_advances=office_employee_advances

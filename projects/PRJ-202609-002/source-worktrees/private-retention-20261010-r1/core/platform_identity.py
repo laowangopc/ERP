@@ -17,8 +17,10 @@ from .store import safe_root
 
 ROLES = frozenset({"ADMIN", "BUILDER", "OPERATOR", "REVIEWER", "BUSINESS_USER", "READER"})
 PIN = "platform-provider-v1.json"
-# The one write a read-only account may make: marking its own in-app reminder as read.
-OWN_NOTICE_READ = re.compile(r"/api/erp/office/hr/notices/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/read")
+# The only writes a read-only account may make: marking its own in-app reminder as
+# read, and generating a document from a template (recorded; values follow its grants).
+OWN_NOTICE_READ = re.compile(r"/api/erp/office/hr/(notices/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/read"
+                             r"|templates/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/render)")
 
 
 def checked_url(value, *, origin=False, loopback=False):

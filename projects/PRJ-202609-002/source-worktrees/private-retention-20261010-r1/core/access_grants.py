@@ -346,7 +346,7 @@ class AccessRoles:
             actions = sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['ARCHIVE']['actions']))
             grants.append({'resource': 'ARCHIVE', 'actions': actions, 'scope': {'type': 'ALL', 'values': []},
                            'fields': fields, 'origin': 'function:' + level})
-            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT', 'REWARD', 'VIOLATION', 'FILES', 'NOTIFICATION'):
+            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT', 'REWARD', 'VIOLATION', 'FILES', 'NOTIFICATION', 'TEMPLATES', 'POLICY'):
                 grants.append({'resource': resource, 'actions': sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG[resource]['actions'])),
                                'scope': {'type': 'ALL', 'values': []},
                                'fields': {'*': mode, **{key: private or 'HIDDEN' for key in SENSITIVE_BY_RESOURCE.get(resource, ())}},
