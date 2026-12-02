@@ -127,7 +127,7 @@ class OfficeHrLedgers:
                 if mode == 'HIDDEN':
                     continue
                 value = values.get(f['key'], '')
-                shown[f['key']] = grants.mask(value) if mode == 'MASKED' and value else value
+                shown[f['key']] = grants.mask(value, f['key']) if mode == 'MASKED' and value else value
             items.append({'section': d['section'], 'employee': {'id': person['id'], 'code': person['data'].get('code', ''),
                           'name': person['data'].get('name', ''), 'department': person['data'].get('department') or ''},
                           'record_key': d['record_key'], 'version': row['version'], 'values': shown, 'writable': writable and not d.get('voided'),

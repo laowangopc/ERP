@@ -150,3 +150,26 @@ body.shell-v2 .ledger { display: grid; gap: 12px; }
 body.shell-v2 .ledger .business-search a.button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
 body.shell-v2 .ledger .business-table td { white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
+/* 奖惩管理、违纪单 */
+body.shell-v2 .business-inline-reason { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+body.shell-v2 .business-inline-reason label { display: grid; gap: 4px; flex: 1 1 260px; font-size: 13px; }
+body.shell-v2 .business-form-wide { grid-column: 1 / -1; }
+body.shell-v2 .business-form-grid textarea { width: 100%; resize: vertical; font: inherit; }
+body.shell-v2 .business-form-grid fieldset { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+body.shell-v2 .business-form-grid fieldset button { justify-self: start; }
+body.shell-v2 .movement-detail-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+body.shell-v2 .movement-detail-head h3 { margin: 0; font-size: 15px; }
+body.shell-v2 .detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0; font-size: 13.5px; }
+body.shell-v2 .detail-list dt { color: var(--muted); }
+body.shell-v2 .detail-list dd { margin: 0; }
+body.shell-v2 .pre-wrap { white-space: pre-wrap; }
+body.shell-v2 button.link { border: 0; background: none; padding: 0; min-height: 0; height: auto; color: var(--accent, #2457c5);
+  font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+body.shell-v2 .business-table tr[aria-selected="true"] td { background: var(--surface-2, #f4f6fa); }
+body.shell-v2 .business-search.conduct-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body.shell-v2 .conduct-search input { flex: 1 1 240px; max-width: 360px; }
+body.shell-v2 .conduct-search select { width: auto; min-width: 140px; }
+body.shell-v2 .conduct-search a.button { display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }

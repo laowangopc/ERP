@@ -221,13 +221,31 @@ class OfficeHrArchive:
                 if needle and needle not in (str(d.get('code', '')) + ' ' + str(d.get('name', ''))).lower():
                     continue
                 rows.append(row)
+            self.attach_projects(identity, rows, db)
         if len(rows) > 5000:
             raise Conflict('员工较多，请按工号或姓名缩小查询。')
         return sorted(rows, key=lambda r: str(r['data'].get('code', '')))
 
+    @staticmethod
+    def attach_projects(identity, rows, db):
+        """Projects an employee belongs to (项目派驻 rows, not voided), for 指定项目 grants."""
+        if not rows:
+            return
+        projects = {}
+        for raw in db.execute("SELECT data FROM records WHERE kind=? AND json_extract(data,'$.tenant_id')=? AND json_extract(data,'$.section')='PROJECT_HISTORY'",
+                              (KIND, identity['tenant_id'])):
+            data = raw[0] if isinstance(raw[0], dict) else json.loads(raw[0])
+            name = (data.get('values') or {}).get('projectName')
+            if name and not data.get('voided'):
+                projects.setdefault(data['employee_id'], set()).add(name)
+        for row in rows:
+            row['data'] = {**row['data'], 'projects': sorted(projects.get(row['id'], ()))}
+
     def employee(self, identity, employee_id, db=None):
         def read(view):
-            return people_access.employee(self.store, employee_id, identity['tenant_id'], view)
+            row = people_access.employee(self.store, employee_id, identity['tenant_id'], view)
+            self.attach_projects(identity, [row], view)
+            return row
         if db is not None:
             return read(db)
         with self.store.readonly() as view:
@@ -296,7 +314,7 @@ class OfficeHrArchive:
                 shown = {}
                 for field in fields:
                     value = values.get(field['key'], '')
-                    shown[field['key']] = grants.mask(value) if field['mode'] == 'MASKED' and value else value
+                    shown[field['key']] = grants.mask(value, field['key']) if field['mode'] == 'MASKED' and value else value
                 entries.append({'record_key': record['data']['record_key'] if record else 'main', 'version': record['version'] if record else 0,
                                 'voided': record['data'].get('voided') if record else None, 'values': shown,
                                 'changes': len(record['data'].get('history', [])) if record else 0})

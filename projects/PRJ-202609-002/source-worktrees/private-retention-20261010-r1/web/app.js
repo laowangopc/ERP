@@ -33,7 +33,13 @@ const REACT_PAGES={
   'office-hr-movements':{title:'异动管理',description:'晋升、二级部门、地点变更与修改、档案任职字段更正；并列显示员工与人事中的入职、转正、任职变更和离职。',kicker:'人员与薪资',
     links:[['office-hr-movements','异动管理','级别、部门、地点异动'],['office-hr-archive','员工档案','基础信息与联系人'],['office-people','员工与人事','入转调离（需审批依据）']]},
   'office-hr-travel':{title:'差旅差补',description:'差补标准、不核发区域、住宿差旅差补特殊情况与差补特殊审批；按员工和日期查询适用标准。',kicker:'人员与薪资',
-    links:[['office-hr-travel','差旅差补','标准与特殊情况'],['office-hr-archive','员工档案','常驻地、人员级别'],['office-hr-movements','异动管理','地点变更']]}
+    links:[['office-hr-travel','差旅差补','标准与特殊情况'],['office-hr-archive','员工档案','常驻地、人员级别'],['office-hr-movements','异动管理','地点变更']]},
+  'office-hr-assignments':{title:'项目派驻',description:'员工的项目派驻经历：项目、周期、地点；也是“指定项目”数据范围的依据。',kicker:'人员与薪资',
+    links:[['office-hr-assignments','项目派驻','派驻经历'],['office-hr-archive','员工档案','基础信息'],['office-access','角色与授权','按项目授权']]},
+  'office-hr-rewards':{title:'奖惩管理',description:'奖励登记、修改与作废；惩处记录汇总已确认的违纪单。',kicker:'人员与薪资',
+    links:[['office-hr-rewards','奖惩管理','奖励与惩处'],['office-hr-violations','违纪单','登记、审核、送达'],['office-dictionary','字典管理','奖励、惩处类型']]},
+  'office-hr-violations':{title:'违纪单',description:'违纪事实登记、提交审核（经办与审核分离）、确认后送达并留存签收回执。',kicker:'人员与薪资',
+    links:[['office-hr-violations','违纪单','登记、审核、送达'],['office-hr-rewards','奖惩管理','惩处记录'],['office-hr-archive','员工档案','基础信息']]}
 };
 Object.entries(REACT_PAGES).forEach(([page,spec])=>{labels[page]=spec.title;iaModules[page]={kicker:spec.kicker||'系统设置',title:spec.title,description:spec.description,
   links:spec.links||[['office-access','角色与授权','功能 × 范围 × 字段'],['office-dictionary','字典管理','表单下拉选项']]};});

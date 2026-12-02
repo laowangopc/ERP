@@ -254,17 +254,24 @@ class Effective:
         return result
 
 
-def mask(value):
+# Money is never partly revealed: the leading digits of an amount are its size.
+AMOUNT_FIELDS = frozenset({'regularSalary', 'probationSalary', 'currentSalary', 'allowanceAdjustment', 'travelAdjustment',
+                           'dormitoryAdjustment', 'fineAmount', 'amount'})
+
+
+def mask(value, key=None):
     text = '' if value is None else str(value)
     if len(text) <= 2:
         return '*' * len(text)
+    if key in AMOUNT_FIELDS:
+        return '****'
     keep = 1 if len(text) <= 6 else 3
     return text[:keep] + '*' * (len(text) - keep * 2) + text[-keep:]
 
 
 def project(record, modes):
     """Keep only visible fields; mask MASKED ones."""
-    return {k: (mask(v) if modes[k] == 'MASKED' else deepcopy(v)) for k, v in record.items() if k in modes}
+    return {k: (mask(v, k) if modes[k] == 'MASKED' else deepcopy(v)) for k, v in record.items() if k in modes}
 
 
 # ------------------------------------------------------------------ storage
@@ -337,7 +344,7 @@ class AccessRoles:
             actions = sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG['ARCHIVE']['actions']))
             grants.append({'resource': 'ARCHIVE', 'actions': actions, 'scope': {'type': 'ALL', 'values': []},
                            'fields': fields, 'origin': 'function:' + level})
-            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT'):
+            for resource in ('MOVEMENT', 'TRAVEL', 'ASSIGNMENT', 'REWARD', 'VIOLATION'):
                 grants.append({'resource': resource, 'actions': sorted(set(LEVEL_ACTIONS[level]) & set(CATALOG[resource]['actions'])),
                                'scope': {'type': 'ALL', 'values': []},
                                'fields': {'*': mode, **{key: private or 'HIDDEN' for key in TRAVEL_SENSITIVE_PERMISSIONS}} if resource == 'TRAVEL' else {'*': mode},

@@ -110,6 +110,7 @@ from core.hr_archive import OfficeHrArchive
 from core.hr_movements import OfficeHrMovements
 from core.hr_ledgers import OfficeHrLedgers
 from core.hr_travel import OfficeHrTravel
+from core.hr_conduct import OfficeHrConduct
 from core.erp_office_employee_advances import OfficeEmployeeAdvances
 from core.erp_office_employment import OfficeEmployment
 from core.erp_office_leave import OfficeLeave
@@ -378,6 +379,8 @@ def create_app(root, *, password, today=business_today, finance_url=None, financ
     office_hr_travel=OfficeHrTravel(office_hr_archive)
     app.include_router(office_hr_travel.router)
     app.state.office_hr_travel=office_hr_travel
+    office_hr_conduct=OfficeHrConduct(office_hr_archive)
+    app.include_router(office_hr_conduct.router)
     office_employee_advances=OfficeEmployeeAdvances(erp_office)
     app.include_router(office_employee_advances.router)
     app.state.office_employee_advances=office_employee_advances
