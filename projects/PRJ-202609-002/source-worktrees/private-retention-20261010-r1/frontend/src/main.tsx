@@ -11,6 +11,7 @@ import { Policies } from './pages/Policies';
 import { Templates } from './pages/Templates';
 import { TravelReference } from './pages/TravelReference';
 import { PeopleTime } from './pages/PeopleTime';
+import { PeopleLeave } from './pages/PeopleLeave';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -41,5 +42,6 @@ window.ErpReact = createBridge({
   'office-travel-reference': TravelReference,
   // 人员与薪资 · 假勤事项 tab, mounted by web/office_people.js into #office-people-body.
   'office-people-time': PeopleTime,
+  'office-people-leave': PeopleLeave,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

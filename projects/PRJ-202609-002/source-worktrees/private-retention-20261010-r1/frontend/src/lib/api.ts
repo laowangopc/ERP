@@ -543,10 +543,12 @@ export const saveTimeReport = (id: string, version: number, reason: string) =>
 export const timeOriginalUrl = (id: string, originalId: string) => `${PEOPLE}/time/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
 export const timeReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') =>
   `${PEOPLE}/time/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
-export async function uploadTimeOriginal(id: string, file: File, version: number, reason: string, employeeVisible: boolean): Promise<unknown> {
+export const uploadTimeOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, {
+    response = await fetch(path, {
       method: 'POST', credentials: 'same-origin', body: file,
       headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
         'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason),
@@ -562,3 +564,41 @@ export async function uploadTimeOriginal(id: string, file: File, version: number
   }
   return data;
 }
+
+/* ------------------------------------------------------------ 人员与薪资 · 假额与请假归属 */
+export interface LeaveBalance { approved_days: string; used_days: string; reserved_days: string; available_days: string; verified?: boolean; ledger_remaining_days?: string }
+export interface LeaveAccount {
+  id: string; version: number;
+  data: {
+    code: string; label: string; status: 'draft' | 'approved' | 'closed'; starts_on: string; ends_on: string; opening_days?: string; reference?: string;
+    allocations?: Record<string, { state: string; days: string }>; exclusions?: Record<string, { state: string }>;
+    credits: { id: string; on: string; kind: string; days: string; reference: string }[];
+    history: { on: string; action: string; actor?: string; actor_identity?: { display_name?: string }; note?: string }[];
+  };
+}
+export interface LeaveSource {
+  request_id: string; source_version: number; quantity: string; disposition: string; account_days?: string; basis_note?: string; problems: string[];
+  source: { data: { code: string; starts_on: string; ends_on: string; status: string } } | null;
+  peers: { account_id: string; code: string; days: string; stage: string }[];
+}
+export interface LeaveDetail {
+  record: LeaveAccount; employee: TimeEmployee; balance: LeaveBalance; actions: string[]; staff: boolean; allocation_open: boolean;
+  issues: string[]; fingerprint: string; sources: LeaveSource[];
+  originals: ({ id: string; filename: string; reason: string; office_employee_visible?: boolean } | { id?: string; error: string })[];
+}
+const LEAVE = PEOPLE + '/leave-balances';
+export const listLeave = (q: string, year: string, signal?: AbortSignal) =>
+  request<{ items: { record: LeaveAccount; employee: TimeEmployee; balance: LeaveBalance; allocation_open: boolean }[] }>(
+    LEAVE + '?' + new URLSearchParams(year ? { q, year } : { q }), { signal });
+export const getLeave = (id: string, signal?: AbortSignal) => request<LeaveDetail>(`${LEAVE}/${encodeURIComponent(id)}`, { signal });
+export const leaveAction = (id: string | null, action: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(id ? `${LEAVE}/${encodeURIComponent(id)}/actions/${action}` : LEAVE, { body: command(fields, version, reason) });
+export const listLeaveReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string }[] }>(`${LEAVE}/${encodeURIComponent(id)}/reports`, { signal });
+export const saveLeaveReport = (id: string, version: number, reason: string) =>
+  request<{ id: string }>(`${LEAVE}/${encodeURIComponent(id)}/reports`, { body: command({}, version, reason) });
+export const leaveOriginalUrl = (id: string, originalId: string) => `${LEAVE}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const leaveReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${LEAVE}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+/** Same raw-body upload as 假勤事项, for a leave account. */
+export const uploadLeaveOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${LEAVE}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);

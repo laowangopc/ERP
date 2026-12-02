@@ -6,7 +6,7 @@ import {
 } from '../lib/api';
 
 /** 人员与薪资 · 请假、加班与考勤更正 (replaces the classic time tab of office_people.js). */
-const message = (error: unknown, fallback = '暂时无法读取人事事项，请刷新后重试。') => (error instanceof ApiError ? error.message : fallback);
+export const message = (error: unknown, fallback = '暂时无法读取人事事项，请刷新后重试。') => (error instanceof ApiError ? error.message : fallback);
 export const TYPES: Record<string, string> = { leave: '请假', overtime: '加班', attendance_correction: '考勤更正' };
 export const STATES: Record<string, string> = { requested: '待审批', approved: '已批准', rejected: '未批准', recorded: '已登记实际结果', cancelled: '已取消' };
 export const ACTIONS: Record<string, string> = {
@@ -24,10 +24,13 @@ const unitLabel = (unit: string) => (unit === 'days' ? '天' : unit === 'hours' 
 const unitFor = (category: string) => (category === 'leave' ? 'days' : category === 'overtime' ? 'hours' : 'none');
 
 /** One form shell for every write: fields + 办理说明 + submit, busy state and server message. */
-function WriteForm({ label, submit, children, onCancel, onDone }: {
+export function WriteForm({ label, submit, children, onCancel, onDone, confirm }: {
   label: string; submit: (reason: string) => Promise<void>; children?: ReactNode; onCancel: () => void; onDone: () => Promise<void>;
+  /** A required acknowledgement checkbox, when the classic form had one. */
+  confirm?: string;
 }) {
   const [reason, setReason] = useState('');
+  const [confirmed, setConfirmed] = useState(!confirm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -40,9 +43,10 @@ function WriteForm({ label, submit, children, onCancel, onDone }: {
       <div className="business-form-grid">
         {children}
         <label className="business-form-wide">办理说明<textarea required minLength={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+        {confirm && <label className="check-row business-form-wide"><input type="checkbox" required checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{confirm}</label>}
       </div>
       <div className="actions">
-        <button type="submit" className="primary" disabled={busy || reason.trim().length < 2}>确认{label}</button>
+        <button type="submit" className="primary" disabled={busy || reason.trim().length < 2 || !confirmed}>确认{label}</button>
         <button type="button" className="quiet" onClick={onCancel}>取消</button>
       </div>
     </form>
