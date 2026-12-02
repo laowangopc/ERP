@@ -18,8 +18,8 @@ function mockApi() {
   const posts: { url: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') { posts.push({ url, body: JSON.parse(String(init.body)) }); return new Response('{"id":"a9"}'); }
-    if (url.includes('/leave-balances/a1/reports')) return new Response(JSON.stringify({ items: [] }));
-    if (url.includes('/leave-balances/a1')) return new Response(JSON.stringify(detail));
+    if (url.includes('/reports')) return new Response(JSON.stringify({ items: [] }));
+    if (url.includes('/leave-balances/a1') || url.endsWith('/leave-balances/a9')) return new Response(JSON.stringify(detail));
     if (url.includes('/people/employees')) return new Response(JSON.stringify({ items: [employee] }));
     if (url.includes('/leave-balances?')) return new Response(JSON.stringify({ items: [{ record: account, employee, balance, allocation_open: true }] }));
     return new Response('{"items":[]}');
