@@ -9,6 +9,7 @@ import { Assignments, Rewards, Violations } from './pages/Conduct';
 import { Certificates } from './pages/Certificates';
 import { Policies } from './pages/Policies';
 import { Templates } from './pages/Templates';
+import { TravelReference } from './pages/TravelReference';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -35,5 +36,7 @@ window.ErpReact = createBridge({
   'office-hr-certificates': Certificates,
   'office-hr-policies': Policies,
   'office-hr-templates': Templates,
+  // Mounted inside classic dialogs: reimbursement detail (web/office.js) and payroll employee check (web/payroll.js).
+  'office-travel-reference': TravelReference,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));
