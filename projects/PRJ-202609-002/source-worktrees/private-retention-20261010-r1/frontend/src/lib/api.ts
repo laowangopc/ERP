@@ -807,3 +807,43 @@ export const compReportUrl = (kind: CompKind, id: string, reportId: string, form
 export const compOriginalUrl = (kind: CompKind, id: string, originalId: string) => `${COMP}/${kind}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
 export const uploadCompOriginal = (kind: CompKind, id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${COMP}/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 工资条 */
+export interface SlipSnapshot {
+  period: string; cutoff_on: string; batch_code: string; employee: { id: string; code: string; name: string };
+  totals: { gross: string; deductions: string; net: string }; employer: string | null; individual_tax: string | null; payment_note: string;
+  lines: { label: string; category: string; amount: string }[];
+}
+export interface SlipProfile { staff: boolean; operator: boolean; reviewer: boolean; employee_id?: string | null; binding_version?: number | null }
+export interface SlipDetail {
+  id: string; version: number; mode: 'self' | 'payroll'; actions: string[];
+  view: {
+    code: string; status: string; snapshot: SlipSnapshot; employee_explanation: string; published?: boolean; replaces_id?: string | null;
+    void_explanation?: string; void_requested_explanation?: string;
+    acknowledgements: { published_version: number; at: string }[];
+    questions: { id: string; at: string; message: string; replies: { at: string; message: string }[] }[];
+  };
+  management?: { batch_id: string; history: { at: string; action: string; actor: { display_name: string }; reason: string; previous_version: number;
+    previous: { code: string; status: string; employee_explanation: string; source: { snapshot: SlipSnapshot } } }[] } | null;
+  source_check: { message: string };
+  successors: { id: string; code: string; status: string }[];
+}
+export interface SlipSource { batch_id: string; batch_version: number; snapshot: SlipSnapshot }
+const SLIPS = '/api/erp/office/payroll/slips';
+export const slipProfile = (signal?: AbortSignal) => request<SlipProfile>(SLIPS + '/profile', { signal });
+export const listSlips = (params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: { id: string; period: string; code: string; status: string; employee: { code: string; name: string }; totals: SlipSnapshot['totals'] }[]; next?: string }>(
+    SLIPS + '?' + new URLSearchParams(params), { signal });
+export const getSlip = (id: string, signal?: AbortSignal) => request<SlipDetail>(`${SLIPS}/${encodeURIComponent(id)}`, { signal });
+export const slipAccess = (id: string, signal?: AbortSignal) =>
+  request<{ mode: string; version: number; actions: string[] }>(`${SLIPS}/${encodeURIComponent(id)}/access`, { signal });
+export const slipSource = (batch_id: string, employee_id: string, signal?: AbortSignal) =>
+  request<SlipSource>(SLIPS + '/source?' + new URLSearchParams({ batch_id, employee_id }), { signal });
+export const slipReplacementOptions = (employee_id: string, period: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; code: string; status: string }[] }>(SLIPS + '/replacement-options?' + new URLSearchParams({ employee_id, period }), { signal });
+export const slipWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(SLIPS + path, { body: command(fields, version, reason) });
+export const slipReports = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string }>(
+    `${SLIPS}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const slipReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${SLIPS}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
