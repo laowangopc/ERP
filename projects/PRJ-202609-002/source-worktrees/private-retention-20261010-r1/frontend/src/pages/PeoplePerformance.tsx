@@ -5,6 +5,7 @@ import {
   type PeopleProfile, type PerfBand, type PerfCaseDetail, type PerfCompetency, type PerfCycle, type PerfCycleFields, type PerfGoal, type PerfReview,
 } from '../lib/api';
 import { WriteForm, message } from './PeopleTime';
+import { useAccessProbe } from './useAccessProbe';
 
 /** 人员与薪资 · 绩效与发展 (replaces web/office_performance.js). */
 export const STATES: Record<string, string> = {
@@ -325,22 +326,8 @@ function CaseDetail({ id, onOpen, onChanged, onLost }: { id: string; onOpen: (id
   const [stamp, setStamp] = useState(0);
   const load = useCallback(async () => { try { setDetail(await perfCase(id)); setError(''); setStamp((x) => x + 1); } catch (err) { setError(message(err)); } }, [id]);
   useEffect(() => { void load(); }, [load]);
-  // The classic page re-checked access every 15 s and closed the case if the viewer's role or the case's people changed.
-  const pinned = useRef<PerfCaseDetail | null>(null);
-  const formRef = useRef(form);
-  pinned.current = detail; formRef.current = form;
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const current = pinned.current;
-      if (!current) return;
-      perfAccess(id).then((a) => {
-        const open = formRef.current?.action;
-        const lost = open && open !== 'report' && !a.actions.includes(open);
-        if (a.mode !== current.mode || lost || current.actions.some((x) => !a.actions.includes(x))) onLost('绩效岗位、负责人或员工关联已有变化，请重新打开当前可见的资料。');
-      }).catch((err) => { if (err instanceof ApiError && [401, 403, 404].includes(err.status)) onLost('当前账号已不能查看本事项，请重新打开本人可见资料。'); });
-    }, 15000);
-    return () => window.clearInterval(timer);
-  }, [id, onLost]);
+  useAccessProbe(() => perfAccess(id), detail, form?.action, onLost, {
+    changed: '绩效岗位、负责人或员工关联已有变化，请重新打开当前可见的资料。', gone: '当前账号已不能查看本事项，请重新打开本人可见资料。' });
   const checkins = useCallback((before: string) => perfCheckins(id, before), [id, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
   const reports = useCallback((before: string) => perfReports(id, before), [id, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!detail) return error ? <div className="react-error" role="alert"><p>{error}</p></div> : <p>正在读取绩效事项…</p>;

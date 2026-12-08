@@ -747,3 +747,63 @@ export const perfReportUrl = (caseId: string, reportId: string, format: 'xlsx' |
   `${PERF}/cases/${encodeURIComponent(caseId)}/reports/${encodeURIComponent(reportId)}/${format}`;
 export const uploadPerfOriginal = (caseId: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${PERF}/cases/${encodeURIComponent(caseId)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 薪资方案与测算 */
+export type CompKind = 'structure' | 'tax_rule' | 'assignment' | 'calculation';
+export interface CompComponent {
+  code: string; name: string; category: string; basis: string; tax_treatment: string; unit: string; grade_factors?: { grade: string; factor: string }[];
+}
+export interface CompFields {
+  code: string; name: string; period?: string; starts_on?: string; ends_on?: string; employee_id?: string; structure_id?: string; structure_version?: number;
+  components?: CompComponent[]; values?: { component_code: string; unit_amount: string }[];
+  method?: string; legal_reference?: string; applicability?: string; bands?: { up_to: string | null; rate_percent: string }[];
+}
+export interface CompCalculation {
+  provisional?: boolean; totals: { gross: string; deductions: string; net: string; employer: string };
+  basis: { period: string; tax_period?: string; income_event?: { on: string; sequence: number } | null;
+    prior_receipts?: { snapshot: { opening_id: string; included: { id: string; code: string; settlement_mode: string; paid_on: string; sequence: number; approved_version: number;
+      amounts: { income: string; exempt: string; withheld: string } }[]; totals: Record<'opening' | 'managed' | 'this_employer', { income: string; exempt: string; withheld: string }> } } | null };
+  lines: { segment?: string; name: string; unit_amount?: string; quantity?: string; multiplier?: string; amount: string; basis: string }[];
+}
+export interface CompRecord {
+  id: string; version: number;
+  data: {
+    status: string; fields: CompFields; replaces_id?: string;
+    structure?: { components: CompComponent[] }; basis?: { employee?: { data: { name: string } }; structure?: { approved: { fields: { components: CompComponent[] } } } };
+    approved?: { version: number }; calculated?: CompCalculation | null; inputs?: { income_event?: { on: string; sequence: number }; prior_basis?: string };
+    history: { at: string; action: string; actor?: { display_name: string }; reason?: string; previous_version: number;
+      previous: { status: string; fields: CompFields } }[];
+  };
+}
+export interface CompDetail {
+  record: CompRecord; actions: string[]; mode: string; successors?: { id: string; code: string; name: string; status: string }[];
+  check: { error?: string; needs_recheck?: boolean; prior_receipts_current?: { message: string } | null };
+  originals: ({ id: string; filename: string; employee_visible?: boolean } | { id?: string; error: string })[];
+}
+export type CompListItem = CompRecord & { approved_version?: number | null };
+const COMP = '/api/erp/office/compensation';
+export const compProfile = (signal?: AbortSignal) => request<PeopleProfile>(COMP + '/profile', { signal });
+export const compList = (kind: CompKind, params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: CompListItem[]; source_issues?: { code: string; name?: string; status?: string; problem: string }[] }>(`${COMP}/${kind}?` + new URLSearchParams(params), { signal });
+export const compGet = (kind: CompKind, id: string, signal?: AbortSignal) => request<CompDetail>(`${COMP}/${kind}/${encodeURIComponent(id)}`, { signal });
+export const compAccess = (kind: CompKind, id: string, signal?: AbortSignal) =>
+  request<{ mode: string; actions: string[] }>(`${COMP}/${kind}/${encodeURIComponent(id)}/access`, { signal });
+export const compEmployees = (q: string, signal?: AbortSignal) => request<{ items: TimeEmployee[] }>(COMP + '/employees?' + new URLSearchParams({ q }), { signal });
+export const compPerformanceOptions = (employee_id: string, period: string, signal?: AbortSignal) =>
+  request<{ items: { performance_id: string; cycle_name: string; cycle_ends_on: string; grade: string }[] }>(COMP + '/performance-options?' + new URLSearchParams({ employee_id, period }), { signal });
+export const compOpenings = (employee_id: string, tax_year: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; approved_version: number; fields: { code: string; managed_from: string } }[] }>(
+    '/api/erp/office/payroll/receipts/options/openings?' + new URLSearchParams({ employee_id, tax_year }), { signal });
+export const compPriorReceipts = (calcId: string, opening_id: string, income_on: string, sequence: number, signal?: AbortSignal) =>
+  request<{ certificate: Record<string, string>; receipt_basis: unknown; snapshot: { included: { code: string; settlement_mode: string; paid_on: string; sequence: number; approved_version: number }[];
+    coverage: unknown[]; sha256: string } }>(`${COMP}/calculation/${encodeURIComponent(calcId)}/prior-receipts?` + new URLSearchParams({ opening_id, income_on, sequence: String(sequence) }), { signal });
+export const compWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(COMP + path, { body: command(fields, version, reason) });
+export const compReports = (kind: CompKind, id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string }>(
+    `${COMP}/${kind}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const compReportUrl = (kind: CompKind, id: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${COMP}/${kind}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const compOriginalUrl = (kind: CompKind, id: string, originalId: string) => `${COMP}/${kind}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadCompOriginal = (kind: CompKind, id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${COMP}/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
