@@ -847,3 +847,62 @@ export const slipReports = (id: string, before = '', signal?: AbortSignal) =>
   request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string }>(
     `${SLIPS}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
 export const slipReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${SLIPS}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+
+/* ------------------------------------------------------------ 人员与薪资 · 工资回单（累计来源） */
+export type ReceiptKind = 'opening' | 'income' | 'coverage';
+export interface ReceiptAmounts { income: string; exempt: string; withheld: string }
+export interface ReceiptFields {
+  code: string; name: string; employee_id: string; tax_year: number;
+  managed_from?: string; opening?: ReceiptAmounts; basis_reference?: string;
+  batch_id?: string; batch_version?: number; settlement_mode?: 'bank' | 'zero_net'; payment_id?: string | null; zero_accrual_id?: string | null;
+  settlement_reference?: string | null; settlement_original_id?: string | null; paid_on?: string; sequence?: number; amounts?: ReceiptAmounts;
+  deductions?: string; net_paid?: string; withholding_reference?: string; bank_line_reference?: string | null; bank_original_id?: string | null;
+  withholding_original_id?: string | null; opening_id?: string; starts_on?: string; ends_on?: string; zero_reason?: string | null;
+}
+export interface ReceiptRecord {
+  id: string; version: number; kind: ReceiptKind; mode: 'self' | 'payroll'; actions: string[]; employee: TimeEmployee;
+  data: {
+    status: string; fields: ReceiptFields; approved?: unknown; replaces_id?: string | null;
+    source?: { basis: { payment?: { payment_code: string }; batch: { code: string }; zero_net?: { accrual_code: string } } } | null;
+    history: { at: string; action: string; actor: { display_name: string }; reason: string; previous_version: number; previous: { status: string; fields: ReceiptFields } }[];
+  };
+  check: { message?: string; error?: string; needs_recheck?: boolean };
+  successors?: { id: string; code: string; status: string }[];
+  originals: ({ id: string; filename: string } | { id?: string; error: string })[];
+}
+export interface ReceiptProfile { operator: boolean; reviewer: boolean; employee?: { id: string } | null; binding_version?: number | null }
+export interface ReceiptOpeningOption { id: string; version: number; approved_version?: number; fields: { code: string; managed_from: string; employee_id: string; tax_year: number } }
+export interface ReceiptCoverageItem { id: string; code: string; paid_on: string; sequence: number; approved_version: number; sha256: string; amounts: ReceiptAmounts }
+export interface ReceiptSnapshot {
+  totals: Record<'opening' | 'managed' | 'this_employer', ReceiptAmounts>; view_sha256: string;
+  included: { id: string; code: string; settlement_mode?: string; paid_on: string; sequence: number; amounts: ReceiptAmounts }[];
+  excluded: { id: string; code: string; reason: string }[]; coverage: { id: string; code: string; starts_on: string; ends_on: string }[];
+}
+const RECEIPTS = '/api/erp/office/payroll/receipts';
+export const receiptProfile = (signal?: AbortSignal) => request<ReceiptProfile>(RECEIPTS + '/profile', { signal });
+export const listReceipts = (kind: ReceiptKind, params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: { id: string; superseded?: boolean; employee: TimeEmployee; data: { status: string; fields: ReceiptFields } }[]; next?: string;
+    source_issues?: { code: string; name?: string; status?: string; problem: string }[] }>(`${RECEIPTS}/${kind}?` + new URLSearchParams(params), { signal });
+export const getReceipt = (kind: ReceiptKind, id: string, signal?: AbortSignal) => request<ReceiptRecord>(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}`, { signal });
+export const receiptAccess = (kind: ReceiptKind, id: string, signal?: AbortSignal) =>
+  request<{ mode: string; version: number; actions: string[] }>(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}/access`, { signal });
+export const receiptEmployees = (q: string, signal?: AbortSignal) => request<{ items: TimeEmployee[] }>(RECEIPTS + '/employees?' + new URLSearchParams({ q }), { signal });
+export const receiptOpenings = (employee_id: string, tax_year: string, signal?: AbortSignal) =>
+  request<{ items: ReceiptOpeningOption[] }>(RECEIPTS + '/options/openings?' + new URLSearchParams({ employee_id, tax_year }), { signal });
+export const receiptPayments = (batch_id: string, signal?: AbortSignal) =>
+  request<{ batch_version: number; items: { id: string; version: number; code: string; posting_date: string; total: string }[];
+    zero_accruals?: { id: string; version: number; code: string; posting_date: string }[] }>(RECEIPTS + '/options/payments?' + new URLSearchParams({ batch_id }), { signal });
+export const receiptCoverage = (params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: ReceiptCoverageItem[] }>(RECEIPTS + '/options/coverage?' + new URLSearchParams(params), { signal });
+export const receiptSnapshot = (opening_id: string, income_on: string, sequence: number, signal?: AbortSignal) =>
+  request<ReceiptSnapshot>(RECEIPTS + '/snapshot?' + new URLSearchParams({ opening_id, income_on, sequence: String(sequence) }), { signal });
+export const receiptWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(RECEIPTS + path, { body: command(fields, version, reason) });
+export const receiptReports = (kind: ReceiptKind, id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; report_type?: string }[]; next?: string }>(
+    `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const receiptReportUrl = (kind: ReceiptKind, id: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const receiptOriginalUrl = (kind: ReceiptKind, id: string, originalId: string) => `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadReceiptOriginal = (kind: ReceiptKind, id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
