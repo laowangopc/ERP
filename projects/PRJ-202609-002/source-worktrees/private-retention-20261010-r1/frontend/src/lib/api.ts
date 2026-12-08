@@ -906,3 +906,50 @@ export const receiptReportUrl = (kind: ReceiptKind, id: string, reportId: string
 export const receiptOriginalUrl = (kind: ReceiptKind, id: string, originalId: string) => `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
 export const uploadReceiptOriginal = (kind: ReceiptKind, id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 员工借款与备用金 */
+export interface AdvanceFields {
+  code: string; name: string; employee_id: string; category: 'employee_loan' | 'expense_advance'; amount: string; requested_on: string;
+  expected_payment_on: string; return_by: string; purpose: string; currency?: string;
+}
+export interface AdvanceEmployee { id: string; code: string; name: string }
+export interface AdvanceProfile { operator: boolean; reviewer: boolean; employee: AdvanceEmployee | null; data_mode?: string }
+export interface AdvanceFundingItem {
+  id: string; code: string; actual_on: string; posting_date: string; amount: string; active: boolean; remaining: string | null; loan_status: string;
+  document_id?: string; obligation_id?: string;
+}
+export interface AdvanceFunding {
+  reserved: string; funded: string; current_linked_outstanding: string | null; items: AdvanceFundingItem[]; problems: string[]; scope: string; sha256: string;
+}
+export interface AdvanceRecord {
+  id: string; version: number; mode: 'self' | 'finance'; actions: string[]; superseded: boolean; status_label?: string; financial_stage: string; funding: AdvanceFunding | null;
+  data: {
+    status: string; fields: AdvanceFields; employee: AdvanceEmployee; replaces_id?: string | null;
+    history: { at: string; action: string; previous_version: number; previous?: { fields: AdvanceFields }; previous_fields?: AdvanceFields }[];
+  };
+  originals: ({ id: string; filename: string } | { id?: string; error: string })[];
+}
+export interface AdvanceListItem { id: string; version: number; fields: AdvanceFields; status: string; status_label?: string; employee: AdvanceEmployee; superseded?: boolean }
+const ADVANCES = '/api/erp/office/employee-advances';
+export const advanceProfile = (signal?: AbortSignal) => request<AdvanceProfile>(ADVANCES + '/profile', { signal });
+export const listAdvances = (params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: AdvanceListItem[]; next?: string | null; source_issues?: { code: string; employee?: string; status?: string; problem: string }[] }>(
+    ADVANCES + '?' + new URLSearchParams(params), { signal });
+export const getAdvance = (id: string, signal?: AbortSignal) => request<AdvanceRecord>(`${ADVANCES}/${encodeURIComponent(id)}`, { signal });
+export const advanceAccess = (id: string, signal?: AbortSignal) =>
+  request<{ mode: string; version: number; actions: string[] }>(`${ADVANCES}/${encodeURIComponent(id)}/access`, { signal });
+export const advanceFunding = (id: string, signal?: AbortSignal) => request<AdvanceFunding>(`${ADVANCES}/${encodeURIComponent(id)}/funding`, { signal });
+export const advanceFundingOptions = (id: string, signal?: AbortSignal) =>
+  request<{ request_id: string; approved_version: number; code: string; available: string }>(`${ADVANCES}/${encodeURIComponent(id)}/funding-options`, { signal });
+export const advanceReturnOptions = (fundingDocumentId: string, signal?: AbortSignal) =>
+  request<Record<string, unknown>>('/api/erp/office/business-core/employee-advance-return-options/' + encodeURIComponent(fundingDocumentId), { signal });
+export const advanceEmployees = (q: string, signal?: AbortSignal) => request<{ items: AdvanceEmployee[] }>(ADVANCES + '/employees?' + new URLSearchParams({ q }), { signal });
+export const advanceWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(ADVANCES + path, { body: command(fields, version, reason) });
+export const advanceReports = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string | null }>(
+    `${ADVANCES}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const advanceReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${ADVANCES}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const advanceOriginalUrl = (id: string, originalId: string) => `${ADVANCES}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadAdvanceOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${ADVANCES}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);

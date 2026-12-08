@@ -46,3 +46,4 @@ tests/test_hr_travel.py
 tests/test_hr_conduct.py
 tests/test_hr_certificates.py
 tests/test_hr_documents.py
+tests/test_employee_advance_shape.py
