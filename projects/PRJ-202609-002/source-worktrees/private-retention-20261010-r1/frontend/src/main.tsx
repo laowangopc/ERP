@@ -20,6 +20,7 @@ import { PeopleSalarySlips } from './pages/PeopleSalarySlips';
 import { PeopleReceipts } from './pages/PeopleReceipts';
 import { PeopleAdvances } from './pages/PeopleAdvances';
 import { PeopleRecruitment } from './pages/PeopleRecruitment';
+import { PeopleAccounts, PeopleEmployees } from './pages/PeopleStaff';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -59,5 +60,7 @@ window.ErpReact = createBridge({
   'office-people-receipts': PeopleReceipts,
   'office-people-advances': PeopleAdvances,
   'office-people-recruitment': PeopleRecruitment,
+  'office-people-employees': PeopleEmployees,
+  'office-people-accounts': PeopleAccounts,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

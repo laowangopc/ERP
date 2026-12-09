@@ -986,3 +986,19 @@ export const recruitmentReportUrl = (id: string, reportId: string, format: 'xlsx
 export const recruitmentOriginalUrl = (id: string, originalId: string) => `${RECRUIT}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
 export const uploadRecruitmentOriginal = (id: string, file: File, version: number, reason: string, purpose: RecruitPurpose) =>
   uploadPeopleOriginal(`${RECRUIT}/${encodeURIComponent(id)}/originals`, file, version, reason, null, { 'X-Evidence-Purpose': purpose, 'X-Confirm-Ordinary-Evidence': 'true' });
+
+/* ------------------------------------------------------------ 人员与薪资 · 员工与账号关联、职能岗位 */
+export interface HistoryEvent { at: string; actor?: { display_name: string } | null; reason: string }
+export interface StaffEmployee {
+  id: string; version: number; data: { code: string; name: string; role: string; status: string };
+  binding?: { version: number; data: { actor: string; display_name: string; active: boolean; history: HistoryEvent[] } } | null;
+}
+export interface StaffAssignment {
+  id: string; version: number;
+  data: { actor: string; display_name: string; domain: string; level: 'operator' | 'reviewer'; active: boolean; history: HistoryEvent[] };
+}
+export const listStaffEmployees = (q: string, legacy: boolean, signal?: AbortSignal) =>
+  request<{ items: StaffEmployee[] }>(PEOPLE + '/employees?' + new URLSearchParams({ q, legacy: String(legacy) }), { signal });
+export const listAssignments = (signal?: AbortSignal) => request<{ items: StaffAssignment[] }>(PEOPLE + '/assignments', { signal });
+export const peopleWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(PEOPLE + path, { body: command(fields, version, reason) });
