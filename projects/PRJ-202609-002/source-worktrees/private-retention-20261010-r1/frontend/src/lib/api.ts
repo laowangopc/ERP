@@ -1225,3 +1225,20 @@ export const obligationWrite = (path: string, version: number, reason: string, f
   request<{ id: string }>(OBLIGATIONS + path, { body: command(fields, version, reason) });
 export const uploadObligationOriginal = (id: string, file: File, version: number, reason: string) =>
   uploadPeopleOriginal(`${OBLIGATIONS}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+
+/* ------------------------------------------------------------ 业务办理 · 库存余额 */
+export const BUSINESS_CORE = '/api/erp/office/business-core';
+export interface InventoryPositionRow {
+  item_id: string; item_code: string; item_name: string; warehouse_name: string; lot_id: string; quantity: string; unit: string; value: string;
+  source_codes?: string[]; problems?: string[];
+}
+export interface InventoryPosition {
+  as_of: string; basis?: string; item_count?: number; problem_count?: number; totals?: { quantity?: string; value?: string }; items?: InventoryPositionRow[];
+}
+export const inventoryPosition = (query: URLSearchParams, signal?: AbortSignal) =>
+  request<InventoryPosition>(BUSINESS_CORE + '/inventory-position?' + query, { signal });
+/** Read-only reconstruction of one object behind an integrity or position row (`path` e.g. /inventory-position). */
+export const integrityDetail = (path: string, id: string, query: string, signal?: AbortSignal) =>
+  request<{ basis?: string; item?: Record<string, unknown> | null; items?: Record<string, unknown>[] }>(`${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}?${query}`, { signal });
+export const integrityDetailUrl = (path: string, id: string, query: string, format?: 'xlsx' | 'html' | 'md') =>
+  `${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}${format ? '/download/' + format : ''}?${query}`;

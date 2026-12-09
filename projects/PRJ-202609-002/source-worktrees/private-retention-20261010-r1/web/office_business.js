@@ -106,7 +106,7 @@ window.OfficeBusinessUI=(()=>{
     tab='native_obligations';pendingObligation=id||null;await render();
   }
   async function render(){
-    window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');
+    window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');window.ErpReact?.unmount('office-business-inventory');
     generation++;current=null;window.ErpReact?.unmount('office-business-documents');const valid=scope();heading('业务办理','按业务域进入链路；采购、报销、库存、工资和总账都从这里回到原单。','');
     $('#content').innerHTML='<p>正在读取业务资料…</p>';
     try{
@@ -120,7 +120,7 @@ window.OfficeBusinessUI=(()=>{
       if(tab==='overview'){await renderOverview(valid);if(valid())renderAssetSummary();return;}
       if(tab==='payroll_native'){renderPayroll();return;}
       if(tab==='native_obligations'){renderObligations();return;}
-      if(tab==='inventory'){await renderInventory(valid);return;}
+      if(tab==='inventory'){renderInventory();return;}
       // "按报价生成订单" is an action on approved quotations, not a document kind of its own.
       const awardView=tab==='award';
       const note=tab==='receipt'?'从已批准的采购订单登记收货，保留订单和每次入库记录。':tab==='award'?'这里列出已批准的供应商报价。打开报价后使用“按报价生成订单”，订单保留报价、需求和审批来源。':'';
@@ -139,19 +139,13 @@ window.OfficeBusinessUI=(()=>{
       $('#business-body').innerHTML=search+table(['编号','名称或来源','状态','业务日期','金额（元）','办理'],rows)+(result.next?btn('next','下一页','data-id="'+esc(result.next)+'"'):'')+(tab==='receipt'?'<p class="muted">从已批准的采购订单登记收货，保留订单和每次入库记录。</p>':'')+(tab==='award'?'<p class="muted">这里列出已批准的供应商报价。打开报价后使用“按报价生成订单”，订单保留报价、需求和审批来源。</p>':'');
     }catch(error){if(valid()){notice(error.message,true);$('#content').innerHTML='<section class="panel"><p>业务资料暂时无法读取，请刷新重试。</p></section>';}}
   }
-  async function renderInventory(valid){
+  // 库存余额 tab: the React page office-business-inventory (frontend/src/pages/BusinessInventoryPosition.tsx).
+  function renderInventory(){
     if(!inventoryAsOf)inventoryAsOf=dateTo||today();
-    const params=new URLSearchParams({as_of:inventoryAsOf,...filters});
-    if(inventoryItem)params.set('item_id',inventoryItem);
-    if(inventoryWarehouse)params.set('warehouse_id',inventoryWarehouse);
-    if(inventoryLot)params.set('lot_id',inventoryLot);
-    const result=await api(base+'/inventory-position?'+params,undefined,{},valid);if(!valid()||!result)return;
-    const items=profile.items||[],warehouses=profile.warehouses||[];
-    const itemOptions=items.map(x=>({id:x.id,label:(x.data?.code||x.code||'')+' · '+(x.data?.name||x.name||'')}));
-    const warehouseOptions=warehouses.map(x=>({id:x.id,label:(x.data?.code||x.code||'')+' · '+(x.data?.name||x.name||'')}));
-    const optionList=(options,value)=>'<option value="">全部</option>'+options.map(x=>'<option value="'+esc(x.id)+'" '+(value===x.id?'selected':'')+'>'+esc(x.label)+'</option>').join('');
-    const rows=(result.items||[]).map(x=>'<tr>'+td(x.item_code+' · '+x.item_name)+td(x.warehouse_name)+td(x.lot_id)+td(x.quantity+' '+x.unit,true)+td(money(x.value),true)+td((x.source_codes||[]).join('、')||'无来源')+td((x.problems||[]).join('；')||'当前可核对')+'<td>'+reportLinks('/inventory-position',x.item_id,params)+'</td></tr>');
-    $('#business-body').innerHTML='<form id="inventory-search" class="business-search"><label>截至日期<input name="as_of" type="date" value="'+esc(inventoryAsOf)+'" required></label><label>品目<select name="item_id">'+optionList(itemOptions,inventoryItem)+'</select></label><label>仓库<select name="warehouse_id">'+optionList(warehouseOptions,inventoryWarehouse)+'</select></label><label>批次<input name="lot_id" value="'+esc(inventoryLot)+'" maxlength="160"></label><button type="submit">查询</button></form><div class="business-metrics"><div><span>批次数</span><strong>'+esc(result.item_count||0)+'</strong></div><div><span>数量</span><strong>'+esc(result.totals?.quantity||'0.0000')+'</strong></div><div><span>账面金额（元）</span><strong>'+esc(money(result.totals?.value||'0.00'))+'</strong></div><div><span>异常</span><strong>'+esc(result.problem_count||0)+'</strong></div></div><section class="panel"><h2>截至 '+esc(result.as_of)+' 的库存余额</h2><p>'+esc(result.basis||'')+'</p>'+table(['品目','仓库','批次','数量','账面金额（元）','来源单号','异常','查看/导出'],rows)+'</section>';
+    if(!window.ErpReact?.has('office-business-inventory')){$('#business-body').innerHTML='<p>页面资源未能加载，请刷新后重试。</p>';return;}
+    window.ErpReact.mount('office-business-inventory',$('#business-body'),{initial:{as_of:inventoryAsOf,item_id:inventoryItem,warehouse_id:inventoryWarehouse,lot_id:inventoryLot},
+      filters,items:profile.items||[],warehouses:profile.warehouses||[],
+      onQuery:q=>{inventoryAsOf=q.as_of;inventoryItem=q.item_id;inventoryWarehouse=q.warehouse_id;inventoryLot=q.lot_id;}});
   }
   function overviewReconciliation(result){
     const integrityParams=new URLSearchParams({date_from:result.date_from||dateFrom,date_to:result.date_to||dateTo,...filters});
@@ -557,11 +551,10 @@ window.OfficeBusinessUI=(()=>{
   });
   document.addEventListener('close',event=>{if(event.target?.id==='detail')window.ErpReact?.unmount('office-business-detail');},true);
   document.addEventListener('submit',event=>{
-    const form=event.target;if(state.page!=='office-business'||!['business-search','business-period','business-action','business-upload','inventory-search'].includes(form.id))return;event.preventDefault();
+    const form=event.target;if(state.page!=='office-business'||!['business-search','business-period','business-action','business-upload'].includes(form.id))return;event.preventDefault();
     const buttons=[...form.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);
     (async()=>{if(form.id==='business-search'){const f=new FormData(form);query=f.get('q');status=f.get('status');cursor='';await render();}
       else if(form.id==='business-period'){const f=new FormData(form);dateFrom=f.get('date_from');dateTo=f.get('date_to');filters=Object.fromEntries(['organization','supplier','project','cost_center'].map(k=>[k,f.get('filter_'+k)]).filter(([,v])=>v));await render();}
-      else if(form.id==='inventory-search'){const f=new FormData(form);inventoryAsOf=f.get('as_of');inventoryItem=f.get('item_id')||'';inventoryWarehouse=f.get('warehouse_id')||'';inventoryLot=f.get('lot_id')||'';await render();}
       else if(form.id==='business-action')await act(form);else await upload(form);
     })().catch(error=>notice(error.message,true)).finally(()=>buttons.forEach(x=>x.disabled=false));
   });
@@ -575,7 +568,7 @@ window.OfficeBusinessUI=(()=>{
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
   return {select,catalog,active,render,open,
     // Parity checks for the React document body (read-only, no state change).
-    documentBodyHtml:(row,balance=null)=>documentBody(row,balance),statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');pendingPayroll=null;pendingObligation=null;},openObligation,scope,base,labels,money,table,td,
+    documentBodyHtml:(row,balance=null)=>documentBody(row,balance),statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');window.ErpReact?.unmount('office-business-inventory');pendingPayroll=null;pendingObligation=null;},openObligation,scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();
