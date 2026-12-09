@@ -72,7 +72,7 @@ window.OfficePeriodSources=(()=>{
       else if(b.dataset.period==='source'){
         const kind=b.dataset.sourceKind,id=b.dataset.id,parent=b.dataset.parent;
         if(['expense_claim','expense_cash'].includes(kind))await OfficeUI.openCase('reimbursement',kind==='expense_claim'?id:parent);
-        else if(['obligation','obligation_cash'].includes(kind))await OfficeObligationsUI.open(kind==='obligation'?id:parent);
+        else if(['obligation','obligation_cash'].includes(kind))await ui().openObligation(kind==='obligation'?id:parent);
         else if(kind==='erp_document')await ui().open(id);
         else if(kind==='cash_entry')await OfficeMoneyUI.openCase(id);
         else if(kind==='payroll_release'){

@@ -1169,3 +1169,59 @@ export const payrollWrite = (path: string, version: number, reason: string, fiel
   request<{ id: string }>(PAYROLL + path, { body: command(fields, version, reason) });
 export const uploadPayrollOriginal = (id: string, file: File, version: number, reason: string) =>
   uploadPeopleOriginal(`${PAYROLL}/native/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+
+/* ------------------------------------------------------------ 业务办理 · 公司往来与履约 */
+const OBLIGATIONS = '/api/erp/office/obligations';
+export interface ObligationProfile { mode: string; username: string; roles: string[] }
+export interface ObligationHeader {
+  id: string; version: number; status: string; code: string; title: string; party: string; direction: 'payable' | 'receivable'; amount: string;
+  booked_on: string; basis_kind: string; owner: { display_name: string; actor?: string };
+}
+export interface ObligationTerm { key: string; title: string; due: string; amount: string }
+export interface ObligationFacts {
+  code: string; title: string; direction: 'payable' | 'receivable'; party: string; amount: string; booked_on: string; basis_kind: string;
+  basis_id?: string | null; basis_reference?: string; party_exception?: string; purpose: string; terms: ObligationTerm[];
+}
+export interface ObligationHistory {
+  action: string; occurred_on: string; actor: string; actor_identity?: { display_name?: string }; note: string;
+  settlement_summary?: { net?: string; non_cash?: string }; previous_closing?: { occurred_on?: string; net?: string; non_cash?: string };
+}
+export interface ContractOption { id: string; label: string; party: string; total: string; can_select?: boolean; fingerprint?: string }
+export interface ObligationDetail {
+  obligation: { id: string; version: number; data: { status: string; facts: ObligationFacts; history: ObligationHistory[] } };
+  owner: { actor: string }; basis: ContractOption & { label: string }; admin_current_basis?: ContractOption | null; fingerprint: string;
+  net: string; remaining: string; non_cash: string; refund_waived: string; cash_remaining: string; unperformed_cancelled?: string;
+  final_conclusion_id?: string | null; closed_current?: boolean; accounting_locked?: boolean; problems: string[];
+  terms: (ObligationTerm & { net: string; non_cash: string; refund_waived: string; remaining: string })[];
+  settlements: { id: string; data: { reference: string; direction: string; term_key: string; amount: string; status: string } }[];
+  accounting_documents?: { document_code: string; kind: string; active: boolean; posting_date: string; reversed_on?: string | null; document_id: string }[];
+  noncash_documents?: { data: {
+    document_code: string; accrual_code: string; reference: string; direction: string; domain: string; total: string; active: boolean; posting_date: string;
+    reversed_on?: string | null; approval: { display_name?: string; username?: string }; document_id: string;
+    history: { posting_date: string; action: string; actor: { display_name?: string; username?: string }; reason: string }[];
+  } }[];
+  conclusion_documents?: { data: { document_code: string; decision: string; posting_date: string; total: string; active: boolean; document_id: string } }[];
+  originals: { id?: string; filename?: string; reason?: string; error?: string }[];
+}
+export interface CashOption {
+  entry: { id: string; version: number; data: { facts: { reference: string; party: string } } }; available: string; purchase_allocation_id?: string | null;
+}
+export interface LegacyObligation { id: string; version: number; code: string; title: string; party: string; direction: string; amount: string; basis_kind: string }
+export const obligationProfile = (signal?: AbortSignal) => request<ObligationProfile>(OBLIGATIONS + '/profile', { signal });
+export const listObligations = (q: string, status: string, before = '', signal?: AbortSignal) =>
+  request<{ items: ObligationHeader[]; next?: string | null }>(OBLIGATIONS + '?' + new URLSearchParams({ q, status, limit: '50', ...(before ? { before } : {}) }), { signal });
+export const getObligation = (id: string, signal?: AbortSignal) => request<ObligationDetail>(`${OBLIGATIONS}/${encodeURIComponent(id)}`, { signal });
+export const obligationReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number }[] }>(`${OBLIGATIONS}/${encodeURIComponent(id)}/reports`, { signal });
+export const obligationReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${OBLIGATIONS}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const obligationOriginalUrl = (id: string, originalId: string) => `${OBLIGATIONS}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const obligationCashOptions = (id: string, q = '') =>
+  request<{ items: CashOption[] }>(`${OBLIGATIONS}/${encodeURIComponent(id)}/cash-options` + (q ? '?' + new URLSearchParams({ q }) : ''));
+export const legacyObligations = (q: string) => request<{ items: LegacyObligation[] }>(OBLIGATIONS + '/legacy?' + new URLSearchParams({ q }));
+export const contractCatalog = (q = '') =>
+  request<{ items: ContractOption[] }>('/api/erp/office/contracts/catalog?' + new URLSearchParams({ ...(q ? { q } : {}), limit: '100' }));
+/** Any obligation write: `path` below /api/erp/office/obligations ('' creates). */
+export const obligationWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(OBLIGATIONS + path, { body: command(fields, version, reason) });
+export const uploadObligationOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadPeopleOriginal(`${OBLIGATIONS}/${encodeURIComponent(id)}/originals`, file, version, reason, null);

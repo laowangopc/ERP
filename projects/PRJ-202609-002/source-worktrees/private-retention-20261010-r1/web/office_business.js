@@ -91,8 +91,22 @@ window.OfficeBusinessUI=(()=>{
         openAttendance:id=>OfficePeopleUI.openAttendance(id).catch(fail),openReceipts:options=>OfficePeopleUI.openPayrollReceipts(options).catch(fail),
         openSlips:options=>OfficePeopleUI.openSalarySlips(options).catch(fail),openDocument:id=>open(id).catch(fail)}});
   }
+  // 公司往来与履约 tab: the React page office-business-obligations (frontend/src/pages/BusinessObligations.tsx).
+  let pendingObligation=null;
+  function renderObligations(){
+    if(!window.ErpReact?.has('office-business-obligations')){$('#business-body').innerHTML='<p>页面资源未能加载，请刷新后重试。</p>';return;}
+    const id=pendingObligation,fail=error=>notice(error.message,true);pendingObligation=null;
+    window.ErpReact.mount('office-business-obligations',$('#business-body'),{openId:id||undefined,
+      links:{openDocument:documentId=>open(documentId).catch(fail),openForm:(kind,options)=>OfficeBusinessForms.open(kind,null,options).catch(fail)}});
+  }
+  async function openObligation(id){
+    if($('#detail').open)$('#detail').close();
+    if(state.page!=='office-business'){if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();state.page='office-business';state.renderedPage='office-business';state.navigationGeneration++;
+      document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='office-business'));}
+    tab='native_obligations';pendingObligation=id||null;await render();
+  }
   async function render(){
-    window.ErpReact?.unmount('office-business-payroll');
+    window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');
     generation++;current=null;window.ErpReact?.unmount('office-business-documents');const valid=scope();heading('业务办理','按业务域进入链路；采购、报销、库存、工资和总账都从这里回到原单。','');
     $('#content').innerHTML='<p>正在读取业务资料…</p>';
     try{
@@ -105,7 +119,7 @@ window.OfficeBusinessUI=(()=>{
       $('#content').innerHTML='<div class="business-scope">'+esc(profile.book[0].data.company_name)+' · 人民币</div>'+tabs()+'<section id="business-body"><p>正在读取…</p></section>';
       if(tab==='overview'){await renderOverview(valid);if(valid())renderAssetSummary();return;}
       if(tab==='payroll_native'){renderPayroll();return;}
-      if(tab==='native_obligations'){await OfficeObligationsUI.render(valid);return;}
+      if(tab==='native_obligations'){renderObligations();return;}
       if(tab==='inventory'){await renderInventory(valid);return;}
       // "按报价生成订单" is an action on approved quotations, not a document kind of its own.
       const awardView=tab==='award';
@@ -529,7 +543,7 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='from-payroll')await OfficeBusinessForms.open('payroll_settlement',null,{accrual:current.record});
       else if(action==='from-service')await OfficeBusinessForms.open('service_credit',null,{accrual:current.record});
       else if(action==='clear-company-advance')await OfficeBusinessForms.open('service_advance_apply',null,{cash:current.record});
-      else if(action==='native-obligation')await OfficeObligationsUI.open(current.record.data.native_obligation_id);
+      else if(action==='native-obligation')await openObligation(current.record.data.native_obligation_id);
       else if(action==='payroll-release'){pendingPayroll={release:current.record.data.release_id};if($('#detail').open)$('#detail').close();tab='payroll_native';await render();}
       else if(action==='from-budget')await OfficeBusinessForms.open('budget_adjustment',null,{budget:current.record});
       else if(action==='from-sale-delivery')await OfficeBusinessForms.open(b.dataset.kind,null,{delivery:current.record,direction:b.dataset.direction});
@@ -561,7 +575,7 @@ window.OfficeBusinessUI=(()=>{
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
   return {select,catalog,active,render,open,
     // Parity checks for the React document body (read-only, no state change).
-    documentBodyHtml:(row,balance=null)=>documentBody(row,balance),statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');pendingPayroll=null;},scope,base,labels,money,table,td,
+    documentBodyHtml:(row,balance=null)=>documentBody(row,balance),statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');pendingPayroll=null;pendingObligation=null;},openObligation,scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();
