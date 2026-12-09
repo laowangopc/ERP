@@ -21,6 +21,8 @@ function mockApi() {
     if (url.includes('/people/directory')) return new Response(JSON.stringify({ items: [{ actor: 'oidc:zhang12345678', display_name: '张研发账号', last_seen: '' },
       { actor: 'oidc:li0000abcdefgh', display_name: '李会计账号', last_seen: '' }] }));
     if (url.includes('/people/employees?')) return new Response(JSON.stringify({ items: url.includes('legacy=true') ? old : employees }));
+    if (url.endsWith('/reports')) return new Response(JSON.stringify({ items: [] }));
+    if (url.includes('/people/employment/e1')) return new Response(JSON.stringify({ employee: { id: 'e1', version: 3, data: employees[0].data }, staff: true, actions: [], originals: [] }));
     if (url.endsWith('/people/assignments')) return new Response(JSON.stringify({ items: assignments }));
     return new Response('{}');
   }));
@@ -38,14 +40,13 @@ const finish = (form: HTMLElement, label: string) => {
 describe('PeopleEmployees', () => {
   it('an operator registers an employee and sees no account details', async () => {
     const posts = mockApi();
-    const openEmployee = vi.fn();
-    render(<PeopleEmployees profile={operator} openEmployee={openEmployee} />);
+    render(<PeopleEmployees profile={operator} />);
     await screen.findByText('TEST-E001');
     expect(screen.getAllByText('由管理员维护').length).toBe(2);
     expect(screen.queryByRole('button', { name: '关联或解除账号' })).toBeNull();
     expect(screen.getByText('入职办理')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: '查看与办理' })[0]);
-    expect(openEmployee).toHaveBeenCalledWith('e1');
+    expect(await screen.findByRole('region', { name: '员工办理 测试张研发' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '登记员工档案' }));
     const form = screen.getByRole('form', { name: '登记员工档案' });
     expect((within(form).getByLabelText('工号') as HTMLInputElement).value).toMatch(/^TEST-EMP-[0-9a-f]{8}$/);

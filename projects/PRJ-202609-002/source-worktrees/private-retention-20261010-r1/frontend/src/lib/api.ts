@@ -1002,3 +1002,44 @@ export const listStaffEmployees = (q: string, legacy: boolean, signal?: AbortSig
 export const listAssignments = (signal?: AbortSignal) => request<{ items: StaffAssignment[] }>(PEOPLE + '/assignments', { signal });
 export const peopleWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
   request<{ id: string }>(PEOPLE + path, { body: command(fields, version, reason) });
+
+/* ------------------------------------------------------------ 人员与薪资 · 员工办理（入职、任职、材料、离职） */
+export type EmploymentStage = 'onboarding' | 'record' | 'probation' | 'assignment' | 'offboarding';
+export interface Placement { role: string; department?: string; location?: string }
+export interface MaterialContext {
+  id: string; after: Placement; effective_on: string; status: string; approval_reference: string; evidence_ids: string[];
+  correction_event_id?: string | null; expected_event_id?: string | null;
+}
+export interface CatalogRequirement { key: string; label: string; required: boolean; stages: EmploymentStage[]; when?: Partial<Record<'role' | 'department' | 'location', string>> }
+export interface EmploymentCorrection { id: string; expected_event_id: string; effective_on: string; after: Placement; scope: 'current' | 'historical' }
+export interface EmploymentData {
+  code: string; name: string; status: string; role?: string; department?: string; location?: string; start?: string; probation_end?: string; end?: string | null;
+  probation_status?: string; tasks?: Record<string, boolean>;
+  assignment_material_contexts?: Record<string, MaterialContext>;
+  material_catalog?: { approval_reference?: string; requirements: CatalogRequirement[] } | null;
+  employment_history?: { id: string; kind: string; status: string; effective_on: string; after?: Partial<Placement> & { probation_status?: string } }[];
+  office_employment_history?: { at: string; action: string; actor: { display_name: string }; changes?: Record<string, { before: unknown; after: unknown }> }[];
+}
+export interface EmploymentDetail {
+  employee: { id: string; version: number; data: EmploymentData }; staff: boolean; actions: string[];
+  originals: ({ id: string; filename: string; reason?: string; office_employee_visible?: boolean } | { id: string; error: string })[];
+  recruitment_source?: { id: string; version: number; code: string }; recruitment_source_pending?: boolean;
+  stage?: EmploymentStage; context_id?: string | null; can_waive?: boolean; corrections?: EmploymentCorrection[];
+  assessment?: { message: string; items: { key: string; label: string; required: boolean; status: string }[] };
+  checks?: { key: string; ready: boolean; exception?: boolean; message: string }[];
+}
+const EMPLOYMENT = PEOPLE + '/employment';
+export const getEmployment = (id: string, stage = '', contextId = '', signal?: AbortSignal) => {
+  const params = new URLSearchParams();
+  if (stage) params.set('stage', stage);
+  if (contextId) params.set('context_id', contextId);
+  return request<EmploymentDetail>(`${EMPLOYMENT}/${encodeURIComponent(id)}` + (params.size ? '?' + params : ''), { signal });
+};
+export const employmentWrite = (id: string, path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(`${EMPLOYMENT}/${encodeURIComponent(id)}${path}`, { body: command(fields, version, reason) });
+export const employmentReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string }[] }>(`${EMPLOYMENT}/${encodeURIComponent(id)}/reports`, { signal });
+export const employmentReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${EMPLOYMENT}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const employmentOriginalUrl = (id: string, originalId: string) => `${EMPLOYMENT}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadEmploymentOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${EMPLOYMENT}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);

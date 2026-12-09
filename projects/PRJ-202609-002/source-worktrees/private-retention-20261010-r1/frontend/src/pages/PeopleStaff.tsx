@@ -3,6 +3,7 @@ import {
   ApiError, listAssignments, listPrincipals, listStaffEmployees, peopleWrite,
   type HistoryEvent, type PeopleProfile, type Principal, type StaffAssignment, type StaffEmployee,
 } from '../lib/api';
+import { EmploymentDetail } from './PeopleEmployment';
 import { WriteForm, message } from './PeopleTime';
 
 /** 人员与薪资 · 员工与账号关联 and 职能岗位与操作记录 (replace renderEmployees/renderAccounts in web/office_people.js). */
@@ -73,7 +74,8 @@ function BindForm({ employee, onCancel, onDone }: { employee: StaffEmployee; onC
 
 type EmployeeForm = null | { kind: 'new' } | { kind: 'adopt' | 'bind' | 'history'; employee: StaffEmployee };
 
-export function PeopleEmployees({ profile, openEmployee }: { profile: PeopleProfile; openEmployee?: (id: string) => void }) {
+export function PeopleEmployees({ profile, openId, openRecruitment }: { profile: PeopleProfile; openId?: string; openRecruitment?: (id: string) => void }) {
+  const [selected, setSelected] = useState(openId ?? '');
   const [draft, setDraft] = useState('');
   const [q, setQ] = useState('');
   const [legacy, setLegacy] = useState(false);
@@ -97,7 +99,7 @@ export function PeopleEmployees({ profile, openEmployee }: { profile: PeopleProf
         <input aria-label="工号或姓名" placeholder="工号或姓名" type="search" maxLength={160} value={draft} onChange={(e) => setDraft(e.target.value)} />
         <button type="submit">查询</button>
         {(profile.operator || profile.admin) && !form && <button type="button" className="primary" onClick={() => { setNotice(''); setForm({ kind: 'new' }); }}>登记员工档案</button>}
-        {profile.admin && <button type="button" className="quiet" onClick={() => { setLegacy(!legacy); setData(null); setForm(null); setDraft(''); setQ(''); }}>{legacy ? '返回已分配名册' : '分配旧员工档案'}</button>}
+        {profile.admin && <button type="button" className="quiet" onClick={() => { setLegacy(!legacy); setData(null); setForm(null); setSelected(''); setDraft(''); setQ(''); }}>{legacy ? '返回已分配名册' : '分配旧员工档案'}</button>}
       </form>
       {notice && <p className="access-notice" role="status">{notice}</p>}
       {error && <div className="react-error" role="alert"><p>{error}</p></div>}
@@ -112,17 +114,18 @@ export function PeopleEmployees({ profile, openEmployee }: { profile: PeopleProf
       {!data && !error && <p>正在读取员工名册…</p>}
       {data && (data.items.length ? <div className="business-table-wrap"><table className="business-table">
         <thead><tr><th>工号</th><th>姓名</th><th>岗位</th><th>状态</th><th>当前账号</th><th>办理</th></tr></thead>
-        <tbody>{data.items.map((r) => <tr key={r.id}>
+        <tbody>{data.items.map((r) => <tr key={r.id} aria-selected={selected === r.id}>
           <td>{r.data.code}</td><td>{r.data.name}</td><td>{r.data.role}</td><td>{EMPLOYEE_STATES[r.data.status] ?? r.data.status}</td>
           <td>{profile.admin ? (r.binding?.data.active ? r.binding.data.display_name : '尚未关联') : self(r) ? '本人账号' : '由管理员维护'}</td>
           <td><span className="actions">
-            {!rowsLegacy && openEmployee && <button type="button" className="link" onClick={() => openEmployee(r.id)}>查看与办理</button>}
+            {!rowsLegacy && <button type="button" className="link" onClick={() => { setForm(null); setSelected(r.id); }}>查看与办理</button>}
             {profile.admin && rowsLegacy && <button type="button" className="link" onClick={() => { setNotice(''); setForm({ kind: 'adopt', employee: r }); }}>核对并分配</button>}
             {profile.admin && !rowsLegacy && <button type="button" className="link" onClick={() => { setNotice(''); setForm({ kind: 'bind', employee: r }); }}>关联或解除账号</button>}
             {profile.admin && !rowsLegacy && r.binding && <button type="button" className="link" onClick={() => setForm({ kind: 'history', employee: r })}>查看关联历史</button>}
           </span></td>
         </tr>)}</tbody>
       </table></div> : <p className="muted">{rowsLegacy ? '暂无待分配的旧员工档案。' : '当前条件下暂无可查看的员工档案。'}</p>)}
+      {selected && !legacy && <EmploymentDetail key={selected} id={selected} onChanged={load} openRecruitment={openRecruitment} />}
     </div>
   );
 }
