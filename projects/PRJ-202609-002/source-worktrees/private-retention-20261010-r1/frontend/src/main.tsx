@@ -10,18 +10,7 @@ import { Certificates } from './pages/Certificates';
 import { Policies } from './pages/Policies';
 import { Templates } from './pages/Templates';
 import { TravelReference } from './pages/TravelReference';
-import { PeopleTime } from './pages/PeopleTime';
-import { PeopleLeave } from './pages/PeopleLeave';
-import { PeopleRoster } from './pages/PeopleRoster';
-import { PeopleAttendance } from './pages/PeopleAttendance';
-import { PeoplePerformance } from './pages/PeoplePerformance';
-import { PeopleCompensation } from './pages/PeopleCompensation';
-import { PeopleSalarySlips } from './pages/PeopleSalarySlips';
-import { PeopleReceipts } from './pages/PeopleReceipts';
-import { PeopleAdvances } from './pages/PeopleAdvances';
-import { PeopleRecruitment } from './pages/PeopleRecruitment';
-import { PeopleAccounts, PeopleEmployees } from './pages/PeopleStaff';
-import { PeoplePrivate } from './pages/PeoplePrivate';
+import { PeopleWorkspace } from './pages/PeopleWorkspace';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -50,19 +39,7 @@ window.ErpReact = createBridge({
   'office-hr-templates': Templates,
   // Mounted inside classic dialogs: reimbursement detail (web/office.js) and payroll employee check (web/payroll.js).
   'office-travel-reference': TravelReference,
-  // 人员与薪资 · 假勤事项 tab, mounted by web/office_people.js into #office-people-body.
-  'office-people-time': PeopleTime,
-  'office-people-leave': PeopleLeave,
-  'office-people-roster': PeopleRoster,
-  'office-people-attendance': PeopleAttendance,
-  'office-people-performance': PeoplePerformance,
-  'office-people-compensation': PeopleCompensation,
-  'office-people-slips': PeopleSalarySlips,
-  'office-people-receipts': PeopleReceipts,
-  'office-people-advances': PeopleAdvances,
-  'office-people-recruitment': PeopleRecruitment,
-  'office-people-employees': PeopleEmployees,
-  'office-people-accounts': PeopleAccounts,
-  'office-people-private': PeoplePrivate,
+  // 人员与薪资: the whole page (groups, tabs, deep links), hosted by web/office_people.js into #content.
+  'office-people': PeopleWorkspace,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));

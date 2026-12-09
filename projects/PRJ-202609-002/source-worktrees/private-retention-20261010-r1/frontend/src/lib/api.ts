@@ -1109,3 +1109,7 @@ export async function uploadPrivateOriginal(domain: PrivateDomain, id: string, f
   if (!response.ok) return privateFailure(response, '资料未保存，请重新打开后核对。');
   return response.json().catch(() => ({}));
 }
+
+/** Re-check the signed-in account's employee and function links before the 人员与薪资 page loads (was the first call of office_people.js render). */
+export const checkPeopleSelf = () =>
+  request<unknown>(PEOPLE + '/directory/self', { body: { key: crypto.randomUUID(), reason: '核对当前账号的员工与职能关联', fields: {} } });

@@ -60,7 +60,7 @@ function renderIAContext(){
   $('#ia-context-description').textContent=spec.description;
   $('#ia-context-nav').innerHTML=spec.links.map(([target,label,meta])=>{
     if(target.startsWith('biz:'))return '<button type="button" class="ia-context-link" data-biz="tab" data-tab="'+esc(target.slice(4))+'"><strong>'+esc(label)+'</strong><small>'+esc(meta)+'</small></button>';
-    if(target.startsWith('people:'))return '<button type="button" class="ia-context-link" data-people-office="tab" data-tab="'+esc(target.slice(6))+'"><strong>'+esc(label)+'</strong><small>'+esc(meta)+'</small></button>';
+    if(target.startsWith('people:'))return '<button type="button" class="ia-context-link" data-people-office="tab" data-tab="'+esc(target.slice(7))+'"><strong>'+esc(label)+'</strong><small>'+esc(meta)+'</small></button>';
     return '<button type="button" class="ia-context-link" data-page="'+esc(target)+'"><strong>'+esc(label)+'</strong><small>'+esc(meta)+'</small></button>';
   }).join('');
 }
@@ -97,7 +97,7 @@ async function api(path, body, extra={}, isCurrent=null){
   if(isCurrent&&!isCurrent())return null;
   if(!response.ok){if(response.status===401 && path!='/api/login'){showLogin();}const error=new Error(typeof data.detail==='string' && /[\u4e00-\u9fff]/.test(data.detail)?data.detail:'操作未完成，请刷新后重试。');error.status=response.status;throw error;} return data;
 }
-function showLogin(){state.navigationGeneration++;if(window.OfficeEmployeeAdvancesUI)OfficeEmployeeAdvancesUI.leave();if(window.OfficePayrollReceiptsUI)OfficePayrollReceiptsUI.leave();if(window.OfficeSalarySlipsUI)OfficeSalarySlipsUI.leave();if(window.OfficeCompensationUI)OfficeCompensationUI.leave();if(window.OfficePerformanceUI)OfficePerformanceUI.leave();if(window.OfficeAttendanceUI)OfficeAttendanceUI.leave();if(window.OfficeRosterUI)OfficeRosterUI.leave();if(window.OfficePayrollUI)OfficePayrollUI.leave();if(window.OfficePrivateUI)window.OfficePrivateUI.leave();if(typeof PrivatePeopleUI!=='undefined')void PrivatePeopleUI.leave();if(typeof PrivateCandidatesUI!=='undefined')void PrivateCandidatesUI.leave();if(window.HarnessUI)window.HarnessUI.reset();if(window.AgentContextUI?.resetJourney)window.AgentContextUI.resetJourney();if(typeof OffboardingSettlementUI!=='undefined')OffboardingSettlementUI.reset();state.csrf='';$('#workspace').hidden=true;$('#login').hidden=false;if($('#detail').open)$('#detail').close();}
+function showLogin(){state.navigationGeneration++;if(window.OfficePeopleUI)OfficePeopleUI.leave();if(window.OfficePayrollUI)OfficePayrollUI.leave();if(typeof PrivatePeopleUI!=='undefined')void PrivatePeopleUI.leave();if(typeof PrivateCandidatesUI!=='undefined')void PrivateCandidatesUI.leave();if(window.HarnessUI)window.HarnessUI.reset();if(window.AgentContextUI?.resetJourney)window.AgentContextUI.resetJourney();if(typeof OffboardingSettlementUI!=='undefined')OffboardingSettlementUI.reset();state.csrf='';$('#workspace').hidden=true;$('#login').hidden=false;if($('#detail').open)$('#detail').close();}
 async function refresh(){
   if(state.identity?.identity_mode==='platform'){
     if(!['office','office-business','office-people','office-money','office-inventory','office-receipts','office-attribution','office-work','office-workflows','office-agents','erp',...Object.keys(REACT_PAGES)].includes(state.page))state.page='office-work';
@@ -1011,7 +1011,7 @@ async function initialize(){
   try{const session=await api('/api/session');state.csrf=session.csrf;state.identity=session;$('.account').textContent=session.display_name||session.username;$('#login').hidden=true;$('#workspace').hidden=false;if(platformIdentity){state.page='office-work';applyOfficeNavigation();}await refresh();if(platformIdentity)await openOfficeFromURL();}catch{showLogin();}
 }
 async function openOfficeFromURL(){
-  if(window.OfficePrivateUI&&await OfficePrivateUI.resume())return;
+  if(window.OfficePeopleUI&&await OfficePeopleUI.resume())return;
   const params=new URLSearchParams(location.search),kind=params.get('office_kind'),id=params.get('office_id');
   if(!['reimbursement','purchase'].includes(kind)||!id||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i).test(id))return;
   try{await OfficeUI.openCase(kind,id);}catch(error){notice(error.message,true);}
