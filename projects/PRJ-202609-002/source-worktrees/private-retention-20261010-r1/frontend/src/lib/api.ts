@@ -545,14 +545,14 @@ export const timeReportUrl = (id: string, reportId: string, format: 'xlsx' | 'ht
   `${PEOPLE}/time/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
 export const uploadTimeOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
-export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean | null): Promise<unknown> {
+export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean | null, extra: Record<string, string> = {}): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(path, {
       method: 'POST', credentials: 'same-origin', body: file,
       headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
         'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason),
-        ...(employeeVisible === null ? {} : { 'X-Employee-Visible': String(employeeVisible) }) },
+        ...(employeeVisible === null ? {} : { 'X-Employee-Visible': String(employeeVisible) }), ...extra },
     });
   } catch {
     throw new ApiError('网络连接中断，请检查后重试。', 0);
@@ -953,3 +953,36 @@ export const advanceReportUrl = (id: string, reportId: string, format: 'xlsx' | 
 export const advanceOriginalUrl = (id: string, originalId: string) => `${ADVANCES}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
 export const uploadAdvanceOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${ADVANCES}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 招聘与录用 */
+export type RecruitPurpose = 'interview_result' | 'offer_approval' | 'offer_response';
+export interface RecruitData {
+  code: string; name: string; role: string; status: string; applied_on: string; review_due: string; source_reference?: string | null;
+  interview_on?: string | null; offer_due?: string | null; handoff_due?: string | null; accepted_on?: string | null; employee_id?: string | null;
+  history?: { on: string; action: string; actor?: string; actor_identity?: { display_name: string }; note?: string }[];
+}
+export interface RecruitBinding {
+  version: number;
+  data: { actor: string; display_name: string; active: boolean; link_on_handoff?: boolean;
+    history: { at: string; actor: { display_name: string }; active: boolean; link_on_handoff?: boolean; reason: string }[] };
+}
+export interface RecruitDetail {
+  record: { id: string; version: number; data: RecruitData }; actions: string[]; employee: TimeEmployee | null; employee_link_pending?: boolean;
+  account_needs_recheck?: boolean; binding?: RecruitBinding | null;
+  originals: ({ id: string; filename: string; purpose: RecruitPurpose; reason?: string } | { id: string; error: string })[];
+  basis: { ready: boolean; all_originals?: boolean; message?: string; source_event_sha256?: string; handoff_ready?: boolean; handoff_message?: string };
+}
+const RECRUIT = PEOPLE + '/recruitment';
+export const listRecruitment = (params: { q: string; status: string; legacy: boolean }, signal?: AbortSignal) =>
+  request<{ items: { record: { id: string; version: number; data: RecruitData } }[]; legacy: boolean; mode: string }>(
+    RECRUIT + '?' + new URLSearchParams({ q: params.q, status: params.status, legacy: String(params.legacy) }), { signal });
+export const getRecruitment = (id: string, signal?: AbortSignal) => request<RecruitDetail>(`${RECRUIT}/${encodeURIComponent(id)}`, { signal });
+export const getPeopleProfile = (signal?: AbortSignal) => request<PeopleProfile>(PEOPLE + '/profile', { signal });
+export const recruitmentWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(RECRUIT + path, { body: command(fields, version, reason) });
+export const recruitmentReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number }[] }>(`${RECRUIT}/${encodeURIComponent(id)}/reports`, { signal });
+export const recruitmentReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${RECRUIT}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const recruitmentOriginalUrl = (id: string, originalId: string) => `${RECRUIT}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadRecruitmentOriginal = (id: string, file: File, version: number, reason: string, purpose: RecruitPurpose) =>
+  uploadPeopleOriginal(`${RECRUIT}/${encodeURIComponent(id)}/originals`, file, version, reason, null, { 'X-Evidence-Purpose': purpose, 'X-Confirm-Ordinary-Evidence': 'true' });
