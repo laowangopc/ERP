@@ -39,7 +39,7 @@ window.OfficePeopleUI=(()=>{
   function leave(){generation++;pending=null;window.ErpReact?.unmount('office-people');}
   // Open a tab (and optionally a record there) from another page or another part of the shell.
   async function go(next,value){
-    if(window.OfficePayrollUI)OfficePayrollUI.leave();
+    if(state.page==='office-business'&&window.OfficeBusinessUI)OfficeBusinessUI.leave();
     state.page='office-people';state.renderedPage='office-people';state.navigationGeneration++;
     document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='office-people'));
     tab=next;pending=value===undefined||value===null||value===''?null:{tab:next,value};

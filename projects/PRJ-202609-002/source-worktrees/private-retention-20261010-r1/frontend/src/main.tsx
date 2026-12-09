@@ -12,6 +12,7 @@ import { Templates } from './pages/Templates';
 import { TravelReference } from './pages/TravelReference';
 import { PeopleWorkspace } from './pages/PeopleWorkspace';
 import { BusinessDocuments } from './pages/BusinessDocuments';
+import { BusinessPayroll } from './pages/BusinessPayroll';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
 import './styles.css';
@@ -23,6 +24,8 @@ window.ErpReact = createBridge({
   'office-inventory': Inventory,
   // Mounted inside #business-body for the generic document tabs of office_business.js.
   'office-business-documents': BusinessDocuments,
+  // 工资准备与结算核对 tab, mounted by office_business.js into #business-body.
+  'office-business-payroll': BusinessPayroll,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.

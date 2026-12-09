@@ -1113,3 +1113,59 @@ export async function uploadPrivateOriginal(domain: PrivateDomain, id: string, f
 /** Re-check the signed-in account's employee and function links before the 人员与薪资 page loads (was the first call of office_people.js render). */
 export const checkPeopleSelf = () =>
   request<unknown>(PEOPLE + '/directory/self', { body: { key: crypto.randomUUID(), reason: '核对当前账号的员工与职能关联', fields: {} } });
+
+/* ------------------------------------------------------------ business · payroll preparation (工资准备与结算核对) */
+const PAYROLL = '/api/erp/office/payroll';
+export interface PayrollProfile { mode: string; roles: string[]; operator: boolean; reviewer: boolean; admin: boolean; roster_access?: boolean }
+export interface PayrollBatchHeader { id: string; code: string; period: string; cutoff_on: string; status: string }
+export interface PayrollTotals { gross: string; deductions: string; net: string }
+export interface PayrollLine { label: string; category: 'earning' | 'deduction'; amount: string; original_id: string; reference: string }
+export interface PayrollEmployeeItem { included: boolean; lines: PayrollLine[]; compensation?: { calculation_id: string } | null }
+export interface PayrollStatement { gross?: string; deductions?: string; net?: string; original_id?: string; reference?: string }
+export interface PayrollHistory { at?: string; on?: string; action: string; actor?: string; actor_identity?: { display_name?: string }; note?: string }
+export interface PayrollBatchData {
+  code: string; period: string; status: string; cutoff_on?: string; due?: string;
+  employees: Record<string, PayrollEmployeeItem>; statements: Record<string, PayrollStatement>;
+  time_items: Record<string, { included: boolean }>; attendance_inputs?: Record<string, { included: boolean }>; history: PayrollHistory[];
+}
+export interface PayrollPerson { id: string; data: { code: string; name: string } }
+export interface PayrollReleaseData {
+  code: string; period: string; status: string; batch_id: string; totals: PayrollTotals; withheld: string; expense_reduction: string;
+  other_deductions?: string; employer_contribution: string; other_original_id?: string | null; employer_original_id?: string | null;
+  created_by: { username: string; display_name: string }; submitted_by?: { username: string } | null; revocation_requested_by?: { username: string } | null;
+  private_contributors: string[]; reason: string; approval?: { display_name: string } | null; approved_on?: string;
+  history: { at: string; action: string; actor: { display_name: string }; reason: string; previous_version: number; previous: PayrollReleaseData }[];
+}
+export interface PayrollRelease { id: string; version: number; data: PayrollReleaseData }
+export interface PayrollBatch {
+  record: { id: string; version: number; data: PayrollBatchData };
+  totals: PayrollTotals; amounts: ({ employee_id: string } & PayrollTotals)[]; problems: string[]; differences: { name?: string; message: string }[];
+  can_prepare: boolean; can_reconcile: boolean; salary_slip_lock: boolean; releases: PayrollRelease[];
+  salary_slips?: { id: string; code: string; status: string }[];
+  originals: ({ id: string; filename: string; reason: string } | { id: string; error: string })[];
+  current_sources: {
+    fingerprint: string; employees: PayrollPerson[];
+    time_items: { record: { id: string; data: { code: string } }; usable: boolean }[];
+    roster_items?: { plan_id: string; kind: string; code: string; version: number; effective_starts_on: string; effective_ends_on: string; schedule?: { name: string } | null; shift?: { name: string } | null }[];
+    attendance_items?: { attendance_id: string; code: string; approved_version?: number | null; metrics?: { worked_minutes?: number }; source_error?: string; usable: boolean }[];
+  };
+}
+export interface PayrollCompensationOption { id: string; code: string; name: string; totals: PayrollTotals; approved_version: number; approved_sha256: string }
+export const payrollProfile = (signal?: AbortSignal) => request<PayrollProfile>(PAYROLL + '/profile', { signal });
+export const listPayrollBatches = (q: string, legacy: boolean, before: string, signal?: AbortSignal) =>
+  request<{ items: PayrollBatchHeader[]; next?: string | null }>(PAYROLL + '/native?' + new URLSearchParams({ q, limit: '50', legacy: String(legacy), ...(before ? { before } : {}) }), { signal });
+export const listPayrollReleases = (q: string, signal?: AbortSignal) => request<{ items: PayrollRelease[] }>(PAYROLL + '/releases?' + new URLSearchParams({ q }), { signal });
+export const getPayrollBatch = (id: string, signal?: AbortSignal) => request<PayrollBatch>(`${PAYROLL}/native/${encodeURIComponent(id)}`, { signal });
+export const getPayrollRelease = (id: string, signal?: AbortSignal) =>
+  request<{ record: PayrollRelease; accounting?: { data: { active: boolean; document_code: string; document_id: string } } | null }>(`${PAYROLL}/releases/${encodeURIComponent(id)}`, { signal });
+export const payrollReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number }[] }>(`${PAYROLL}/native/${encodeURIComponent(id)}/reports`, { signal });
+export const payrollReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${PAYROLL}/native/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const payrollOriginalUrl = (id: string, originalId: string) => `${PAYROLL}/native/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const payrollCompensationOptions = (id: string, employeeId: string) =>
+  request<{ batch_version: number; source_fingerprint: string; items: PayrollCompensationOption[] }>(`${PAYROLL}/native/${encodeURIComponent(id)}/compensation-options?` + new URLSearchParams({ employee_id: employeeId }));
+/** Any payroll write: `path` below /api/erp/office/payroll. */
+export const payrollWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(PAYROLL + path, { body: command(fields, version, reason) });
+export const uploadPayrollOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadPeopleOriginal(`${PAYROLL}/native/${encodeURIComponent(id)}/originals`, file, version, reason, null);
