@@ -1043,3 +1043,69 @@ export const employmentReportUrl = (id: string, reportId: string, format: 'xlsx'
 export const employmentOriginalUrl = (id: string, originalId: string) => `${EMPLOYMENT}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
 export const uploadEmploymentOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${EMPLOYMENT}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ people · private materials */
+const PRIVATE = PEOPLE + '/private';
+export type PrivateDomain = 'employee' | 'candidate';
+export type PrivatePurpose = 'review' | 'upload' | 'export';
+export interface PrivateSubject { id: string; version: number; code: string; name: string; status?: string }
+export interface PrivateStatus {
+  unlocked: boolean; expires_in: number; count: number; subject: PrivateSubject; staff: boolean; can_upload: boolean; can_export: boolean;
+}
+export interface PrivateRetention { purpose?: string; basis?: string; basis_reference?: string; retain_until?: string; consent_confirmed?: boolean }
+export interface PrivateOriginal {
+  id: string; version: number; filename: string; category: string; status: string; retention_state?: string;
+  office_employee_visible?: boolean; office_personal_submission?: boolean; retention?: PrivateRetention;
+}
+export interface PrivateAudit { at: string; action: string; actor_identity?: { display_name?: string } }
+export interface PrivateDetail { originals: PrivateOriginal[]; audit: PrivateAudit[]; staff: boolean }
+const privatePath = (domain: PrivateDomain, id: string) => `${PRIVATE}/${domain}/${encodeURIComponent(id)}`;
+export const privateProfile = (signal?: AbortSignal) => request<{ operator: boolean; reviewer: boolean; personal: boolean }>(PRIVATE + '/profile', { signal });
+export const listPrivateSubjects = (domain: PrivateDomain, q: string, signal?: AbortSignal) =>
+  request<{ items: PrivateSubject[] }>(PRIVATE + '/subjects?' + new URLSearchParams({ domain, q }), { signal });
+export const privateStatus = (domain: PrivateDomain, id: string, purpose: PrivatePurpose, signal?: AbortSignal) =>
+  request<PrivateStatus>(privatePath(domain, id) + '/status?' + new URLSearchParams({ purpose }), { signal });
+export const privateDetail = (domain: PrivateDomain, id: string, purpose: PrivatePurpose, signal?: AbortSignal) =>
+  request<PrivateDetail>(privatePath(domain, id) + '?' + new URLSearchParams({ purpose }), { signal });
+/** Starts the fresh sign-in; the server answers with the identity redirect, and returns to `/#office_private=…` afterwards. */
+export const privateUnlock = (domain: PrivateDomain, id: string, purpose: PrivatePurpose) =>
+  request<{ redirect?: string }>(privatePath(domain, id) + '/unlock', { body: { purpose, confirmed: true } });
+export const privateLock = (domain: PrivateDomain, id: string) => request<unknown>(privatePath(domain, id) + '/lock', { body: {} });
+export const privateWrite = (domain: PrivateDomain, id: string, path: string, body: Record<string, unknown>) =>
+  request<unknown>(privatePath(domain, id) + path, { body: { key: 'k-' + crypto.randomUUID(), ...body } });
+
+async function privateFailure(response: Response, fallback: string): Promise<never> {
+  const data = await response.json().catch(() => null);
+  if (response.status === 401) window.showLogin?.();
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  throw new ApiError(typeof detail === 'string' && detail ? detail : fallback, response.status);
+}
+/** Download one original (`/originals/{id}/download?purpose=`) or the export package (`/package`) as a Blob. */
+export async function privateDownload(domain: PrivateDomain, id: string, suffix: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(privatePath(domain, id) + suffix, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() }, body: JSON.stringify({ key: 'k-' + crypto.randomUUID() }),
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  if (!response.ok) return privateFailure(response, '下载未完成，请重新打开资料。');
+  return response.blob();
+}
+/** Upload or replace a private original; all metadata travels in X-Private-Metadata, as the classic page sent it. */
+export async function uploadPrivateOriginal(domain: PrivateDomain, id: string, file: File, metadata: Record<string, unknown>): Promise<unknown> {
+  const body = { key: 'k-' + crypto.randomUUID(), filename: file.name, confirmed: true, ...metadata };
+  let response: Response;
+  try {
+    response = await fetch(privatePath(domain, id) + '/originals', {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Private-Metadata': encodeURIComponent(JSON.stringify(body)) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  if (!response.ok) return privateFailure(response, '资料未保存，请重新打开后核对。');
+  return response.json().catch(() => ({}));
+}

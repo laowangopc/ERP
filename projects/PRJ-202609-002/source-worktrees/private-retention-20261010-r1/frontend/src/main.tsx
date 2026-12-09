@@ -21,6 +21,7 @@ import { PeopleReceipts } from './pages/PeopleReceipts';
 import { PeopleAdvances } from './pages/PeopleAdvances';
 import { PeopleRecruitment } from './pages/PeopleRecruitment';
 import { PeopleAccounts, PeopleEmployees } from './pages/PeopleStaff';
+import { PeoplePrivate } from './pages/PeoplePrivate';
 import { BusinessDocuments } from './pages/BusinessDocuments';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
@@ -62,5 +63,6 @@ window.ErpReact = createBridge({
   'office-people-recruitment': PeopleRecruitment,
   'office-people-employees': PeopleEmployees,
   'office-people-accounts': PeopleAccounts,
+  'office-people-private': PeoplePrivate,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));
