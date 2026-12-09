@@ -1242,3 +1242,8 @@ export const integrityDetail = (path: string, id: string, query: string, signal?
   request<{ basis?: string; item?: Record<string, unknown> | null; items?: Record<string, unknown>[] }>(`${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}?${query}`, { signal });
 export const integrityDetailUrl = (path: string, id: string, query: string, format?: 'xlsx' | 'html' | 'md') =>
   `${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}${format ? '/download/' + format : ''}?${query}`;
+
+/* ------------------------------------------------------------ 业务办理 · 经营核对总览 */
+/** The read-only business summary behind the overview (a large report object; panels read it defensively). */
+export const businessSummary = (query: string, signal?: AbortSignal) =>
+  request<Record<string, unknown>>(BUSINESS_CORE + '/summary?' + query, { signal });

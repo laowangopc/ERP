@@ -15,6 +15,7 @@ import { BusinessDocuments } from './pages/BusinessDocuments';
 import { BusinessPayroll } from './pages/BusinessPayroll';
 import { BusinessObligations } from './pages/BusinessObligations';
 import { BusinessInventoryPosition } from './pages/BusinessInventoryPosition';
+import { BusinessOverview } from './pages/BusinessOverview';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
 import './styles.css';
@@ -32,6 +33,8 @@ window.ErpReact = createBridge({
   'office-business-obligations': BusinessObligations,
   // 库存余额 tab, mounted by office_business.js into #business-body.
   'office-business-inventory': BusinessInventoryPosition,
+  // 经营核对总览 tab, mounted by office_business.js into #business-body.
+  'office-business-overview': BusinessOverview,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
