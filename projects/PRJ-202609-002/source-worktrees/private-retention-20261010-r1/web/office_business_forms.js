@@ -81,7 +81,7 @@ window.OfficeBusinessForms=(()=>{
   async function open(kind,row=null,seed={}){
     const number=++requestNumber,baseGuard=ui().scope(),valid=()=>baseGuard()&&number===requestNumber,profile=ui().profile();if(!profile)return;
     if(kind==='obligation_conclusion')return OfficeConclusionForms.open(row,seed,valid);
-    if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return OfficeSocialPayrollForms.open(kind,row,seed,valid);
+    if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return ui().mountForm('office-business-social-form',ui().labels[kind],{kind});
     if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return ui().openAdvanceSource(kind,seed);
     if(['native_cash_journal','native_cash_link'].includes(kind))return OfficeCashForms.open(kind,row,seed,valid);
     if(kind==='order_change')return OfficePurchaseChangeForms.open(row,seed,valid);

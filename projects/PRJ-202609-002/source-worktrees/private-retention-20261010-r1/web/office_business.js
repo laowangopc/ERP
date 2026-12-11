@@ -164,7 +164,7 @@ window.OfficeBusinessUI=(()=>{
     catch(error){if(valid())notice(error.message,true);}
   }
   // React business forms open in the classic #detail dialog; after saving the host refreshes and opens the record.
-  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form'];
+  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form'];
   function mountForm(page,title,props){
     if(!window.ErpReact?.has(page))throw Error('页面资源未能加载，请刷新后重试。');
     openDialog(title,'<div id="business-form-host"></div>','office-business');
