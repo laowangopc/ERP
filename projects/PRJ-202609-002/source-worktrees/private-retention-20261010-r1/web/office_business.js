@@ -149,111 +149,14 @@ window.OfficeBusinessUI=(()=>{
     if(!dateTo){dateTo=today();dateFrom=dateTo.slice(0,4)+'-01-01';}
     $('#page-actions').innerHTML=btn('save-report','保存本次Excel与中文报告');
     if(!window.ErpReact?.has('office-business-overview')){$('#business-body').innerHTML='<p>页面资源未能加载，请刷新后重试。</p>';return;}
-    const fail=error=>notice(error.message,true),chains={purchase:openPurchaseChain,sales:openSalesChain,expense:openExpenseChain,asset:openAssetChain,payroll:openPayrollChain,service:openServiceChain};
+    const fail=error=>notice(error.message,true);
     window.ErpReact.mount('office-business-overview',$('#business-body'),{initial:{dateFrom,dateTo,filters},masters:profile.historical_masters,kindLabels:labels,statusLabels,operator:operator(),
       onQuery:q=>{dateFrom=q.dateFrom;dateTo=q.dateTo;filters=q.filters;},onSummary:result=>{summary=result;},
-      links:{open:id=>open(id).catch(fail),tab:key=>{tab=key;cursor='';query='';status='';render().catch(fail);},chain:(kind,id)=>chains[kind](id).catch(fail),
-        financialClose:()=>openFinancialClose(summary?.financial_close_integrity?.month||dateTo.slice(0,7)).catch(fail),
+      links:{open:id=>open(id).catch(fail),tab:key=>{tab=key;cursor='';query='';status='';render().catch(fail);},
         saveReport:()=>OfficeBusinessForms.open('report',null,{dateFrom,dateTo,filters}).catch(fail),
         nativeInventoryAdjustment:id=>{const inventory=(summary?.native_inventory?.items||[]).find(x=>x.id===id);if(!inventory){fail(Error('原生盘点来源已刷新，请重新读取经营核对。'));return;}OfficeBusinessForms.open('native_inventory_adjustment',null,{inventory}).catch(fail);},
         employeeAdvanceAdopt:loanId=>OfficeEmployeeAdvanceForms.open('employee_advance_legacy_adoption',null,{loanId}).catch(fail),
         periodSources:(host,data)=>OfficePeriodSources.render(data,host)}});
-  }
-  async function openAssetChain(assetId){
-    const valid=scope();
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/asset-chain/'+encodeURIComponent(assetId)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},j=item.journal_ids||{},v=item.journal_source_versions||{};
-    const journals=[j.acquisition,...(j.depreciation||[]),...(j.disposal||[])].filter(Boolean).join('、')||'未登记';
-    const versions=[v.acquisition,...(v.depreciation||[]),...(v.disposal||[])].filter(Boolean).map(x=>(x.journal_id||'未记账')+'：'+(x.version??'历史缺来源版本')).join('、')||'—';
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values??'—'))+'</td></tr>';
-    openDialog('固定资产链路 · '+(item.code||assetId),'<section class="panel">'+chainDownloads('/asset-chain',assetId,params,'固定资产链路')+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(result.basis||'按资本化、折旧、处置和总账凭证只读重建。')+'</p><table class="business-table"><tbody>'+rows('资产编号',item.code)+rows('资产名称',item.title)+rows('资本化单',item.acquisition_code)+rows('折旧单',item.depreciation_codes)+rows('处置单',item.disposal_code)+rows('资产原值',item.cost)+rows('累计折旧',item.depreciation)+rows('账面净值',item.carrying_value)+rows('处置收入',item.disposal_proceeds)+rows('总账凭证',journals)+rows('凭证来源版本',versions)+rows('链路状态',item.stage)+rows('待核对',item.problems||['当前可核对'])+'</tbody></table></section>','office-business');
-  }
-  async function openPayrollChain(accrualId){
-    const valid=scope();
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/payroll-chain/'+encodeURIComponent(accrualId)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},j=item.journal_ids||{},v=item.journal_source_versions||{};
-    const journals=[j.accrual,...(j.settlements||[])].filter(Boolean).join('、')||'未登记';
-    const versions=[v.accrual,...(v.settlements||[])].filter(Boolean).map(x=>(x.journal_id||'未记账')+'：'+(x.version??'历史缺来源版本')).join('、')||'—';
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values??'—'))+'</td></tr>';
-    openDialog('工资连续链路 · '+(item.code||accrualId),'<section class="panel">'+chainDownloads('/payroll-chain',accrualId,params,'工资链路')+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(result.basis||'按核准汇总、工资费用、付款/收回和总账凭证只读重建；不展示员工明细。')+'</p><table class="business-table"><tbody>'+rows('工资入账',item.code)+rows('核准汇总',item.release_code)+rows('工资月份',item.payroll_period)+rows('工资净额应付',item.net_due)+rows('待缴应付',item.withheld_due)+rows('其他扣款应付',item.other_due)+rows('工资已付',item.salary_paid)+rows('待缴已付',item.withheld_paid)+rows('其他扣款已付',item.other_paid)+rows('资金登记',item.settlement_codes)+rows('重复资金凭据',item.duplicate_payment_references)+rows('总账凭证',journals)+rows('凭证来源版本',versions)+rows('链路状态',item.stage)+rows('待核对',item.problems||['当前可核对'])+'</tbody></table></section>','office-business');
-  }
-
-  async function openServiceChain(accrualId){
-    const valid=scope();
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/service-chain/'+encodeURIComponent(accrualId)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},j=item.journal_ids||{},v=item.journal_source_versions||{};
-    const journals=[j.accrual,...(j.credits||[]),...(j.cash||[]),...(j.advances||[]),...(j.settlements||[])].filter(Boolean).join('、')||'未登记';
-    const versions=[v.accrual,...(v.credits||[]),...(v.cash||[]),...(v.advances||[]),...(v.settlements||[])].filter(Boolean).map(x=>(x.journal_id||'未记账')+'：'+(x.version??'历史缺来源版本')).join('、')||'—';
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values??'—'))+'</td></tr>';
-    openDialog('服务履约链路 · '+(item.code||accrualId),'<section class="panel">'+chainDownloads('/service-chain',accrualId,params,'服务履约链路')+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(result.basis||'按原公司往来、实际履约、抵减、资金、预付款核销、非现金差额和总账凭证只读重建。')+'</p><table class="business-table"><tbody>'+rows('履约单',item.code)+rows('原公司往来',item.native_obligation_code)+rows('对方',item.party)+rows('方向',item.direction==='payable'?'应付':'应收')+rows('履约名称',item.title)+rows('履约金额',item.total)+rows('抵减',item.credit)+rows('已结算资金',item.paid)+rows('非现金差额',item.settlement)+rows('未结净额',item.outstanding)+rows('抵减单',item.credit_codes)+rows('资金单',item.cash_codes)+rows('预付核销',item.advance_codes)+rows('总账凭证',journals)+rows('凭证来源版本',versions)+rows('链路状态',item.stage)+rows('待核对',item.problems||['当前可核对'])+'</tbody></table></section>','office-business');
-  }
-  async function openSalesChain(orderId){
-    const valid=scope();
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/sales-chain/'+encodeURIComponent(orderId)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},j=item.journal_ids||{},v=item.journal_source_versions||{};
-    const versions=[v.delivery,...(v.returns||[]),...(v.collections||[])].filter(Boolean).map(x=>(x.journal_id||'未记账')+'：'+(x.version??'历史缺来源版本')).join('、')||'—';
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values??'—'))+'</td></tr>';
-    openDialog('销售订单链路 · '+(item.order_code||orderId),'<section class="panel">'+salesChainDownloads(orderId,params)+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(result.basis||'按订单、交付、发票、退回、收退款、库存流水和总账凭证只读重建。')+'</p><table class="business-table"><tbody>'+rows('销售订单',item.order_code)+rows('客户',item.customer)+rows('交付单',item.delivery_code||'未交付')+rows('订单变更',item.change_codes)+rows('销售发票',item.invoice_codes)+rows('销售退回',item.return_codes)+rows('客户收退款',item.collection_codes)+rows('资金凭据',item.collection_references)+rows('交付 / 退回 / 开票数量',[item.delivery_quantity,item.returned_quantity,item.invoiced_quantity].join(' / '))+rows('交付金额',item.delivered_value)+rows('退回金额',item.returned_value)+rows('开票金额',item.invoiced_total)+rows('收退款净额',item.collected_total)+rows('应收未收',item.outstanding)+rows('总账凭证',[j.delivery,...(j.returns||[]),...(j.collections||[])].filter(Boolean))+rows('凭证来源版本',versions)+rows('链路状态',item.stage)+rows('待核对',item.problems||['当前可核对'])+'</tbody></table></section>','office-business');
-  }
-  function purchaseChainDownloads(orderId,params){
-    const links=[['xlsx','下载 Excel'],['html','下载中文报告'],['md','下载 Markdown']].map(([format,label])=>'<a class="button secondary" download href="'+base+'/purchase-chain/'+encodeURIComponent(orderId)+'/download/'+format+'?'+params.toString()+'">'+label+'</a>').join(' · ');
-    return '<p class="report-actions">'+links+'<span class="muted"> 下载为当前统计区间的只读链路快照，原单和历史报告不变。</span></p>';
-  }
-  function expenseChainDownloads(expenseId,params){
-    const links=[['xlsx','下载 Excel'],['html','下载中文报告'],['md','下载 Markdown']].map(([format,label])=>'<a class="button secondary" download href="'+base+'/expense-chain/'+encodeURIComponent(expenseId)+'/download/'+format+'?'+params.toString()+'">'+label+'</a>').join(' · ');
-    return '<p class="report-actions">'+links+'<span class="muted"> 下载为当前统计区间的只读报销链路快照，原申请、付款/退款、凭证和历史报告不变。</span></p>';
-  }
-  function salesChainDownloads(orderId,params){
-    const links=[['xlsx','下载 Excel'],['html','下载中文报告'],['md','下载 Markdown']].map(([format,label])=>'<a class="button secondary" download href="'+base+'/sales-chain/'+encodeURIComponent(orderId)+'/download/'+format+'?'+params.toString()+'">'+label+'</a>').join(' · ');
-    return '<p class="report-actions">'+links+'<span class="muted"> 下载为当前统计区间的只读销售链路快照，原订单、交付、发票、收退款、凭证和历史报告不变。</span></p>';
-  }
-  function financialCloseDownloads(month,params){
-    const links=[['xlsx','下载 Excel'],['html','下载中文报告'],['md','下载 Markdown']].map(([format,label])=>'<a class="button secondary" download href="'+base+'/financial-close-integrity/'+encodeURIComponent(month)+'/download/'+format+'?'+params.toString()+'">'+label+'</a>').join(' · ');
-    return '<p class="report-actions">'+links+'<span class="muted"> 下载当前结账区间的只读快照，原凭证、报表、审批和历史报告不变。</span></p>';
-  }
-  function chainDownloads(path,id,params,label){
-    const links=[['xlsx','下载 Excel'],['html','下载中文报告'],['md','下载 Markdown']].map(([format,text])=>'<a class="button secondary" download href="'+base+path+'/'+encodeURIComponent(id)+'/download/'+format+'?'+params.toString()+'">'+text+'</a>').join(' · ');
-    return '<p class="report-actions">'+links+'<span class="muted"> 下载'+label+'只读快照，原记录、审批、凭证和历史报告不变。</span></p>';
-  }
-  async function openFinancialClose(month){
-    const valid=scope();
-    const selectedMonth=month||dateTo.slice(0,7);
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/financial-close-integrity/'+encodeURIComponent(selectedMonth)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},statements=item.financial_statements||{},bank=item.bank_reconciliation||{};
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values&&typeof values==='object'?JSON.stringify(values):values??'—'))+'</td></tr>';
-    openDialog('财务结账完整性 · '+(item.month||selectedMonth),'<section class="panel">'+financialCloseDownloads(item.month||selectedMonth,params)+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(item.basis||'按试算平衡、管理报表、损益结转、期末来源和银行核对只读重建。')+'</p><table class="business-table"><tbody>'+rows('结账月份',item.month||selectedMonth)+rows('试算平衡',item.trial_balanced?'通过':'待核对')+rows('管理报表差额',item.statement_difference)+rows('期末来源',item.period_ready?'可结账':'待处理')+rows('损益结转',item.profit_close_count)+rows('结转凭证来源版本',item.profit_close_journal_source_version??'历史缺来源版本')+rows('资产负债表',statements.balance_sheet||'—')+rows('损益表',statements.profit_loss||'—')+rows('银行核对',bank)+rows('待核对',item.problems||['当前结账链路可核对'])+'</tbody></table></section>','office-business');
-  }
-  async function openExpenseChain(expenseId){
-    const valid=scope();
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/expense-chain/'+encodeURIComponent(expenseId)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},j=item.journal_ids||{},v=item.journal_source_versions||{};
-    const versions=[v.accrual,...(v.settlements||[])].filter(Boolean).map(x=>(x.journal_id||'未记账')+'：'+(x.version??'历史缺来源版本')).join('、')||'—';
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values??'—'))+'</td></tr>';
-    openDialog('报销连续链路 · '+(item.code||expenseId),'<section class="panel">'+expenseChainDownloads(expenseId,params)+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(result.basis||'按原报销申请、费用入账、付款/退款、原资金归属和总账凭证只读重建。')+'</p><table class="business-table"><tbody>'+rows('费用入账',item.code)+rows('原报销申请',item.native_claim_code||item.native_claim_id)+rows('原报销申请版本',item.native_claim_version)+rows('报销人',item.claimant)+rows('申请名称',item.title)+rows('核准金额',item.total)+rows('付款合计',item.payment_total)+rows('退款合计',item.refund_total)+rows('已付款净额',item.paid)+rows('应付未付',item.outstanding)+rows('资金登记',item.settlement_codes)+rows('资金凭据',item.payment_references)+rows('总账凭证',[j.accrual,...(j.settlements||[])].filter(Boolean))+rows('凭证来源版本',versions)+rows('链路状态',item.stage)+rows('待核对',item.problems||['当前可核对'])+'</tbody></table></section>','office-business');
-  }
-  async function openPurchaseChain(orderId){
-    const valid=scope();
-    const params=new URLSearchParams({date_from:dateFrom,date_to:dateTo,...filters});
-    const result=await api(base+'/purchase-chain/'+encodeURIComponent(orderId)+'?'+params,undefined,{},valid);
-    if(!valid()||!result)return;
-    const item=result.item||{},j=item.journal_ids||{},v=item.source_versions||{};
-    const journalVersions=(item.journal_source_versions?.receipt?[(item.journal_source_versions.receipt.journal_id||'未记账')+'：'+(item.journal_source_versions.receipt.version??'历史缺来源版本')]:[])
-      .concat([...(item.journal_source_versions?.bills||[]),...(item.journal_source_versions?.payments||[]),...(item.journal_source_versions?.returns||[]),...(item.journal_source_versions?.advances||[])].map(x=>(x.journal_id||'未记账')+'：'+(x.version??'历史缺来源版本'))).join('、')||'—';
-    const versions=[v.requisition,v.quotation,v.order,...(v.changes||[]),v.receipt,...(v.returns||[]),...(v.bills||[]),...(v.payments||[]),...(v.pending_payments||[]),...(v.advances||[]),...(v.advance_applications||[])].filter(Boolean).map(x=>(x.code||x.id||'未命名')+'：'+(x.version??'历史缺来源版本')).join('、')||'—';
-    const rows=(label,values)=>'<tr><th>'+esc(label)+'</th><td>'+esc(Array.isArray(values)?values.join('、'):(values??'—'))+'</td></tr>';
-    openDialog('采购订单链路 · '+(item.order_code||orderId),'<section class="panel">'+purchaseChainDownloads(orderId,params)+'<p>统计区间：'+esc(result.date_from)+' 至 '+esc(result.date_to)+'</p><p>'+esc(result.basis||'按采购需求、报价、订单、收货库存、退货、应付、付款和总账凭证只读重建。')+'</p><table class="business-table"><tbody>'+rows('采购需求',item.requisition_code||'无需求')+rows('供应商报价',item.quotation_code||'无报价')+rows('采购订单',item.order_code)+rows('订单变更',item.change_codes)+rows('收货单',item.receipt_code||'未收货')+rows('退货单',item.return_codes)+rows('库存流水',[...(item.stock_move_ids||[]),...(item.return_stock_move_ids||[])] )+rows('应付发票',item.bill_codes)+rows('付款登记',item.payment_codes)+rows('付款资金凭据',item.payment_references)+rows('预付与核销',[...(item.advance_codes||[]),...(item.advance_application_codes||[])])+rows('收货 / 退货 / 净收 / 开票数量',[item.receipt_quantity,item.returned_quantity,item.net_receipt_quantity,item.billed_quantity].join(' / '))+rows('收货净额',item.received_value)+rows('应付含税',item.billed_total)+rows('已付款净额',item.paid_total)+rows('三单匹配',item.three_way_status)+rows('总账凭证',[j.receipt,...(j.bills||[]),...(j.payments||[]),...(j.returns||[]),...(item.advance_journal_ids||[])].filter(Boolean))+rows('凭证来源版本',journalVersions)+rows('来源版本快照',versions)+rows('链路状态',item.stage)+rows('待核对',item.problems||['当前可核对'])+'</tbody></table></section>','office-business');
   }
   async function open(id){
     generation++;const valid=scope();
@@ -367,13 +270,6 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='account-mapping')await OfficeBusinessForms.open('account_mapping');
       else if(action==='open')await open(b.dataset.id);
       else if(action==='integrity-detail')await openIntegrityDetail(b.dataset.integrityPath,b.dataset.integrityId,decodeURIComponent(b.dataset.integrityQuery||''));
-    else if(action==='sales-chain-detail')await openSalesChain(b.dataset.orderId);
-    else if(action==='purchase-chain-detail')await openPurchaseChain(b.dataset.orderId);
-      else if(action==='financial-close-detail')await openFinancialClose(summary?.financial_close_integrity?.month||dateTo.slice(0,7));
-      else if(action==='expense-chain-detail')await openExpenseChain(b.dataset.expenseId);
-      else if(action==='asset-chain-detail')await openAssetChain(b.dataset.assetId);
-      else if(action==='payroll-chain-detail')await openPayrollChain(b.dataset.accrualId);
-      else if(action==='service-chain-detail')await openServiceChain(b.dataset.accrualId);
       else if(action==='employee-advance-legacy-adopt')await OfficeEmployeeAdvanceForms.open('employee_advance_legacy_adoption',null,{loanId:b.dataset.loanId});
       else if(action==='advance-request')await OfficePeopleUI.openEmployeeAdvance(b.dataset.id);
       else if(action==='next'){cursor=b.dataset.id;await render();}

@@ -3,20 +3,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { businessSummary, integrityDetailUrl } from '../lib/api';
 import { money } from './BusinessDocuments';
 import { IntegrityDetail } from './BusinessInventoryPosition';
+import { CHAIN_PATHS, ChainDetail, type ChainKind } from './ChainDetail';
 import { message } from './PeopleTime';
 
 /**
  * 业务办理 · 经营核对总览 (replaces renderOverview, overviewReconciliation, renderAssetSummary and
- * renderFinancialStatements in web/office_business.js). Read-only: every write or chain detail goes
- * back to the classic forms and dialogs through `links`.
+ * renderFinancialStatements in web/office_business.js). Read-only: integrity, chain and financial-close
+ * details open under their panel; every write goes back to the classic forms through `links`.
  */
 type R = Record<string, any>;
 export interface OverviewQuery { dateFrom: string; dateTo: string; filters: Record<string, string> }
 export interface OverviewLinks {
   open?: (id: string) => void;
   tab?: (key: string) => void;
-  chain?: (kind: 'purchase' | 'sales' | 'expense' | 'asset' | 'payroll' | 'service', id: string) => void;
-  financialClose?: () => void;
   saveReport?: () => void;
   nativeInventoryAdjustment?: (stockId: string) => void;
   employeeAdvanceAdopt?: (loanId: string) => void;
@@ -100,8 +99,9 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
   }, [summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (id: string, label: string) => <button type="button" onClick={() => links.open?.(id)}>{label}</button>;
-  const chain = (kind: Parameters<NonNullable<OverviewLinks['chain']>>[0], id: string) =>
-    <button type="button" onClick={() => links.chain?.(kind, id)}>查看链路</button>;
+  /** 查看链路 opens the read-only chain reconstruction under its panel. */
+  const chain = (kind: Exclude<ChainKind, 'close'>, id: string) =>
+    <button type="button" onClick={() => setDetail({ path: CHAIN_PATHS[kind], id, query: q })}>查看链路</button>;
   /** 查看详情 · JSON · Excel · 中文报告 · Markdown for one integrity object; the detail opens under its panel. */
   const reports = (path: string, id: string, params: string) => (
     <>
@@ -112,9 +112,14 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
       ))}
     </>
   );
-  const detailFor = (...paths: string[]) => (detail && paths.includes(detail.path)
-    ? <IntegrityDetail key={detail.path + detail.id + detail.query} path={detail.path} id={detail.id} query={detail.query} onClose={() => setDetail(null)} />
-    : null);
+  const chainKind = (path: string) => (Object.keys(CHAIN_PATHS) as ChainKind[]).find((k) => CHAIN_PATHS[k] === path);
+  const detailFor = (...paths: string[]) => {
+    if (!detail || !paths.includes(detail.path)) return null;
+    const key = detail.path + detail.id + detail.query, kind = chainKind(detail.path);
+    return kind
+      ? <ChainDetail key={key} kind={kind} id={detail.id} query={detail.query} onClose={() => setDetail(null)} />
+      : <IntegrityDetail key={key} path={detail.path} id={detail.id} query={detail.query} onClose={() => setDetail(null)} />;
+  };
   const panel = (title: string, intro: ReactNode, body: ReactNode, ...paths: string[]) => (
     <section className="panel" aria-label={title}><h2>{title}</h2>{intro}{body}{detailFor(...paths)}</section>
   );
@@ -205,7 +210,7 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
         ['发票价差', (x) => money(x.invoice_price_variance), true], ['应付金额', (x) => money(x.billed_total), true], ['已付款', (x) => money(x.paid_total), true],
         ['总账凭证', (x) => { const j = x.journal_ids || {}; return journals([j.receipt, ...(j.bills || []), ...(j.payments || []), ...(j.returns || []), ...(x.advance_journal_ids || [])]); }],
         ['凭证来源版本', chainJournalVersions], ['来源版本', chainVersions], ['日期顺序', (x) => list(x.date_order_problems, '；', '当前日期顺序可核对')],
-        ['供应商关系', (x) => list(x.supplier_problems, '；', '当前供应商关系可核对')], ['异常', (x) => problems(x)], ['查看链路', (x) => chain('purchase', x.order_id)]]} />)}
+        ['供应商关系', (x) => list(x.supplier_problems, '；', '当前供应商关系可核对')], ['异常', (x) => problems(x)], ['查看链路', (x) => chain('purchase', x.order_id)]]} />, CHAIN_PATHS.purchase)}
       {panel('销售连续链路', <p>按订单、交付、发票、退回、收退款、库存流水和总账凭证只读重建；不修改原销售记录。</p>, <Table rows={items(s.sales_chain?.items)} cols={[
         ['销售订单', (x) => x.order_code], ['客户', (x) => x.customer], ['交付单', (x) => x.delivery_code || '未交付'],
         ['数量', (x) => (x.delivery_quantity || '0.0000') + ' / ' + (x.returned_quantity || '0.0000') + ' / ' + (x.invoiced_quantity || '0.0000') + ' 件'],
@@ -214,7 +219,7 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
         ['销售退回', (x) => list(x.return_codes, '、', '无退回')], ['客户收退款', (x) => list(x.collection_codes, '、', '未收款')], ['资金凭据', (x) => list(x.collection_references, '、', '—')],
         ['状态', (x) => x.stage || '待核对'], ['总账凭证', (x) => { const j = x.journal_ids || {}; return journals([j.delivery, ...(j.returns || []), ...(j.collections || [])]); }],
         ['来源版本', (x) => { const v = x.journal_source_versions || {}; return journalVersions([v.delivery, ...(v.returns || []), ...(v.collections || [])]); }],
-        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('sales', x.order_id)]]} />)}
+        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('sales', x.order_id)]]} />, CHAIN_PATHS.sales)}
       {panel('报销连续链路', <p>按原报销申请、费用入账、付款/退款和总账凭证重建；原件、审批和历史报告保留。</p>, <Table rows={items(s.expense_chain?.items)} cols={[
         ['费用入账', (x) => x.code], ['原报销申请', (x) => x.native_claim_code || '—'], ['报销人', (x) => x.claimant || '—'], ['申请名称', (x) => x.title || '—'],
         ['核准金额', (x) => money(x.total || '0.00'), true], ['付款合计', (x) => money(x.payment_total || '0.00'), true], ['退款合计', (x) => money(x.refund_total || '0.00'), true],
@@ -222,14 +227,14 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
         ['资金凭据', (x) => list(x.payment_references, '、', '—')], ['状态', (x) => x.stage || '待核对'],
         ['总账凭证', (x) => { const j = x.journal_ids || {}; return journals([j.accrual, ...(j.settlements || [])]); }],
         ['来源版本', (x) => { const v = x.journal_source_versions || {}; return journalVersions([v.accrual, ...(v.settlements || [])]); }],
-        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('expense', x.id)]]} />)}
+        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('expense', x.id)]]} />, CHAIN_PATHS.expense)}
       {panel('固定资产连续链路', <p>按资本化、折旧、处置和总账凭证重建资产生命周期；资产卡片与原件历史保留。</p>, <Table rows={items(s.asset_chain?.items)} cols={[
         ['资产编号', (x) => x.code], ['资产名称', (x) => x.title], ['资本化单', (x) => x.acquisition_code], ['折旧单', (x) => list(x.depreciation_codes, '、', '未计提')],
         ['处置单', (x) => x.disposal_code || '未处置'], ['原值', (x) => money(x.cost || '0.00'), true], ['累计折旧', (x) => money(x.depreciation || '0.00'), true],
         ['账面净值', (x) => money(x.carrying_value || '0.00'), true], ['处置收入', (x) => money(x.disposal_proceeds || '0.00'), true], ['状态', (x) => x.stage || '待核对'],
         ['总账凭证', (x) => { const j = x.journal_ids || {}; return journals([j.acquisition, ...(j.depreciation || []), ...(j.disposal || [])]); }],
         ['来源版本', (x) => { const v = x.journal_source_versions || {}; return journalVersions([v.acquisition, ...(v.depreciation || []), ...(v.disposal || [])]); }],
-        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('asset', x.id)]]} />)}
+        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('asset', x.id)]]} />, CHAIN_PATHS.asset)}
       {panel('工资连续链路', <p>仅显示核准汇总和付款/收回统计，不展示员工明细；来源版本和凭证关系可回溯。</p>, <Table rows={items(s.payroll_chain?.items)} cols={[
         ['工资入账', (x) => x.code], ['核准汇总', (x) => x.release_code || '—'], ['工资月份', (x) => x.payroll_period || '—'], ['工资净额应付', (x) => money(x.net_due || '0.00'), true],
         ['待缴应付', (x) => money(x.withheld_due || '0.00'), true], ['其他扣款应付', (x) => money(x.other_due || '0.00'), true], ['工资已付', (x) => money(x.salary_paid || '0.00'), true],
@@ -237,7 +242,7 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
         ['资金登记', (x) => list(x.settlement_codes, '、', '未付款')], ['重复凭据', (x) => list(x.duplicate_payment_references, '、', '—')],
         ['总账凭证', (x) => { const j = x.journal_ids || {}; return journals([j.accrual, ...(j.settlements || [])]); }],
         ['来源版本', (x) => { const v = x.journal_source_versions || {}; return journalVersions([v.accrual, ...(v.settlements || [])]); }],
-        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('payroll', x.id)]]} />)}
+        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('payroll', x.id)]]} />, CHAIN_PATHS.payroll)}
       {panel('服务履约连续链路', <p>按履约、抵减、实际资金、预付款核销、非现金差额和总账凭证只读重建。</p>, <Table rows={items(s.service_chain?.items)} cols={[
         ['履约单', (x) => x.code], ['原往来', (x) => x.native_obligation_code || '—'], ['对方', (x) => x.party || '—'], ['方向', (x) => (x.direction === 'payable' ? '应付' : '应收')],
         ['名称', (x) => x.title || '—'], ['履约金额', (x) => money(x.total || '0.00'), true], ['抵减', (x) => money(x.credit || '0.00'), true], ['已结算资金', (x) => money(x.paid || '0.00'), true],
@@ -245,7 +250,7 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
         ['抵减单', (x) => list(x.credit_codes, '、', '无抵减')], ['资金单', (x) => list(x.cash_codes, '、', '无资金')], ['预付核销', (x) => list(x.advance_codes, '、', '无预付核销')],
         ['总账凭证', (x) => { const j = x.journal_ids || {}; return journals([j.accrual, ...(j.credits || []), ...(j.cash || []), ...(j.advances || []), ...(j.settlements || [])]); }],
         ['来源版本', (x) => { const v = x.journal_source_versions || {}; return journalVersions([v.accrual, ...(v.credits || []), ...(v.cash || []), ...(v.advances || []), ...(v.settlements || [])]); }],
-        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('service', x.id)]]} />)}
+        ['异常', (x) => problems(x)], ['查看链路', (x) => chain('service', x.id)]]} />, CHAIN_PATHS.service)}
       {panel('收货暂估核对', <p>按收货净额、未开票退货、应付 clearing 和入库凭证只读重建，原收货、退货、应付和凭证历史保留。</p>, <Table rows={items(s.grni_reconciliation?.items)} cols={[
         ['收货单', (x) => x.receipt_code], ['收货行', (x) => x.receipt_line_id], ['品目', (x) => x.item_name], ['数量', (x) => x.quantity, true],
         ['收货净额', (x) => money(x.received_net), true], ['未开票退货', (x) => money(x.unbilled_return), true], ['应核销暂估', (x) => money(x.expected_grni), true],
@@ -432,8 +437,8 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
         <p>{list(close.problems, '；', '') || close.basis || '当前结账链路可核对'}</p>
         <p className="report-actions">结账前可将管理报表、损益结转、期末来源核对和异常清单保存为独立历史快照：
           <button type="button" onClick={() => links.saveReport?.()}>保存管理报表与期末依据</button>{' '}
-          <button type="button" onClick={() => links.financialClose?.()}>查看结账明细</button></p>
-      </>, null)}
+          <button type="button" onClick={() => setDetail({ path: CHAIN_PATHS.close, id: close.month || query.dateTo.slice(0, 7), query: q })}>查看结账明细</button></p>
+      </>, null, CHAIN_PATHS.close)}
       {panel('客户应收与退款', <p>应收未收 {money(m.receivable_outstanding)} 元 · 待退客户款 {money(m.customer_refund_due)} 元 · 与总账差额 {money(m.receivable_difference)} 元</p>,
         <Table rows={items(s.receivables)} cols={[
           ['交付单', (x) => x.code], ['客户', (x) => x.customer], ['到期日', (x) => x.due_date], ['交付金额', (x) => money(x.total), true], ['抵减', (x) => money(x.credit), true],

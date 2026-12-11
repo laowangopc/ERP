@@ -1243,6 +1243,12 @@ export const integrityDetail = (path: string, id: string, query: string, signal?
 export const integrityDetailUrl = (path: string, id: string, query: string, format?: 'xlsx' | 'html' | 'md') =>
   `${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}${format ? '/download/' + format : ''}?${query}`;
 
+/** Read-only chain reconstruction (`path` e.g. /purchase-chain, /financial-close-integrity) for one object or closing month. */
+export const chainDetail = (path: string, id: string, query: string, signal?: AbortSignal) =>
+  request<{ basis?: string; date_from?: string; date_to?: string; item?: Record<string, unknown> | null }>(`${BUSINESS_CORE}${path}/${encodeURIComponent(id)}?${query}`, { signal });
+export const chainDetailUrl = (path: string, id: string, query: string, format: 'xlsx' | 'html' | 'md') =>
+  `${BUSINESS_CORE}${path}/${encodeURIComponent(id)}/download/${format}?${query}`;
+
 /* ------------------------------------------------------------ 业务办理 · 经营核对总览 */
 /** The read-only business summary behind the overview (a large report object; panels read it defensively). */
 export const businessSummary = (query: string, signal?: AbortSignal) =>
