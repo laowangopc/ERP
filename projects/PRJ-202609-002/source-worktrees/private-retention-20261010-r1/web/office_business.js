@@ -336,60 +336,18 @@ window.OfficeBusinessUI=(()=>{
     return body;
   }
   function showDetail(){
-    const row=current.record,k=kind(row),d=row.data;let actions=current.actions.map(x=>btn('action',x==='request_void'&&k==='native_cash_link'?'申请撤销关联':x==='request_void'&&k==='obligation_conclusion'?'申请撤销终结':actionLabels[x]||'办理','data-action="'+x+'"')).join(' ');
-    if(k==='requisition'&&d.status==='approved'&&(operator()||profile.roles.includes('BUSINESS_USER')))actions+=btn('from-requisition','录入供应商报价');
-    if(k==='order'&&d.status==='approved'&&(operator()||profile.roles.includes('BUSINESS_USER')))actions+=btn('from-order-change','申请订单变更');
-    if(k==='sale_order'&&d.status==='approved'&&(operator()||profile.roles.includes('BUSINESS_USER')))actions+=btn('from-sale-order-change','申请销售订单变更');
-    if(operator()&&k==='receipt'&&d.status==='posted')actions+=btn('from-receipt','登记应付发票','data-kind="bill"')+btn('from-receipt','申请退货','data-kind="return"');
-    if(operator()&&k==='order'&&d.status==='approved')actions+=btn('new-purchase-advance','申请采购预付款');
-    if(operator()&&k==='bill'&&d.status==='posted')actions+=btn('bill-advance-apply','用原预付款核销');
-    if(operator()&&current.purchase_advance_position)actions+=btn('apply-purchase-advance','核销原预付款')+btn('refund-purchase-advance','登记原预付款退回');
-    if(operator()&&k==='bill'&&d.status==='posted')actions+=btn('from-bill','申请付款','data-direction="pay"')+btn('from-bill','登记退款申请','data-direction="refund"')+btn('bill-correction','申请应付更正');
-    if(operator()&&k==='stock_document'&&d.status==='posted')actions+=btn('stock-correction','申请库存更正');
-    if(operator()&&k==='fixed_asset'&&d.status==='active')actions+=btn('from-asset','办理保管或处置','data-kind="asset_operation"')+btn('from-asset','登记处置核销','data-kind="asset_disposal"');
-    if(operator()&&k==='expense_accrual'&&d.status==='posted')actions+=btn('from-expense','登记报销资金入账');
-    if(operator()&&k==='asset_repair_accrual'&&d.status==='posted')actions+=btn('from-asset-repair-payment','登记维修付款或退款');
-    if(operator()&&k==='payroll_accrual'&&d.status==='posted')actions+=btn('from-payroll','申请薪资付款或收回');
-    if(operator()&&k==='service_accrual'&&d.status==='posted')actions+=btn('from-service','登记履约抵减');
-    if(operator()&&['bill','service_accrual','sale_delivery'].includes(k)&&d.status==='posted')actions+=btn('from-settlement','登记非现金结算差额');
-    if(k==='settlement_adjustment')actions+=btn('open','查看原结算单','data-id="'+esc(d.target_id)+'"');
-    if(operator()&&current.cash_position)actions+=btn('clear-company-advance','核销本笔预付或预收');
-    if(d.native_obligation_id)actions+=btn('native-obligation','查看原公司往来');
-    if(k==='payroll_accrual'&&profile?.payroll_access)actions+=btn('payroll-release','查看原汇总审批');
-    if(operator()&&k==='budget'&&d.status==='approved')actions+=btn('from-budget','申请调整预算');
-    if(operator()&&k==='sale_delivery'&&d.status==='posted')actions+=btn('from-sale-delivery','登记销售发票','data-kind="sale_invoice"')+btn('from-sale-delivery','登记销售退回','data-kind="sale_return"')+btn('from-sale-delivery','登记客户收款','data-kind="sale_collection" data-direction="receipt"')+btn('from-sale-delivery','登记客户退款','data-kind="sale_collection" data-direction="refund"')+btn('from-sale-delivery','用客户预收核销','data-kind="sale_advance_apply"');
-    if(operator()&&k==='sale_advance'&&d.status==='posted'&&d.direction==='receive')actions+=btn('apply-sale-advance','核销客户预收')+btn('refund-sale-advance','登记原预收退款');
-    if(d.native_claim_id)actions+=btn('native-expense','查看原报销申请');
-    if((['draft','returned'].includes(d.status)&&current.actions.includes('edit')&&(!['payroll_accrual','payroll_settlement'].includes(k)||admin()))||(k==='bill'&&['pending','approved','posted'].includes(d.status)&&operator()))actions+=btn('upload','补充原件');
-    const head='<div class="actions">'+actions+'</div>',main=documentBody(row,current.balance);let body=head+main;
-    if(current.service_positions)body+='<section><h3>分期履约与会计资金核对</h3>'+table(['原分期','到期日','核准金额','抵减','实际资金与预付核销净额','非现金差额','未结净额','待付或待收','待退款'],current.service_positions.map(x=>'<tr>'+td(x.term_key)+td(x.due_date)+td(money(x.gross),true)+td(money(x.credit),true)+td(money(x.paid),true)+td(money(x.settlement),true)+td(money(x.balance),true)+td(money(x.outstanding),true)+td(money(x.refund_due),true)+'</tr>'))+'</section>';
-    if(current.purchase_advance_position){const p=current.purchase_advance_position;body+='<section><h3>原采购预付款核对</h3>'+table(['原预付金额','累计核销','已关联未用款退回','已关联核销款退回','账面未用'],['<tr>'+td(money(d.total),true)+td(money(p.applied),true)+td(money(p.refunded_unused),true)+td(money(p.refunded_applied),true)+td(money(p.unused),true)+'</tr>'])+'</section>';}
-    if(current.purchase_budget_preview){const p=current.purchase_budget_preview;
-      const decision={pass:'预算预检通过',blocked:'预算不足，提交或审批会被拦截',no_budget:'暂无已批准采购预算',not_applicable:'订单不再占用预算'}[p.decision]||'待核对';
-      body+='<section><h3>采购预算预检</h3><p>'+esc(decision)+' · '+esc(p.month||'')+' · '+esc(p.basis||'')+'</p>'+table(['预算单号','预算版本','控制总额','当前占用','可用额度','本订单占用','异常'],(p.plans||[]).map(x=>'<tr>'+td(x.code)+td(x.version)+td(money(x.limit),true)+td(money(x.used),true)+td(money(x.remaining),true)+td(money(x.matched_amount),true)+td((x.violations||[]).join('；')||'当前可核对')+'</tr>'))+(p.problems?.length?'<p class="muted">'+esc(p.problems.join('；'))+'</p>':'')+'</section>';
-    }
-    if(current.payroll_balance){const p=current.payroll_balance;body+='<section><h3>工资及待缴款核对</h3>'+table(['款项','核准应付','已付或已缴净额','尚未结清'],[['工资净额',p.salary_due,p.salary_paid,p.salary_outstanding],['人员待缴款',p.withheld_due,p.withheld_paid,p.withheld_outstanding]].map(([n,a,b,c])=>'<tr>'+td(n)+td(money(a),true)+td(money(b),true)+td(money(c),true)+'</tr>'))+'</section>';}
-    if(current.budget_position){const p=current.budget_position;body+='<section><h3>额度核对</h3><p>'+esc(p.basis)+'</p><p>总额 '+esc(money(p.limit))+' 元 · 当前占用 '+esc(money(p.used))+' 元 · 可用 '+esc(money(p.remaining))+' 元</p>'+table(['分配名称','归属范围','分配额度','占用','可用'],p.lines.map(x=>'<tr>'+td(x.title)+td(refLabel(x.references))+td(money(x.limit),true)+td(money(x.used),true)+td(money(x.remaining),true)+'</tr>'))+budgetSources(p.sources)+'</section>';}
-    if(current.budget_usage){const p=current.budget_usage;body+='<section><h3>当时保存的占用依据</h3><p>总额 '+esc(money(p.limit))+' 元 · 占用 '+esc(money(p.used))+' 元 · 可用 '+esc(money(p.remaining))+' 元 · 保存时间 '+esc(d.recorded_at)+'</p>'+budgetSources(p.sources)+'</section>';}
-    if(current.stock_movement){const m=current.stock_movement;body+='<section><h3>实物流转</h3><p>'+esc(m.item_code+' · '+m.item_name)+' · '+esc(m.warehouse)+'</p>'+table(['日期','数量变动','账面金额变动','来源单'],['<tr>'+td(d.posting_date)+td(d.quantity+' '+m.unit,true)+td(money(d.value),true)+td(d.source_code)+'</tr>'])+(d.value==='0.00'?'<p>本次只变动实物数量，未改变账面金额。</p>':'')+'</section>';}
-    if(current.receivable){const p=current.receivable;body+='<div class="business-metrics">'+[['交付应收',p.total],['退回抵减',p.credit],['已收净额',p.collected],['非现金结算差额',p.settlement],['应收未收',p.outstanding],['待退款',p.refund_due]].map(([label,value])=>'<div><span>'+esc(label)+'（元）</span><strong>'+esc(money(value))+'</strong></div>').join('')+'</div>';}
-    if(current.sale_advance_position){const p=current.sale_advance_position;body+='<section><h3>客户预收余额核对</h3>'+table(['原预收金额','已核销','已退款','未核销'],['<tr>'+td(money(p.total),true)+td(money(p.applied),true)+td(money(p.refunded),true)+td(money(p.unused),true)+'</tr>'])+'</section>';}
-    if(current.native_asset){const n=current.native_asset.data;body+='<section><h3>资产实物台账</h3><p>当前状态：'+esc({available:'可领用',loaned:'领用中',repair:'维修中',lost:'已核准丢失',disposed:'已处置'}[n.status]||'待核对')+' · 位置 '+esc(n.location||'未登记')+'</p>'+table(['日期','办理事项','经办人','说明'],(n.asset_history||[]).map(h=>'<tr>'+td(h.occurred_on||h.at)+td(OfficeBusinessForms.assetActions[h.action]||{fulfill:'验收入库'}[h.action]||'资产变更')+td(h.actor_identity?.display_name||h.actor)+td(h.note)+'</tr>'))+'</section>';}
-    if(window.ErpReact?.has('office-business-detail')){
-      // React renders the action bar, originals, related records and history; the kind-specific
-      // body above stays classic (escaped HTML). Buttons keep using the data-biz delegation.
-      openDialog((labels[k]||'业务记录')+' · '+d.code,'<div id="business-detail-host"></div>','office-business');
-      window.ErpReact.mount('office-business-detail',$('#business-detail-host'),{base,detail:current,
-        permissions:{operator:!!operator(),admin:!!admin(),businessUser:!!profile?.roles.includes('BUSINESS_USER'),payrollAccess:!!profile?.payroll_access},
-        kindLabels:labels,statusLabels,actionLabels,bodyHtml:main,panelsHtml:body.slice(head.length+main.length),balance:current.balance||null});
-      return;
-    }
-    body+='<section><h3>原件</h3><ul>'+(current.originals||[]).map(file=>file.error?'<li>'+esc(file.error)+'</li>':'<li><a href="'+base+'/record/'+k+'/'+encodeURIComponent(row.id)+'/originals/'+encodeURIComponent(file.id)+'">'+esc(file.filename)+'</a> · '+esc(file.reason)+'</li>').join('')+'</ul></section>';
-    if(current.private_originals)body+='<p>薪资原件由有薪资资料权限的管理员保管；本页仅展示核准汇总和资金记录。</p>';
-    if(d.native_claim_id)body+='<p>原费用票据、核准依据和资金原件保留在原报销申请，可通过上方“查看原报销申请”核对。</p>';
-    body+='<section><h3>关联单据与处理凭证</h3>'+table(['类型','编号','状态','查看'],current.related.map(r=>'<tr>'+td(labels[kind(r)]||(kind(r)==='stock_move'?'库存流水':'业务记录'))+td(r.data.code)+td(recordState(r))+'<td>'+btn('open','查看','data-id="'+esc(r.id)+'"')+'</td></tr>'))+'</section>';
-    body+='<section><h3>修改与审批历史</h3>'+table(['历史版本','办理事项','办理人','原因','查看'],current.history.map((h,i)=>'<tr>'+td('修改前第 '+h.data.subject_version+' 版')+td(actionLabels[h.data.action]||'业务变更')+td(h.data.actor.display_name||h.data.actor.username)+td(h.data.reason)+'<td>'+btn('revision','查看修改前内容','data-index="'+i+'"')+'</td></tr>'))+'</section>';
-    openDialog((labels[k]||'业务记录')+' · '+d.code,body,'office-business');
+    const row=current.record,k=kind(row),d=row.data;
+    if(!window.ErpReact?.has('office-business-detail')){notice('页面资源未能加载，请刷新后重试。',true);return;}
+    // React renders the action bar, kind panels, plain actions, originals upload, related records and
+    // history; the kind-specific document body stays classic HTML. Full forms keep the data-biz delegation.
+    openDialog((labels[k]||'业务记录')+' · '+d.code,'<div id="business-detail-host"></div>','office-business');
+    window.ErpReact.mount('office-business-detail',$('#business-detail-host'),{base,detail:current,
+      permissions:{operator:!!operator(),admin:!!admin(),businessUser:!!profile?.roles.includes('BUSINESS_USER'),payrollAccess:!!profile?.payroll_access},
+      kindLabels:labels,statusLabels,actionLabels,bodyHtml:documentBody(row,current.balance),balance:current.balance||null,
+      revisionHtml:current.history.map(h=>documentBody({id:h.data.subject_id,kind:h.data.subject_kind,data:h.data.snapshot})),
+      assetActionLabels:OfficeBusinessForms.assetActions,
+      onSaved:id=>{$('#detail').close();notice('办理结果已保存。');render().then(()=>open(id)).catch(error=>notice(error.message,true));},
+      onReload:id=>{$('#detail').close();notice('原件已保存。');open(id).catch(error=>notice(error.message,true));}});
   }
   function actionDialog(action){
     const row=current.record;
@@ -397,23 +355,6 @@ window.OfficeBusinessUI=(()=>{
     if(action==='award'){if(kind(row)==='sale_quotation'){OfficeSalesForms.open('sale_quotation_award',row);return;}OfficeBusinessForms.open('award',row);return;}
     if(action==='receive'){OfficeBusinessForms.open('receipt',null,{order:row});return;}
     if(action==='deliver'){OfficeBusinessForms.open('sale_delivery',null,{order:row});return;}
-    const dates=['request_void'].includes(action)?'<label>冲销记账日期<input type="date" name="posting_date" value="'+esc(today())+'" required></label>':'';
-    const bank=action==='register'?'<label>银行流水或实际支付凭据编号<input name="bank_reference" maxlength="120" required></label><p>此处登记已经发生的资金结果，不向银行发送付款指令。</p>':'';
-    openDialog(actionLabels[action]+' · '+row.data.code,'<form id="business-action" data-action="'+action+'" data-key="'+esc(key())+'">'+dates+bank+'<label>意见或原因<textarea name="reason" minlength="2" maxlength="1000" required></textarea></label><label class="check-row"><input type="checkbox" required>我已核对原单及本次办理内容</label><button type="submit">'+esc(actionLabels[action])+'</button></form>','office-business');
-  }
-  function budgetSources(rows){return table(['来源单号','原单日期','分配归属','承诺或待入账','已入账金额','占用','计入依据','查看'],rows.map(x=>'<tr>'+td(x.source_code)+td(x.source_date)+td(x.allocation_title)+td(money(x.reserved),true)+td(money(x.recognized),true)+td(money(x.amount),true)+td(x.basis)+'<td>'+btn('open','查看原单','data-id="'+esc(x.source_id)+'"')+'</td></tr>'));}
-  async function act(form){
-    const action=form.dataset.action,row=current.record,valid=scope(true);const data=new FormData(form),fields={};
-    if(action==='request_void')fields.posting_date=data.get('posting_date');
-    if(action==='register')fields.bank_reference=data.get('bank_reference');
-    const result=await api(base+'/record/'+kind(row)+'/'+encodeURIComponent(row.id)+'/actions/'+action,{key:form.dataset.key,version:row.version,reason:data.get('reason'),fields}, {},valid);
-    if(!valid()||!result)return;$('#detail').close();notice('办理结果已保存。');await render();await open(result.id);
-  }
-  async function upload(form){
-    const valid=scope(true),row=current.record,k=kind(row),file=form.elements.file.files[0];if(!file)throw Error('请选择原件。');
-    const response=await fetch(base+'/record/'+k+'/'+encodeURIComponent(row.id)+'/originals',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-CSRF-Token':state.csrf,'X-Command-Key':form.dataset.key,'X-Record-Version':String(row.version),'X-File-Name':encodeURIComponent(file.name),'X-Change-Reason':encodeURIComponent(form.elements.reason.value)},body:file});
-    if(!valid())return;const result=await response.json();if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'上传未完成，请重试。');
-    $('#detail').close();notice('原件已保存。');await open(row.id);
   }
   document.addEventListener('click',event=>{
     const b=event.target.closest('[data-biz]');if(!b||state.page!=='office-business'||b.disabled)return;
@@ -464,16 +405,14 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='refund-sale-advance')await OfficeSalesForms.open('sale_advance',null,{advance:current.record,direction:'refund'});
       else if(action==='native-expense')await OfficeUI.openCase('reimbursement',current.record.data.native_claim_id);
       else if(action==='save-report')await OfficeBusinessForms.open('report',null,{dateFrom,dateTo,filters});
-      else if(action==='revision'){const r=current.history[Number(b.dataset.index)];if(r)openDialog('修改前第 '+r.data.subject_version+' 版',documentBody({id:r.data.subject_id,kind:r.data.subject_kind,data:r.data.snapshot}),'office-business');}
-      else if(action==='upload')openDialog('补充业务原件','<form id="business-upload" data-key="'+esc(key())+'"><label>原件<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" required></label><label>上传说明<textarea name="reason" minlength="2" maxlength="1000" required></textarea></label><button type="submit">保存原件</button></form>','office-business');
     })().catch(error=>notice(error.message,true));
   });
-  document.addEventListener('close',event=>{if(event.target?.id==='detail')window.ErpReact?.unmount('office-business-detail');},true);
+  // The close event is queued; skip it when the drawer was already reopened (e.g. after saving).
+  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open)window.ErpReact?.unmount('office-business-detail');},true);
   document.addEventListener('submit',event=>{
-    const form=event.target;if(state.page!=='office-business'||!['business-search','business-action','business-upload'].includes(form.id))return;event.preventDefault();
+    const form=event.target;if(state.page!=='office-business'||form.id!=='business-search')return;event.preventDefault();
     const buttons=[...form.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);
     (async()=>{if(form.id==='business-search'){const f=new FormData(form);query=f.get('q');status=f.get('status');cursor='';await render();}
-      else if(form.id==='business-action')await act(form);else await upload(form);
     })().catch(error=>notice(error.message,true)).finally(()=>buttons.forEach(x=>x.disabled=false));
   });
   function select({group='',tab:next=''}={}){

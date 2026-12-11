@@ -1,4 +1,7 @@
-import type { BusinessRecord } from '../lib/api';
+import { useState, type FormEvent } from 'react';
+import { businessRecordAction, uploadBusinessOriginal, type BusinessRecord } from '../lib/api';
+import { DetailPanels } from './DetailPanels';
+import { message } from './PeopleTime';
 import { kindOf, recordState } from './BusinessDocuments';
 import { DocumentBody, REACT_BODY_KINDS, type Balance } from './DocumentBody';
 
@@ -7,7 +10,7 @@ export interface RecordDetail {
   record: BusinessRecord;
   actions: string[];
   related: BusinessRecord[];
-  history: { data: { subject_version: number | string; action: string; reason?: string;
+  history: { data: { subject_version: number | string; action: string; reason?: string; subject_id?: string; subject_kind?: string; snapshot?: unknown;
     actor: { display_name?: string; username?: string } } }[];
   originals?: ({ id: string; filename: string; reason?: string } | { error: string })[];
   private_originals?: boolean;
@@ -106,25 +109,57 @@ export interface BusinessDetailProps {
   actionLabels: Record<string, string>;
   /** Classic documentBody() output (escaped), used for kinds React does not render yet. */
   bodyHtml: string;
-  /** Classic kind panels (budget preview, positions, stock movement…), escaped. */
-  panelsHtml?: string;
   balance?: Balance | null;
+  /** Classic documentBody() of each history snapshot, for kinds React does not render yet. */
+  revisionHtml?: string[];
+  /** Labels of native asset ledger actions (OfficeBusinessForms.assetActions). */
+  assetActionLabels?: Record<string, string>;
+  /** After a plain action is saved: the host refreshes its list and opens the resulting record. */
+  onSaved?: (id: string) => void;
+  /** After an original is saved: the host reopens this record. */
+  onReload?: (id: string) => void;
 }
 
-export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, bodyHtml, panelsHtml = '', balance = null }: BusinessDetailProps) {
+/** Actions that open a full classic form instead of the plain reason form. */
+const FORM_ACTIONS = ['edit', 'award', 'receive', 'deliver'];
+type Pending = { kind: 'action'; action: string } | { kind: 'upload' } | null;
+
+export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, bodyHtml, balance = null, revisionHtml = [], assetActionLabels = {},
+  onSaved, onReload }: BusinessDetailProps) {
   const row = detail.record;
   const k = kindOf(row);
   const actions = detailActions(detail, permissions, actionLabels);
   const relatedLabel = (r: BusinessRecord) => kindLabels[kindOf(r)] || (kindOf(r) === 'stock_move' ? '库存流水' : '业务记录');
+  const [pending, setPending] = useState<Pending>(null);
+  const [revision, setRevision] = useState<number | null>(null);
+  /** Plain actions and uploads are handled here; every other button keeps the classic data-biz delegation. */
+  const local = (action: DetailAction): Pending | undefined => {
+    if (action.biz === 'upload') return { kind: 'upload' };
+    if (action.biz === 'action' && action.data?.action && !FORM_ACTIONS.includes(action.data.action)) return { kind: 'action', action: action.data.action };
+    return undefined;
+  };
+  const shown = revision === null ? null : detail.history[revision];
 
   return (
     <div className="business-detail">
       {actions.length > 0 && (
         <div className="actions business-detail-actions" role="toolbar" aria-label="可办理事项">
-          {actions.map((action, index) => (
-            <button key={action.biz + index} type="button" data-biz={action.biz} {...dataAttributes(action.data)}>{action.label}</button>
-          ))}
+          {actions.map((action, index) => {
+            const next = local(action);
+            return next
+              ? <button key={action.biz + index} type="button" aria-pressed={JSON.stringify(pending) === JSON.stringify(next)} onClick={() => setPending(next)}>{action.label}</button>
+              : <button key={action.biz + index} type="button" data-biz={action.biz} {...dataAttributes(action.data)}>{action.label}</button>;
+          })}
         </div>
+      )}
+      {pending?.kind === 'action' && (
+        <ActionForm key={pending.action} label={actionLabels[pending.action] || '办理'} action={pending.action} onCancel={() => setPending(null)}
+          submit={(reason, fields) => businessRecordAction(base, k, row.id, pending.action, row.version, reason, fields)}
+          onDone={(id) => { setPending(null); onSaved?.(id); }} />
+      )}
+      {pending?.kind === 'upload' && (
+        <UploadForm onCancel={() => setPending(null)} submit={(file, reason) => uploadBusinessOriginal(base, k, row.id, file, row.version, reason)}
+          onDone={() => { setPending(null); onReload?.(row.id); }} />
       )}
 
       {REACT_BODY_KINDS.has(k)
@@ -136,7 +171,7 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
         )
         // Escaped by the classic documentBody(); same markup the drawer showed before.
         : <div className="business-detail-body" data-body="classic" dangerouslySetInnerHTML={{ __html: bodyHtml }} />}
-      {panelsHtml && <div className="business-detail-panels" dangerouslySetInnerHTML={{ __html: panelsHtml }} />}
+      <DetailPanels detail={detail} assetActionLabels={assetActionLabels} />
 
       <section>
         <h3>原件</h3>
@@ -191,13 +226,92 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
                   <td>{actionLabels[h.data.action] || '业务变更'}</td>
                   <td>{h.data.actor.display_name || h.data.actor.username}</td>
                   <td>{h.data.reason}</td>
-                  <td><button type="button" data-biz="revision" data-index={String(index)}>查看修改前内容</button></td>
+                  <td><button type="button" aria-expanded={revision === index} onClick={() => setRevision(revision === index ? null : index)}>
+                    {revision === index ? '收起修改前内容' : '查看修改前内容'}</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
+      {shown && (
+        <section className="business-detail-revision" aria-label={'修改前第 ' + shown.data.subject_version + ' 版'}>
+          <h3>修改前第 {shown.data.subject_version} 版</h3>
+          {REACT_BODY_KINDS.has(String(shown.data.subject_kind ?? '').replace('erp_business_', ''))
+            ? <DocumentBody record={{ id: String(shown.data.subject_id ?? ''), kind: String(shown.data.subject_kind ?? ''), version: Number(shown.data.subject_version) || 0,
+              data: (shown.data.snapshot ?? {}) as BusinessRecord['data'] } as BusinessRecord} balance={null} statusLabels={statusLabels} actionLabels={actionLabels} cashPosition={null} />
+            // Escaped by the classic documentBody(), like the dialog it replaces.
+            : <div data-body="classic" dangerouslySetInnerHTML={{ __html: revisionHtml[revision!] ?? '' }} />}
+        </section>
+      )}
     </div>
+  );
+}
+
+/** The classic plain action form: optional 冲销记账日期 / 银行凭据, reason and acknowledgement. */
+function ActionForm({ label, action, submit, onCancel, onDone }: {
+  label: string; action: string; submit: (reason: string, fields: Record<string, unknown>) => Promise<{ id: string }>;
+  onCancel: () => void; onDone: (id: string) => void;
+}) {
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  const [postingDate, setPostingDate] = useState(today);
+  const [bank, setBank] = useState('');
+  const [reason, setReason] = useState('');
+  const [checked, setChecked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <form className="archive-contact-form" aria-label={label} onSubmit={async (e: FormEvent) => {
+      e.preventDefault(); setBusy(true); setError('');
+      const fields: Record<string, unknown> = {};
+      if (action === 'request_void') fields.posting_date = postingDate;
+      if (action === 'register') fields.bank_reference = bank;
+      try { const result = await submit(reason.trim(), fields); onDone(result.id); } catch (err) { setError(message(err, '办理未完成，请核对后重试。')); } finally { setBusy(false); }
+    }}>
+      <h4>{label}</h4>
+      {error && <div className="react-error" role="alert"><p>{error}</p></div>}
+      <div className="business-form-grid">
+        {action === 'request_void' && <label>冲销记账日期<input type="date" required value={postingDate} onChange={(e) => setPostingDate(e.target.value)} /></label>}
+        {action === 'register' && (
+          <>
+            <label>银行流水或实际支付凭据编号<input required maxLength={120} value={bank} onChange={(e) => setBank(e.target.value)} /></label>
+            <p className="business-form-wide">此处登记已经发生的资金结果，不向银行发送付款指令。</p>
+          </>
+        )}
+        <label className="business-form-wide">意见或原因<textarea required minLength={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+        <label className="check-row business-form-wide"><input type="checkbox" required checked={checked} onChange={(e) => setChecked(e.target.checked)} />我已核对原单及本次办理内容</label>
+      </div>
+      <div className="actions">
+        <button type="submit" className="primary" disabled={busy || reason.trim().length < 2 || !checked}>{label}</button>
+        <button type="button" className="quiet" onClick={onCancel}>取消</button>
+      </div>
+    </form>
+  );
+}
+
+/** 补充业务原件. */
+function UploadForm({ submit, onCancel, onDone }: { submit: (file: File, reason: string) => Promise<unknown>; onCancel: () => void; onDone: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <form className="archive-contact-form" aria-label="补充业务原件" onSubmit={async (e: FormEvent) => {
+      e.preventDefault(); setError('');
+      if (!file) { setError('请选择原件。'); return; }
+      setBusy(true);
+      try { await submit(file, reason.trim()); onDone(); } catch (err) { setError(message(err, '上传未完成，请重试。')); } finally { setBusy(false); }
+    }}>
+      <h4>补充业务原件</h4>
+      {error && <div className="react-error" role="alert"><p>{error}</p></div>}
+      <div className="business-form-grid">
+        <label className="business-form-wide">原件<input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+        <label className="business-form-wide">上传说明<textarea required minLength={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+      </div>
+      <div className="actions">
+        <button type="submit" className="primary" disabled={busy || reason.trim().length < 2}>保存原件</button>
+        <button type="button" className="quiet" onClick={onCancel}>取消</button>
+      </div>
+    </form>
   );
 }

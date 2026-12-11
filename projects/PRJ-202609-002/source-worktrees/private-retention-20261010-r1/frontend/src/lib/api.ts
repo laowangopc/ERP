@@ -1247,3 +1247,10 @@ export const integrityDetailUrl = (path: string, id: string, query: string, form
 /** The read-only business summary behind the overview (a large report object; panels read it defensively). */
 export const businessSummary = (query: string, signal?: AbortSignal) =>
   request<Record<string, unknown>>(BUSINESS_CORE + '/summary?' + query, { signal });
+
+/* ------------------------------------------------------------ 业务办理 · 单据详情办理 */
+/** A plain record action (approve, return, submit, register, request_void…) on /record/<kind>/<id>. */
+export const businessRecordAction = (base: string, kind: string, id: string, action: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(`${base}/record/${kind}/${encodeURIComponent(id)}/actions/${action}`, { body: command(fields, version, reason) });
+export const uploadBusinessOriginal = (base: string, kind: string, id: string, file: File, version: number, reason: string) =>
+  uploadPeopleOriginal(`${base}/record/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
