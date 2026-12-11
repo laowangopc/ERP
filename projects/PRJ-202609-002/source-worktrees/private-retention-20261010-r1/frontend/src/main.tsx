@@ -3,6 +3,7 @@ import { AccessRoles } from './pages/AccessRoles';
 import { BudgetForm } from './pages/BudgetForm';
 import { EmployeeAdvanceSourceForm } from './pages/EmployeeAdvanceSourceForm';
 import { SocialPayrollForm } from './pages/SocialPayrollForm';
+import { PayrollAccountingForm } from './pages/PayrollAccountingForm';
 import { BusinessDetail } from './pages/BusinessDetail';
 import { Dictionary } from './pages/Dictionary';
 import { EmployeeArchive } from './pages/EmployeeArchive';
@@ -46,6 +47,7 @@ window.ErpReact = createBridge({
   'office-business-advance-source-form': EmployeeAdvanceSourceForm,
   // 社保公积金规则、参保基数、缴费批次与缴费结果, opened by office_business_forms.js.
   'office-business-social-form': SocialPayrollForm,
+  'office-business-payroll-accounting-form': PayrollAccountingForm,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
   'office-access': AccessRoles,
   'office-dictionary': Dictionary,
