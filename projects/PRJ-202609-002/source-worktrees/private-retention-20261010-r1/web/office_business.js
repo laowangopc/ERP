@@ -235,7 +235,7 @@ window.OfficeBusinessUI=(()=>{
     })().catch(error=>notice(error.message,true));
   });
   // The close event is queued; skip it when the drawer was already reopened (e.g. after saving).
-  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open)window.ErpReact?.unmount('office-business-detail');},true);
+  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open){window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-budget-form');}},true);
   document.addEventListener('submit',event=>{
     const form=event.target;if(state.page!=='office-business'||form.id!=='business-search')return;event.preventDefault();
     const buttons=[...form.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);

@@ -1,5 +1,6 @@
 import { createBridge } from './bridge';
 import { AccessRoles } from './pages/AccessRoles';
+import { BudgetForm } from './pages/BudgetForm';
 import { BusinessDetail } from './pages/BusinessDetail';
 import { Dictionary } from './pages/Dictionary';
 import { EmployeeArchive } from './pages/EmployeeArchive';
@@ -37,6 +38,8 @@ window.ErpReact = createBridge({
   'office-business-overview': BusinessOverview,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
+  // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
+  'office-business-budget-form': BudgetForm,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
   'office-access': AccessRoles,
   'office-dictionary': Dictionary,
