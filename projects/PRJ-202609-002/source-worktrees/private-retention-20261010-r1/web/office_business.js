@@ -155,13 +155,26 @@ window.OfficeBusinessUI=(()=>{
       links:{open:id=>open(id).catch(fail),tab:key=>{tab=key;cursor='';query='';status='';render().catch(fail);},
         saveReport:()=>OfficeBusinessForms.open('report',null,{dateFrom,dateTo,filters}).catch(fail),
         nativeInventoryAdjustment:id=>{const inventory=(summary?.native_inventory?.items||[]).find(x=>x.id===id);if(!inventory){fail(Error('原生盘点来源已刷新，请重新读取经营核对。'));return;}OfficeBusinessForms.open('native_inventory_adjustment',null,{inventory}).catch(fail);},
-        employeeAdvanceAdopt:loanId=>OfficeEmployeeAdvanceForms.open('employee_advance_legacy_adoption',null,{loanId}).catch(fail),
+        employeeAdvanceAdopt:loanId=>{try{openAdvanceSource('employee_advance_legacy_adoption',{loanId});}catch(error){fail(error);}},
         periodSources:(host,data)=>OfficePeriodSources.render(data,host)}});
   }
   async function open(id){
     generation++;const valid=scope();
     try{const result=await api(base+'/record/'+encodeURIComponent(id),undefined,{},valid);if(!valid()||!result)return;current=result;showDetail();}
     catch(error){if(valid())notice(error.message,true);}
+  }
+  // React business forms open in the classic #detail dialog; after saving the host refreshes and opens the record.
+  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form'];
+  function mountForm(page,title,props){
+    if(!window.ErpReact?.has(page))throw Error('页面资源未能加载，请刷新后重试。');
+    openDialog(title,'<div id="business-form-host"></div>','office-business');
+    window.ErpReact.mount(page,$('#business-form-host'),{base,...props,onSaved:result=>OfficeBusinessUI.saved(result).catch(error=>notice(error.message,true))});
+  }
+  const advanceSourceTitles={employee_advance_expense_clearance:'报销核销员工借款',employee_advance_payroll_offset:'工资抵扣员工借款',employee_advance_legacy_adoption:'采用旧员工借款'};
+  function openAdvanceSource(kind,seed={}){
+    if(!advanceSourceTitles[kind])throw Error('未支持的员工借款办理类型。');
+    const id=seed.fundingId||seed.loanId;if(!id)throw Error('缺少员工借款来源编号。');
+    mountForm('office-business-advance-source-form',advanceSourceTitles[kind],{kind,sourceId:id});
   }
   // Body sections other classic modules still render for their own kinds; the rest of every body is React.
   function moduleBody(row){const k=kind(row);
@@ -201,7 +214,7 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='account-mapping')await OfficeBusinessForms.open('account_mapping');
       else if(action==='open')await open(b.dataset.id);
       else if(action==='integrity-detail')await openIntegrityDetail(b.dataset.integrityPath,b.dataset.integrityId,decodeURIComponent(b.dataset.integrityQuery||''));
-      else if(action==='employee-advance-legacy-adopt')await OfficeEmployeeAdvanceForms.open('employee_advance_legacy_adoption',null,{loanId:b.dataset.loanId});
+      else if(action==='employee-advance-legacy-adopt')openAdvanceSource('employee_advance_legacy_adoption',{loanId:b.dataset.loanId});
       else if(action==='advance-request')await OfficePeopleUI.openEmployeeAdvance(b.dataset.id);
       else if(action==='next'){cursor=b.dataset.id;await render();}
       else if(action==='reset'){query='';status='';cursor='';await render();}
@@ -235,7 +248,7 @@ window.OfficeBusinessUI=(()=>{
     })().catch(error=>notice(error.message,true));
   });
   // The close event is queued; skip it when the drawer was already reopened (e.g. after saving).
-  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open){window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-budget-form');}},true);
+  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open){window.ErpReact?.unmount('office-business-detail');FORM_PAGES.forEach(page=>window.ErpReact?.unmount(page));}},true);
   document.addEventListener('submit',event=>{
     const form=event.target;if(state.page!=='office-business'||form.id!=='business-search')return;event.preventDefault();
     const buttons=[...form.querySelectorAll('button')];buttons.forEach(x=>x.disabled=true);
@@ -250,7 +263,7 @@ window.OfficeBusinessUI=(()=>{
   }
   function active(){const found=catalog().find(group=>group.keys.some(x=>x.key===tab));return {tab,label:labels[tab]||'',group:found?.id||'',groupLabel:found?.label||''};}
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
-  return {select,catalog,active,render,open,
+  return {select,catalog,active,render,open,mountForm,openAdvanceSource,
     statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');window.ErpReact?.unmount('office-business-inventory');window.ErpReact?.unmount('office-business-overview');pendingPayroll=null;pendingObligation=null;},openObligation,scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
@@ -286,7 +299,7 @@ window.OfficeBusinessUI=(()=>{
       if($('#detail').open)$('#detail').close();
       state.page='office-business';state.renderedPage='office-business';state.navigationGeneration++;
       document.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page==='office-business'));
-      await render();await OfficeEmployeeAdvanceForms.open(kind,null,seed);
+      await render();openAdvanceSource(kind,seed);
     },
     async openDocument(id){
       if(state.page==='office')OfficeUI.leave();

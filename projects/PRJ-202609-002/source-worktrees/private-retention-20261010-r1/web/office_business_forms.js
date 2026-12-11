@@ -82,7 +82,7 @@ window.OfficeBusinessForms=(()=>{
     const number=++requestNumber,baseGuard=ui().scope(),valid=()=>baseGuard()&&number===requestNumber,profile=ui().profile();if(!profile)return;
     if(kind==='obligation_conclusion')return OfficeConclusionForms.open(row,seed,valid);
     if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return OfficeSocialPayrollForms.open(kind,row,seed,valid);
-    if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return OfficeEmployeeAdvanceForms.open(kind,row,seed,valid);
+    if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return ui().openAdvanceSource(kind,seed);
     if(['native_cash_journal','native_cash_link'].includes(kind))return OfficeCashForms.open(kind,row,seed,valid);
     if(kind==='order_change')return OfficePurchaseChangeForms.open(row,seed,valid);
     if(kind==='period_source_review')return OfficePeriodSources.open(row,seed,valid);
@@ -92,11 +92,8 @@ window.OfficeBusinessForms=(()=>{
     if(['budget','budget_adjustment'].includes(kind)){
       // 预算表单 is React; the host keeps the dialog and the after-save refresh.
       if(kind==='budget_adjustment'&&!(row?.data.budget_id||seed.budget?.id))throw Error('请从已批准的预算发起调整。');
-      if(!window.ErpReact?.has('office-business-budget-form'))throw Error('页面资源未能加载，请刷新后重试。');
-      openDialog((row?'修改':'新建')+ui().labels[kind],'<div id="business-form-host"></div>','office-business');
-      window.ErpReact.mount('office-business-budget-form',$('#business-form-host'),{base:ui().base,kind,row,budgetId:seed.budget?.id||null,
-        masters:profile.masters,historicalMasters:profile.historical_masters,kindLabel:ui().labels[kind],onSaved:result=>ui().saved(result).catch(error=>notice(error.message,true))});
-      return;
+      return ui().mountForm('office-business-budget-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,budgetId:seed.budget?.id||null,
+        masters:profile.masters,historicalMasters:profile.historical_masters,kindLabel:ui().labels[kind]});
     }
     if(['payroll_accrual','payroll_settlement'].includes(kind))return OfficePayrollForms.open(kind,row,seed,valid);
     if(['service_accrual','service_credit'].includes(kind))return OfficeServiceForms.open(kind,row,seed,valid);
