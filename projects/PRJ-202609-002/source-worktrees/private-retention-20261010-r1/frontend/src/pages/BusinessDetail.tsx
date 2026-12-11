@@ -3,7 +3,7 @@ import { businessRecordAction, uploadBusinessOriginal, type BusinessRecord } fro
 import { DetailPanels } from './DetailPanels';
 import { message } from './PeopleTime';
 import { kindOf, recordState } from './BusinessDocuments';
-import { DocumentBody, REACT_BODY_KINDS, type Balance } from './DocumentBody';
+import { DocumentBody, type Balance } from './DocumentBody';
 
 /** What `/record/<id>` returns (only the parts the drawer itself reads). */
 export interface RecordDetail {
@@ -107,11 +107,9 @@ export interface BusinessDetailProps {
   kindLabels: Record<string, string>;
   statusLabels: Record<string, string>;
   actionLabels: Record<string, string>;
-  /** Classic documentBody() output (escaped), used for kinds React does not render yet. */
-  bodyHtml: string;
   balance?: Balance | null;
-  /** Classic documentBody() of each history snapshot, for kinds React does not render yet. */
-  revisionHtml?: string[];
+  /** Escaped body section other classic modules render for their own kinds (公司往来终结、资金流水、期末来源). */
+  moduleBody?: (record: BusinessRecord) => string;
   /** Labels of native asset ledger actions (OfficeBusinessForms.assetActions). */
   assetActionLabels?: Record<string, string>;
   /** After a plain action is saved: the host refreshes its list and opens the resulting record. */
@@ -124,7 +122,7 @@ export interface BusinessDetailProps {
 const FORM_ACTIONS = ['edit', 'award', 'receive', 'deliver'];
 type Pending = { kind: 'action'; action: string } | { kind: 'upload' } | null;
 
-export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, bodyHtml, balance = null, revisionHtml = [], assetActionLabels = {},
+export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, balance = null, moduleBody, assetActionLabels = {},
   onSaved, onReload }: BusinessDetailProps) {
   const row = detail.record;
   const k = kindOf(row);
@@ -162,15 +160,10 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
           onDone={() => { setPending(null); onReload?.(row.id); }} />
       )}
 
-      {REACT_BODY_KINDS.has(k)
-        ? (
-          <div className="business-detail-body" data-body="react">
-            <DocumentBody record={row} balance={balance} statusLabels={statusLabels} actionLabels={actionLabels}
-              cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
-          </div>
-        )
-        // Escaped by the classic documentBody(); same markup the drawer showed before.
-        : <div className="business-detail-body" data-body="classic" dangerouslySetInnerHTML={{ __html: bodyHtml }} />}
+      <div className="business-detail-body" data-body="react">
+        <DocumentBody record={row} balance={balance} statusLabels={statusLabels} actionLabels={actionLabels} assetActionLabels={assetActionLabels}
+          moduleBody={moduleBody} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
+      </div>
       <DetailPanels detail={detail} assetActionLabels={assetActionLabels} />
 
       <section>
@@ -237,11 +230,9 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
       {shown && (
         <section className="business-detail-revision" aria-label={'修改前第 ' + shown.data.subject_version + ' 版'}>
           <h3>修改前第 {shown.data.subject_version} 版</h3>
-          {REACT_BODY_KINDS.has(String(shown.data.subject_kind ?? '').replace('erp_business_', ''))
-            ? <DocumentBody record={{ id: String(shown.data.subject_id ?? ''), kind: String(shown.data.subject_kind ?? ''), version: Number(shown.data.subject_version) || 0,
-              data: (shown.data.snapshot ?? {}) as BusinessRecord['data'] } as BusinessRecord} balance={null} statusLabels={statusLabels} actionLabels={actionLabels} cashPosition={null} />
-            // Escaped by the classic documentBody(), like the dialog it replaces.
-            : <div data-body="classic" dangerouslySetInnerHTML={{ __html: revisionHtml[revision!] ?? '' }} />}
+          <DocumentBody record={{ id: String(shown.data.subject_id ?? ''), kind: String(shown.data.subject_kind ?? ''), version: Number(shown.data.subject_version) || 0,
+            data: (shown.data.snapshot ?? {}) as BusinessRecord['data'] } as BusinessRecord} balance={null} statusLabels={statusLabels} actionLabels={actionLabels}
+            assetActionLabels={assetActionLabels} moduleBody={moduleBody} cashPosition={null} />
         </section>
       )}
     </div>

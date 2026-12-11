@@ -66,7 +66,7 @@ describe('detailActions', () => {
 describe('BusinessDetail', () => {
   it('renders actions for delegation, the classic body, originals, related records and history', () => {
     render(<BusinessDetail base="/b" permissions={operator} kindLabels={{ bill: '应付发票', journal: '记账凭证' }}
-      statusLabels={{ posted: '已记账' }} actionLabels={actionLabels} bodyHtml='<p class="business-total">单据总额：1,000.00 元</p>'
+      statusLabels={{ posted: '已记账' }} actionLabels={actionLabels}
       detail={detail('bill', { status: 'posted' }, {
         originals: [{ id: 'f1', filename: '发票.pdf', reason: '原始发票' }, { error: '原件校验未通过' }],
         related: [{ id: 'j1', kind: 'erp_business_journal', version: 1, data: { code: 'JV-1', status: 'posted' } },
@@ -86,14 +86,14 @@ describe('BusinessDetail', () => {
   });
 });
 
-describe('BusinessDetail classic body', () => {
-  it('keeps the classic HTML body for kinds not migrated yet and renders kind panels in React', () => {
+describe('BusinessDetail body and panels', () => {
+  it('renders every kind body in React and the kind panels', () => {
     render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
-      bodyHtml='<p>凭证正文</p>'
-      detail={detail('budget', { status: 'approved' }, { budget_position: { basis: '按月控制', limit: '1000', used: '400', remaining: '600',
+      detail={detail('budget', { status: 'approved', month: '2026-11', purpose: 'purchase', lines: [{ title: '行政', amount: '1000', references: {} }] }, { budget_position: { basis: '按月控制', limit: '1000', used: '400', remaining: '600',
         lines: [{ title: '行政', references: { project: { name: '项目甲' } }, limit: '1000', used: '400', remaining: '600' }],
         sources: [{ source_id: 'src1', source_code: 'PO-1', source_date: '2026-11-01', allocation_title: '行政', reserved: '0', recognized: '400', amount: '400', basis: '已入账' }] } } as Partial<RecordDetail>)} />);
-    expect(document.querySelector('[data-body="classic"]')?.textContent).toBe('凭证正文');
+    expect(document.querySelector('[data-body="classic"]')).toBeNull();
+    expect(screen.getByText('预算月份：2026-11 · 采购承诺')).toBeTruthy();
     expect(screen.getByText('额度核对')).toBeTruthy();
     expect(screen.getByText('总额 1,000.00 元 · 当前占用 400.00 元 · 可用 600.00 元')).toBeTruthy();
     expect(screen.getByText('项目甲')).toBeTruthy();
@@ -101,7 +101,7 @@ describe('BusinessDetail classic body', () => {
   });
 
   it('shows stock movement and native asset ledger panels', () => {
-    render(<BusinessDetail base="/b" permissions={reviewer} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels} bodyHtml=""
+    render(<BusinessDetail base="/b" permissions={reviewer} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
       assetActionLabels={{ loan: '领用' }}
       detail={detail('stock_move', { posting_date: '2026-11-02', quantity: '-2', value: '0.00', source_code: 'CK-1' }, {
         stock_movement: { item_code: 'SKU', item_name: '纸', warehouse: '一号仓', unit: '包' },
@@ -127,7 +127,7 @@ describe('BusinessDetail actions in React', () => {
   it('submits a plain action with the reversal date and reports the new record', async () => {
     stub();
     const onSaved = vi.fn();
-    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels} bodyHtml=""
+    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
       onSaved={onSaved} detail={detail('journal', { status: 'posted' }, { actions: ['request_void', 'edit'] })} />);
     expect(screen.getByRole('button', { name: '修改' }).getAttribute('data-biz')).toBe('action');
     const voidButton = screen.getByRole('button', { name: '申请冲销' });
@@ -145,7 +145,7 @@ describe('BusinessDetail actions in React', () => {
 
   it('asks for the bank reference when registering a payment', async () => {
     stub();
-    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={{ register: '登记已付款' }} bodyHtml=""
+    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={{ register: '登记已付款' }}
       detail={detail('payment', { status: 'approved' }, { actions: ['register'] })} />);
     fireEvent.click(screen.getByRole('button', { name: '登记已付款' }));
     const form = screen.getByRole('form', { name: '登记已付款' });
@@ -160,7 +160,7 @@ describe('BusinessDetail actions in React', () => {
   it('uploads an original and asks the host to reopen the record', async () => {
     stub();
     const onReload = vi.fn();
-    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels} bodyHtml=""
+    render(<BusinessDetail base="/b" permissions={operator} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
       onReload={onReload} detail={detail('bill', { status: 'posted' })} />);
     fireEvent.click(screen.getByRole('button', { name: '补充原件' }));
     const form = screen.getByRole('form', { name: '补充业务原件' });
@@ -175,15 +175,15 @@ describe('BusinessDetail actions in React', () => {
   });
 
   it('shows the content before a change in the page', () => {
-    render(<BusinessDetail base="/b" permissions={reviewer} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels} bodyHtml=""
-      revisionHtml={['<p>旧凭证正文</p>', '']}
+    render(<BusinessDetail base="/b" permissions={reviewer} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
+      moduleBody={(r) => '<p>旧流水正文 ' + r.data.code + '</p>'}
       detail={detail('journal', { status: 'posted' }, { history: [
-        { data: { subject_version: 1, action: 'edit', reason: '更正', actor: { display_name: '张三' }, subject_kind: 'erp_business_journal', snapshot: {} } },
+        { data: { subject_version: 1, action: 'edit', reason: '更正', actor: { display_name: '张三' }, subject_kind: 'erp_business_native_cash_journal', snapshot: { code: 'CJ-1' } } },
         { data: { subject_version: 2, action: 'edit', reason: '再改', actor: { display_name: '李四' }, subject_kind: 'erp_business_order', subject_id: 'r-1', snapshot: { code: 'PO-OLD' } } },
       ] })} />);
     const buttons = screen.getAllByRole('button', { name: '查看修改前内容' });
     fireEvent.click(buttons[0]);
-    expect(within(screen.getByRole('region', { name: '修改前第 1 版' })).getByText('旧凭证正文')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '修改前第 1 版' })).getByText('旧流水正文 CJ-1')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '收起修改前内容' }));
     expect(screen.queryByRole('region', { name: '修改前第 1 版' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: '查看修改前内容' })[1]);

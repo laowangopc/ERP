@@ -163,80 +163,12 @@ window.OfficeBusinessUI=(()=>{
     try{const result=await api(base+'/record/'+encodeURIComponent(id),undefined,{},valid);if(!valid()||!result)return;current=result;showDetail();}
     catch(error){if(valid())notice(error.message,true);}
   }
-  function refLabel(refs){return Object.values(refs||{}).filter(Boolean).map(x=>x.name).join(' · ');}
-  function documentBody(row,balance=null){
-    const d=row.data,k=kind(row);let body='<dl class="business-facts"><div><dt>单据编号</dt><dd>'+esc(d.code)+'</dd></div><div><dt>办理状态</dt><dd>'+esc(recordState(row))+'</dd></div><div><dt>登记人</dt><dd>'+esc(d.created_by?.display_name||d.created_by?.username||'—')+'</dd></div><div><dt>业务日期</dt><dd>'+esc(d.posting_date||d.effective_on||d.order_date||d.requested_date||d.quoted_on||d.quoted_date||d.month||'—')+'</dd></div></dl>';
-    if(d.title)body+='<h3>'+esc(d.title)+'</h3>';
-    if(d.name)body+='<h3>'+esc(d.name)+'</h3>';
-    if(d.accounting_effect==='no_amount')body+='<p>本次未产生金额变动，原单、数量和办理记录已保留。</p>';
-    if(d.customer)body+='<p>客户：'+esc(d.customer.code+' · '+d.customer.name)+'</p>';
-    if(k==='sale_quotation')body+='<p>报价有效期至：'+esc(d.valid_until||'待核对')+'</p>';
-    if(d.quotation_id)body+='<p>来源销售报价：'+esc(d.quotation_code||d.quotation_id)+' · 保存报价版本 '+esc(d.quotation_version||'—')+'</p>';
-    if(d.references)body+='<p>'+esc(refLabel(d.references))+'</p>';
-    if(d.invoice_number)body+='<p>发票或结算单号：'+esc(d.invoice_number)+' · 到期日 '+esc(d.due_date)+'</p>';
-    if(d.delivery_reference)body+='<p>送货单号：'+esc(d.delivery_reference)+' · 来源订单 '+esc(d.order_code)+'</p>';
-    if(d.target_code)body+='<p>原单：'+esc(d.target_code)+'</p>';
-    if(k==='bill_correction'){
-      body+='<p>更正对象：'+esc(d.target_code||d.target_id||'—')+' · 原版本 '+esc(d.target_version??'—')+'</p>';
-      if(d.replacement_code)body+='<p>更正结果：原发票已保留并冲销，替换发票 '+esc(d.replacement_code)+' 已记账。</p>';
-      if(d.reversal_journal_id)body+='<p>原凭证反向凭证：'+esc(d.reversal_journal_id)+'</p>';
-    }
-    if(k==='stock_correction'){
-      body+='<p>更正对象：'+esc(d.target_code||d.target_id||'—')+' · 原版本 '+esc(d.target_version??'—')+'</p>';
-      if(d.replacement_code)body+='<p>更正结果：原库存单已保留并冲销，替换库存单 '+esc(d.replacement_code)+' 已记账。</p>';
-      if(d.reversal_journal_id)body+='<p>原凭证反向凭证：'+esc(d.reversal_journal_id)+'</p>';
-    }
-    if(d.bank_reference)body+='<p>资金凭据编号：'+esc(d.bank_reference)+'</p>';
-    if(k==='sale_advance')body+='<p>办理类型：'+(d.direction==='refund'?'原客户预收退款':'客户预收登记')+(d.advance_code?' · 原预收 '+esc(d.advance_code)+' · 原预收版本 '+esc(d.advance_version||'—'):'')+'</p>';
-    if(k==='sale_advance_apply')body+='<p>原客户预收：'+esc(d.advance_code||d.advance_id)+' · 交付应收：'+esc(d.delivery_code||d.delivery_id)+' · 预收版本 '+esc(d.advance_version||'—')+' · 交付版本 '+esc(d.delivery_version||'—')+'</p><p>本次只转出客户预收并核销交付应收，不新增银行资金。</p>';
-    if(k==='obligation_conclusion')body+=OfficeConclusionForms.documentBody(row);
-    if(['native_cash_journal','native_cash_link'].includes(k))body+=OfficeCashForms.documentBody(row);
-    if(['period_source_review','period_source_receipt'].includes(k))body+=OfficePeriodSources.documentBody(row);
-    if(d.native_claim_code)body+='<p>原报销申请：'+esc(d.native_claim_code)+' · 报销人 '+esc(d.claimant)+'</p>';
-    if(d.native_cash_reference)body+='<p>实际资金凭据：'+esc(d.native_cash_reference)+' · 原账户 '+esc(d.native_cash_account)+'</p>';
-    if(d.release_code)body+='<p>核准薪资汇总：'+esc(d.release_code)+' · 工资月份 '+esc(d.payroll_period)+'</p>';
-    if(d.native_obligation_code)body+='<p>原公司往来：'+esc(d.native_obligation_code)+' · 对方 '+esc(d.party_name)+' · '+(d.direction==='payable'?'应付':'应收')+'</p>';
-    if(k==='payroll_accrual')body+=table(['项目','金额（元）'],[['工资收入总额',d.gross],['原批次扣款',d.deductions],['减少费用扣款',d.expense_reduction],['单位承担部分',d.employer_contribution],['应付工资净额',d.net],['人员款项待缴',d.withheld_due]].map(([n,v])=>'<tr>'+td(n)+td(money(v),true)+'</tr>'));
-    if(d.direction&&!['sale_advance','service_accrual','service_credit','obligation_cash','service_advance_apply','purchase_advance','settlement_adjustment','native_cash_journal','native_cash_link'].includes(k))body+='<p>办理类型：'+(k==='payroll_settlement'?(({salary:'工资净额',withheld:'人员待缴款',other_deductions:'其他扣款待结算'}[d.liability])+(d.direction==='refund'?'收回':'付款登记')):k==='sale_collection'?(d.direction==='refund'?'客户退款登记':'客户收款登记'):k==='expense_settlement'?(d.direction==='refund'?'报销退款入账':'报销付款入账'):(d.direction==='refund'?'供应商退款登记':'采购付款登记'))+'</p>';
-    if(d.return_reference)body+='<p>退回凭据：'+esc(d.return_reference)+(d.credit_reference?' · 红字或抵减凭据 '+esc(d.credit_reference):'')+'</p>';
-    if(d.operation)body+='<p>'+(k==='budget_usage'?'预算办理：'+esc(actionLabels[d.operation]||'业务办理'):'库存办理：'+esc({issue:'领用',loss:'盘亏',transfer:'调拨',gain:'盘盈',opening:'期初登记'}[d.operation]||'库存核对'))+'</p>';
-    if(d.native_stock_source){const source=d.native_stock_source;body+='<section><h3>原生盘点来源</h3><p>库存记录 '+esc(source.stock_id)+' · 盘点 '+esc(source.count_id)+' · 原生版本 '+esc(source.stock_version)+' · 预期 '+esc(source.expected)+' · 实数 '+esc(source.counted)+' · 差异 '+esc(source.difference)+'</p><p>本次库存调整引用原生盘点记录，原生库存事件、原件和历史仍保留在原工作区。</p></section>';}
-    if(d.asset_code)body+='<p>资产编号：'+esc(d.asset_code)+'</p>';
-    if(d.life_months)body+='<p>预计使用 '+esc(d.life_months)+' 个月 · 预计残值 '+esc(money(d.residual_value))+' 元 · 从 '+esc(d.depreciation_start)+' 起按月计提</p>';
-    if(d.carrying_value)body+='<p>处置前账面净值 '+esc(money(d.carrying_value))+' 元 · 已登记回收款 '+esc(money(d.proceeds))+' 元</p>';
-    if(d.native_fields)body+='<p>资产办理：'+esc(OfficeBusinessForms.assetActions[d.native_fields.action]||'资产核对')+' · '+esc(d.native_fields.occurred_on)+'</p>';
-    if(balance)body+='<div class="business-metrics">'+[['原单总额',balance.total],['实际资金与预付核销净额',balance.paid],['退货抵扣',balance.credit],['非现金结算差额',balance.settlement],['未付',balance.outstanding],['待退款',balance.refund_due]].map(([name,n])=>'<div><span>'+name+'（元）</span><strong>'+esc(money(n))+'</strong></div>').join('')+'</div>';
-    if(k==='order_change'){
-      const old=new Map(d.order_snapshot.data.lines.map(x=>[x.id,x])),updated=new Map(d.lines.map(x=>[x.id,x]));
-      body+='<p>原订单 '+esc(d.order_code)+' · 变更日期 '+esc(d.effective_on)+' · '+(d.status==='approved'?'审批已通过，原订单现按本次变更执行。':'本次尚未生效，原订单继续按原约定执行。')+'</p>'+table(['采购明细','原数量','变更后数量','原未税单价（元）','新未税单价（元）','原未税金额（元）','新未税金额（元）'],[...new Set([...old.keys(),...updated.keys()])].map(id=>{const a=old.get(id),b=updated.get(id);return '<tr>'+td((b||a).item_name)+td(a?.quantity??'—',true)+td(b?.quantity??'移除未履约行',true)+td(a?.unit_price??'—',true)+td(b?.unit_price??'—',true)+td(a?money(a.net):'—',true)+td(b?money(b.net):'—',true)+'</tr>';}));
-    }
-    if(d.lines&&['service_accrual','service_credit'].includes(k))body+=table(['原分期','实际履约或抵减内容','未税金额','税额','含税核准金额'],d.lines.map(x=>'<tr>'+td(x.term_key)+td(x.description)+td(money(x.net),true)+td(money(x.tax),true)+td(money(x.gross),true)+'</tr>'));
-    else if(d.lines&&k==='expense_accrual')body+=table(['费用日期','类别','商家','说明','核准金额','核准意见'],d.lines.map(x=>'<tr>'+td(x.expense_on)+td(x.category)+td(x.merchant)+td(x.description)+td(money(x.amount),true)+td(x.approval_reason||'按原申请核准')+'</tr>'));
-    else if(d.lines&&k==='asset_depreciation')body+=table(['资产编号','名称','原值','以前累计折旧','本次折旧'],d.lines.map(x=>'<tr>'+td(x.asset_code)+td(x.title)+td(money(x.cost),true)+td(money(x.prior_depreciation),true)+td(money(x.amount),true)+'</tr>'));
-    else if(d.lines&&['budget','budget_adjustment'].includes(k))body+='<p>预算月份：'+esc(d.month)+' · '+esc({purchase:'采购承诺',expense:'费用入账'}[d.purpose])+'</p>'+table(['分配名称','归属范围','分配额度（元）'],d.lines.map(x=>'<tr>'+td(x.title)+td(refLabel(x.references))+td(money(x.amount),true)+'</tr>'));
-    else if(k==='profit_close')body+='<p>结转月份：'+esc(d.month)+' · 权益科目 '+esc(d.result_account+' · '+d.result_account_name)+' · 结转净利润 '+esc(money(d.profit))+' 元</p><p>'+esc(d.basis)+'</p>'+table(['原科目','名称','原借方净余额','归属'],d.lines.map(x=>'<tr>'+td(x.account)+td(x.name)+td(money(x.balance),true)+td(refLabel(x.references))+'</tr>'));
-    else if(d.lines&&['stock_document','stock_correction'].includes(k))body+=table(['品目','出库仓库','调入仓库','批次','数量','来源版本','调入仓库版本','账面金额'],d.lines.map(x=>'<tr>'+td(x.item_name||'库存品目')+td(x.warehouse_name||'—')+td(x.to_warehouse_name||'—')+td(x.lot_id||'—')+td((x.quantity||'')+' '+(x.unit||''),true)+td((x.item_version??'—')+' / '+(x.warehouse_version??'—'))+td(x.to_warehouse_version??'—')+td(x.inventory_net||x.unit_cost||'—',true)+'</tr>'));
-    else if(d.lines&&!['order_change','settlement_adjustment','expense_commitment','obligation_conclusion'].includes(k))body+=table(['品目或来源','数量','未税单价','未税金额','税额','关联依据'],d.lines.map(x=>'<tr>'+td(x.item_name||x.receipt_code||'业务明细')+td((x.quantity||'')+' '+(x.unit||''),true)+td(x.unit_price||'—',true)+td(x.net||x.inventory_net||'—',true)+td(x.tax||'—',true)+td(x.receipt_code||refLabel(x.references)||'—')+'</tr>'));
-    if(k==='expense_commitment')body+='<p>原报销 '+esc(d.native_claim_code)+' · 申请预算月份 '+esc(d.month)+' · '+esc(d.basis_kind==='cash_floor'?'保留原实际资金对应预算':'申请或核准金额预留')+'</p><p>费用提交入账或入账后，由费用来源替换本预留，不重复计算；当前占用以预算来源表为准。</p>'+table(['原费用明细','预留金额（元）','归属'],d.lines.map(x=>'<tr>'+td(x.description)+td(money(x.amount),true)+td(refLabel(x.references))+'</tr>'));
-    if(k==='settlement_adjustment')body+='<p>'+esc(d.direction==='reduce_due'?(d.domain==='payable'?'对方减免应付款':'本方减免应收款'):(d.domain==='payable'?'本方放弃待收退款':'对方减免待退客户款'))+' · 核对编号 '+esc(d.reference)+' · '+esc({rounding:'结算抹零',agreement:'结算协议减免',uncollectible:'经核准不再追收'}[d.reason_kind])+'</p><p>差额科目：'+esc(d.difference_account+' · '+d.difference_account_name)+'</p><p>本次只核销有依据的非现金余额，不改原票金额、税额或银行收付款。</p>'+table(['原结算明细','非现金差额（元）','原单归属'],d.lines.map(x=>'<tr>'+td(x.description)+td(money(x.amount),true)+td(refLabel(x.references))+'</tr>'));
-    if(k==='purchase_advance')body+='<p>'+esc(d.direction==='pay'?'库存采购预付':'原采购预付款退回')+' · 原订单 '+esc(d.order_code)+(d.advance_code?' · 原预付款 '+esc(d.advance_code):'')+'</p>'+(d.direction==='refund'?'<p>本次未用款退回 '+esc(money(d.unused_refund))+' 元</p>'+table(['原核销单','原发票','本次核销款退回（元）'],d.applications.map(x=>'<tr>'+td(x.application_code)+td(x.bill_code)+td(money(x.amount),true)+'</tr>')):'');
-    if(k==='purchase_advance_apply')body+='<p>原预付款 '+esc(d.advance_code)+' · 原订单 '+esc(d.order_code)+' · 核销发票 '+esc(d.bill_code)+'</p><p>本次只核销原预付款，不再登记银行付款或费用。</p>';
-    if(k==='obligation_cash')body+='<p>原流水 '+esc(d.native_cash_reference)+' · 原分期 '+esc(d.term_key)+' · '+esc(({payment:'付款',receipt:'收款',refund_in:'付款收回',refund_out:'退回收款'})[d.direction])+' · 履约核销 '+esc(money(d.applied))+' 元 · 预付预收或退回 '+esc(money(d.advance))+' 元</p>'+table(['对应履约单','原分期','核销或退回金额'],d.applications.map(x=>'<tr>'+td(x.accrual_code)+td(x.term_key)+td(money(x.amount),true)+'</tr>'));
-    if(current?.cash_position)body+='<p>当前未核销的原预付或预收 '+esc(money(current.cash_position.advance))+' 元</p>';
-    if(d.entries)body+=table(['摘要','科目','借方（元）','贷方（元）'],d.entries.map(x=>'<tr>'+td(x.summary)+td(x.account)+td(money(x.debit),true)+td(money(x.credit),true)+'</tr>'));
-    if(d.closing_receipt)body+='<p>本次结账核对的损益结转：'+esc(d.closing_receipt.profit_close_code)+'。结账时的财务核对结果已保留，更正通过新的反结账与结转申请办理。</p>';
-    if(d.allocations){
-      const supplierRefund=k==='payment'&&d.direction==='refund';
-      if(k==='payment'&&d.correction_of)body+='<p>付款更正原单：'+esc(d.correction_of_code||d.correction_of)+' · 原版本 '+esc(d.correction_of_version??'历史缺来源版本')+'。原付款必须先完成批准冲销并保留反向凭证。</p>';
-      const columns=[k==='sale_collection'?'交付应收单号':'应付单号','金额（元）'];
-      if(supplierRefund)columns.push('退款对应的原付款');
-      body+=table(columns,d.allocations.map(x=>'<tr>'+td(x.delivery_code||x.bill_code)+td(money(x.amount),true)+
-        (supplierRefund?'<td>'+(x.refund_of?btn('open',x.refund_of_code||'查看原付款','data-id="'+esc(x.refund_of)+'"'):'历史退款未指定原付款')+'</td>':'')+'</tr>'));
-    }
-    if(amount(row))body+='<p class="business-total">'+(k==='order_change'?'变更后订单含税合计：':k==='obligation_conclusion'?'本次取消未履行余量：':'单据总额：')+esc(money(amount(row)))+' 元</p>';
-    if(d.approval)body+='<p>审批人：'+esc(d.approval.display_name||d.approval.username)+' · '+esc(d.approval_reason||'已核对并批准')+'</p>';
-    if(d.reason||d.note||d.last_reason)body+='<p>说明：'+esc(d.last_reason||d.reason||d.note)+'</p>';
-    return body;
+  // Body sections other classic modules still render for their own kinds; the rest of every body is React.
+  function moduleBody(row){const k=kind(row);
+    if(k==='obligation_conclusion')return OfficeConclusionForms.documentBody(row);
+    if(['native_cash_journal','native_cash_link'].includes(k))return OfficeCashForms.documentBody(row);
+    if(['period_source_review','period_source_receipt'].includes(k))return OfficePeriodSources.documentBody(row);
+    return '';
   }
   function showDetail(){
     const row=current.record,k=kind(row),d=row.data;
@@ -246,8 +178,7 @@ window.OfficeBusinessUI=(()=>{
     openDialog((labels[k]||'业务记录')+' · '+d.code,'<div id="business-detail-host"></div>','office-business');
     window.ErpReact.mount('office-business-detail',$('#business-detail-host'),{base,detail:current,
       permissions:{operator:!!operator(),admin:!!admin(),businessUser:!!profile?.roles.includes('BUSINESS_USER'),payrollAccess:!!profile?.payroll_access},
-      kindLabels:labels,statusLabels,actionLabels,bodyHtml:documentBody(row,current.balance),balance:current.balance||null,
-      revisionHtml:current.history.map(h=>documentBody({id:h.data.subject_id,kind:h.data.subject_kind,data:h.data.snapshot})),
+      kindLabels:labels,statusLabels,actionLabels,balance:current.balance||null,moduleBody,
       assetActionLabels:OfficeBusinessForms.assetActions,
       onSaved:id=>{$('#detail').close();notice('办理结果已保存。');render().then(()=>open(id)).catch(error=>notice(error.message,true));},
       onReload:id=>{$('#detail').close();notice('原件已保存。');open(id).catch(error=>notice(error.message,true));}});
@@ -320,8 +251,7 @@ window.OfficeBusinessUI=(()=>{
   function active(){const found=catalog().find(group=>group.keys.some(x=>x.key===tab));return {tab,label:labels[tab]||'',group:found?.id||'',groupLabel:found?.label||''};}
   function catalog(roles=state.identity?.roles||[]){const isStaff=profile?staff():roles.some(x=>['ADMIN','OPERATOR','REVIEWER'].includes(x));const visible=visibleKeys(isStaff,!!profile?.payroll_access);return groupCatalog.map(group=>({id:group.id,label:group.label,hint:group.hint,keys:group.keys.filter(key=>visible.includes(key)).map(key=>({key,label:labels[key]}))})).filter(group=>group.keys.length);}
   return {select,catalog,active,render,open,
-    // Parity checks for the React document body (read-only, no state change).
-    documentBodyHtml:(row,balance=null)=>documentBody(row,balance),statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');window.ErpReact?.unmount('office-business-inventory');window.ErpReact?.unmount('office-business-overview');pendingPayroll=null;pendingObligation=null;},openObligation,scope,base,labels,money,table,td,
+    statusLabels,actionLabels,leave(){generation++;current=null;window.ErpReact?.unmount('office-business-documents');window.ErpReact?.unmount('office-business-detail');window.ErpReact?.unmount('office-business-payroll');window.ErpReact?.unmount('office-business-obligations');window.ErpReact?.unmount('office-business-inventory');window.ErpReact?.unmount('office-business-overview');pendingPayroll=null;pendingObligation=null;},openObligation,scope,base,labels,money,table,td,
     async openPayroll(id=null){
       if(state.page==='office-people'&&window.OfficePeopleUI)OfficePeopleUI.leave();
       if($('#detail').open)$('#detail').close();
