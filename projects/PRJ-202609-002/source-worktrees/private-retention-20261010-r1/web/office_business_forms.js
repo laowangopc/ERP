@@ -97,7 +97,8 @@ window.OfficeBusinessForms=(()=>{
     }
     if(['payroll_accrual','payroll_settlement'].includes(kind))return ui().mountForm('office-business-payroll-accounting-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,accrualId:seed.accrual?.id||null,
       masters:profile.masters,accounts:profile.accounts,kindLabel:ui().labels[kind]});
-    if(['service_accrual','service_credit'].includes(kind))return OfficeServiceForms.open(kind,row,seed,valid);
+    if(['service_accrual','service_credit'].includes(kind))return ui().mountForm('office-business-service-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,sourceId:(kind==='service_accrual'?seed.sourceId:seed.accrual?.id)||null,
+      masters:profile.masters,historicalMasters:profile.historical_masters,customers:profile.customers,kindLabel:ui().labels[kind]});
     if(['obligation_cash','service_advance_apply'].includes(kind))return OfficeServiceCashForms.open(kind,row,seed,valid);
     const c={kind,row,seed,profile,sources:{},lots:[],operation:row?.data.operation||'issue'};
     if(['bill','bill_correction','return'].includes(kind))c.sources.receipt=await sources('receipt',valid);

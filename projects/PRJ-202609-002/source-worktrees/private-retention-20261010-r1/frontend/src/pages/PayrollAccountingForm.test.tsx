@@ -116,4 +116,18 @@ describe('PayrollAccountingForm', () => {
     expect(post.url).toBe('/b/record/payroll_accrual/d1/actions/edit');
     expect(post.body).toMatchObject({ version: 6, fields: { release_id: 'r5', release_version: 3, posting_date: '2026-10-30' } });
   });
+  it('shows its own check when the correction code matches no cancelled payment', async () => {
+    const accrual = rec('a1', { code: 'PA-1', payroll_period: '2026-10', net: '9800.00' }, 4);
+    const calls = mockApi((url) => (url.includes('/documents/payroll_accrual') ? { items: [accrual] } : { items: [] }));
+    render(<PayrollAccountingForm base="/b" kind="payroll_settlement" masters={masters} accounts={accounts} kindLabel="薪资付款与收回" onSaved={vi.fn()} />);
+    const form = await screen.findByRole('form', { name: '新建薪资付款与收回' });
+    change(within(form).getByLabelText('已入账薪资汇总'), 'a1');
+    change(within(form).getByLabelText('本次金额（元）'), '10');
+    change(within(form).getByLabelText('银行科目'), '1002');
+    change(within(form).getByLabelText('更正的已冲销资金单号（可选）'), 'PS-404');
+    change(within(form).getByLabelText('办理说明'), '更正付款');
+    fireEvent.click(within(form).getByRole('button', { name: '保存草稿' }));
+    expect(await within(form).findByText('未找到对应的已冲销薪资资金单，请核对编号。')).toBeTruthy();
+    expect(calls.some((c) => c.body)).toBe(false);
+  });
 });

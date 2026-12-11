@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BUSINESS_CORE, request, type BusinessRecord } from '../lib/api';
-import { message } from './PeopleTime';
+import { BUSINESS_CORE, request, type BusinessRecord, formMessage } from '../lib/api';
 
 /**
  * 业务办理 · 员工借款来源办理 (replaces web/office_employee_advance_forms.js): 报销核销员工借款、
@@ -75,7 +74,7 @@ export function EmployeeAdvanceSourceForm({ base = BUSINESS_CORE, kind, sourceId
         return;
       }
       setItems(rows); setSelected(idOf(rows[0])); setAmount(amountOf(rows[0]));
-    }).catch((err) => { if ((err as Error).name !== 'AbortError') setLoadError(message(err, '可选来源暂时无法读取，请刷新重试。')); });
+    }).catch((err) => { if ((err as Error).name !== 'AbortError') setLoadError(formMessage(err, '可选来源暂时无法读取，请刷新重试。')); });
     return () => abort.abort();
   }, [base, spec.options, sourceId, legacy]);
 
@@ -91,7 +90,7 @@ export function EmployeeAdvanceSourceForm({ base = BUSINESS_CORE, kind, sourceId
       const saved = await request<BusinessRecord>(`${base}/create/${kind}`, { body: { key, version: 0, reason, fields: fieldsFor(kind, item, postingDate, amount) } });
       onSaved(saved);
     } catch (err) {
-      setError(message(err, '员工借款办理未保存。'));
+      setError(formMessage(err, '员工借款办理未保存。'));
     } finally {
       setBusy(false);
     }

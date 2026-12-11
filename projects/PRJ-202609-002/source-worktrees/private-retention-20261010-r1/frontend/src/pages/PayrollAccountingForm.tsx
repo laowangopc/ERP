@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { BUSINESS_CORE, request, type BusinessRecord } from '../lib/api';
+import { BUSINESS_CORE, request, type BusinessRecord, formMessage } from '../lib/api';
 import { money } from './BusinessDocuments';
-import { message } from './PeopleTime';
 
 /**
  * 业务办理 · 薪资汇总入账 / 薪资付款与收回 (replaces web/office_payroll_forms.js).
@@ -79,7 +78,7 @@ export function PayrollAccountingForm({ base = BUSINESS_CORE, kind, row = null, 
         setPayments(paid.filter((x) => x.data.direction === 'pay'));
         setAccruals(list);
       }
-    })().catch((err) => { if ((err as Error).name !== 'AbortError') setLoadError(message(err, '来源暂时无法读取，请刷新重试。')); });
+    })().catch((err) => { if ((err as Error).name !== 'AbortError') setLoadError(formMessage(err, '来源暂时无法读取，请刷新重试。')); });
     return () => abort.abort();
     // The opened draft and seed do not change while the form is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +110,7 @@ export function PayrollAccountingForm({ base = BUSINESS_CORE, kind, row = null, 
       }
       setFound('本次找到 ' + count + ' 项。' + (more ? '还有更多记录，请用完整编号缩小范围。' : ''));
     } catch (err) {
-      setError(message(err, '来源暂时无法查找，请稍后重试。'));
+      setError(formMessage(err, '来源暂时无法查找，请稍后重试。'));
     } finally {
       setFinding(false);
     }
@@ -143,7 +142,7 @@ export function PayrollAccountingForm({ base = BUSINESS_CORE, kind, row = null, 
       const path = row ? `/record/${kind}/${encodeURIComponent(row.id)}/actions/edit` : `/create/${kind}`;
       onSaved(await request<BusinessRecord>(base + path, { body: { key, version: row?.version || 0, reason, fields } }));
     } catch (err) {
-      setError(message(err, '草稿未能保存，请核对后重试。'));
+      setError(formMessage(err, '草稿未能保存，请核对后重试。'));
     } finally {
       setBusy(false);
     }

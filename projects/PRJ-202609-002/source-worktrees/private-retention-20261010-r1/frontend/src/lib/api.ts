@@ -1260,3 +1260,11 @@ export const businessRecordAction = (base: string, kind: string, id: string, act
   request<{ id: string }>(`${base}/record/${kind}/${encodeURIComponent(id)}/actions/${action}`, { body: command(fields, version, reason) });
 export const uploadBusinessOriginal = (base: string, kind: string, id: string, file: File, version: number, reason: string) =>
   uploadPeopleOriginal(`${base}/record/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+
+/**
+ * Message for a form: the server's refusal or the form's own check (a plain `Error`) is shown as
+ * written; anything else (network failure, a bug) gets the fallback.
+ */
+export function formMessage(error: unknown, fallback: string) {
+  return error instanceof ApiError || (error instanceof Error && error.name === 'Error') ? error.message : fallback;
+}
