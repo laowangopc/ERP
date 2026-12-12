@@ -100,7 +100,9 @@ window.OfficeBusinessForms=(()=>{
       masters:profile.masters,accounts:profile.accounts,kindLabel:ui().labels[kind]});
     if(['service_accrual','service_credit'].includes(kind))return ui().mountForm('office-business-service-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,sourceId:(kind==='service_accrual'?seed.sourceId:seed.accrual?.id)||null,
       masters:profile.masters,historicalMasters:profile.historical_masters,customers:profile.customers,kindLabel:ui().labels[kind]});
-    if(['obligation_cash','service_advance_apply'].includes(kind))return OfficeServiceCashForms.open(kind,row,seed,valid);
+    if(['obligation_cash','service_advance_apply'].includes(kind))return ui().mountForm('office-business-service-cash-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
+      sourceId:seed.sourceId||null,allocationId:seed.allocationId||null,cashId:seed.cash?.id||null,accrualId:seed.accrual?.id||null,
+      masters:profile.masters,accounts:profile.accounts,customers:profile.customers,kindLabel:ui().labels[kind]});
     const c={kind,row,seed,profile,sources:{},lots:[],operation:row?.data.operation||'issue'};
     if(['bill','bill_correction','return'].includes(kind))c.sources.receipt=await sources('receipt',valid);
     if(kind==='payment')c.sources.bill=await sources('bill',valid);
