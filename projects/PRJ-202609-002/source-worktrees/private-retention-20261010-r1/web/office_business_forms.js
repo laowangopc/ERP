@@ -81,18 +81,31 @@ window.OfficeBusinessForms=(()=>{
   async function open(kind,row=null,seed={}){
     const number=++requestNumber,baseGuard=ui().scope(),valid=()=>baseGuard()&&number===requestNumber,profile=ui().profile();if(!profile)return;
     if(kind==='obligation_conclusion')return OfficeConclusionForms.open(row,seed,valid);
-    if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return OfficeSocialPayrollForms.open(kind,row,seed,valid);
-    if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return OfficeEmployeeAdvanceForms.open(kind,row,seed,valid);
+    if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return ui().mountForm('office-business-social-form',ui().labels[kind],{kind});
+    if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return ui().openAdvanceSource(kind,seed);
     if(['native_cash_journal','native_cash_link'].includes(kind))return OfficeCashForms.open(kind,row,seed,valid);
-    if(kind==='order_change')return OfficePurchaseChangeForms.open(row,seed,valid);
+    if(kind==='order_change')return ui().mountForm('office-business-purchase-change-form',(row?'修改':'新建')+'采购订单变更',{row,orderId:seed.order?.id||null,
+      items:profile.items||[],warehouses:profile.warehouses||[],historicalMasters:profile.historical_masters});
     if(kind==='period_source_review')return OfficePeriodSources.open(row,seed,valid);
-    if(kind==='settlement_adjustment')return OfficeSettlementForms.open(row,seed,valid);
-    if(['purchase_advance','purchase_advance_apply'].includes(kind))return OfficePurchaseAdvanceForms.open(kind,row,seed,valid);
+    if(kind==='settlement_adjustment')return ui().mountForm('office-business-settlement-form',(row?'修改':'新建')+'非现金结算差额',{row,
+      target:seed.target?{id:seed.target.id,kind:seed.target.kind,code:seed.target.data?.code||''}:null,accounts:profile.accounts,bookAccounts:profile.book[0]?.data.accounts||{}});
+    if(['purchase_advance','purchase_advance_apply'].includes(kind))return ui().mountForm('office-business-purchase-advance-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
+      orderId:seed.order?.id||null,advanceId:seed.advance?.id||null,direction:seed.direction||null,billId:seed.bill?.id||null,billCode:seed.bill?.data.code||null,
+      accounts:profile.accounts,defaultBank:profile.book[0]?.data.accounts?.bank||'',kindLabel:ui().labels[kind]});
     if(kind.startsWith('sale_'))return OfficeSalesForms.open(kind,row,seed,valid);
-    if(['budget','budget_adjustment'].includes(kind))return OfficeBudgetForms.open(kind,row,seed,valid);
-    if(['payroll_accrual','payroll_settlement'].includes(kind))return OfficePayrollForms.open(kind,row,seed,valid);
-    if(['service_accrual','service_credit'].includes(kind))return OfficeServiceForms.open(kind,row,seed,valid);
-    if(['obligation_cash','service_advance_apply'].includes(kind))return OfficeServiceCashForms.open(kind,row,seed,valid);
+    if(['budget','budget_adjustment'].includes(kind)){
+      // 预算表单 is React; the host keeps the dialog and the after-save refresh.
+      if(kind==='budget_adjustment'&&!(row?.data.budget_id||seed.budget?.id))throw Error('请从已批准的预算发起调整。');
+      return ui().mountForm('office-business-budget-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,budgetId:seed.budget?.id||null,
+        masters:profile.masters,historicalMasters:profile.historical_masters,kindLabel:ui().labels[kind]});
+    }
+    if(['payroll_accrual','payroll_settlement'].includes(kind))return ui().mountForm('office-business-payroll-accounting-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,accrualId:seed.accrual?.id||null,
+      masters:profile.masters,accounts:profile.accounts,kindLabel:ui().labels[kind]});
+    if(['service_accrual','service_credit'].includes(kind))return ui().mountForm('office-business-service-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,sourceId:(kind==='service_accrual'?seed.sourceId:seed.accrual?.id)||null,
+      masters:profile.masters,historicalMasters:profile.historical_masters,customers:profile.customers,kindLabel:ui().labels[kind]});
+    if(['obligation_cash','service_advance_apply'].includes(kind))return ui().mountForm('office-business-service-cash-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
+      sourceId:seed.sourceId||null,allocationId:seed.allocationId||null,cashId:seed.cash?.id||null,accrualId:seed.accrual?.id||null,
+      masters:profile.masters,accounts:profile.accounts,customers:profile.customers,kindLabel:ui().labels[kind]});
     const c={kind,row,seed,profile,sources:{},lots:[],operation:row?.data.operation||'issue'};
     if(['bill','bill_correction','return'].includes(kind))c.sources.receipt=await sources('receipt',valid);
     if(kind==='payment')c.sources.bill=await sources('bill',valid);

@@ -545,14 +545,14 @@ export const timeReportUrl = (id: string, reportId: string, format: 'xlsx' | 'ht
   `${PEOPLE}/time/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
 export const uploadTimeOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
   uploadPeopleOriginal(`${PEOPLE}/time/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
-export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean | null): Promise<unknown> {
+export async function uploadPeopleOriginal(path: string, file: File, version: number, reason: string, employeeVisible: boolean | null, extra: Record<string, string> = {}): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(path, {
       method: 'POST', credentials: 'same-origin', body: file,
       headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Command-Key': 'k-' + crypto.randomUUID(),
         'X-Record-Version': String(version), 'X-File-Name': encodeURIComponent(file.name), 'X-Change-Reason': encodeURIComponent(reason),
-        ...(employeeVisible === null ? {} : { 'X-Employee-Visible': String(employeeVisible) }) },
+        ...(employeeVisible === null ? {} : { 'X-Employee-Visible': String(employeeVisible) }), ...extra },
     });
   } catch {
     throw new ApiError('网络连接中断，请检查后重试。', 0);
@@ -847,3 +847,424 @@ export const slipReports = (id: string, before = '', signal?: AbortSignal) =>
   request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string }>(
     `${SLIPS}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
 export const slipReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${SLIPS}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+
+/* ------------------------------------------------------------ 人员与薪资 · 工资回单（累计来源） */
+export type ReceiptKind = 'opening' | 'income' | 'coverage';
+export interface ReceiptAmounts { income: string; exempt: string; withheld: string }
+export interface ReceiptFields {
+  code: string; name: string; employee_id: string; tax_year: number;
+  managed_from?: string; opening?: ReceiptAmounts; basis_reference?: string;
+  batch_id?: string; batch_version?: number; settlement_mode?: 'bank' | 'zero_net'; payment_id?: string | null; zero_accrual_id?: string | null;
+  settlement_reference?: string | null; settlement_original_id?: string | null; paid_on?: string; sequence?: number; amounts?: ReceiptAmounts;
+  deductions?: string; net_paid?: string; withholding_reference?: string; bank_line_reference?: string | null; bank_original_id?: string | null;
+  withholding_original_id?: string | null; opening_id?: string; starts_on?: string; ends_on?: string; zero_reason?: string | null;
+}
+export interface ReceiptRecord {
+  id: string; version: number; kind: ReceiptKind; mode: 'self' | 'payroll'; actions: string[]; employee: TimeEmployee;
+  data: {
+    status: string; fields: ReceiptFields; approved?: unknown; replaces_id?: string | null;
+    source?: { basis: { payment?: { payment_code: string }; batch: { code: string }; zero_net?: { accrual_code: string } } } | null;
+    history: { at: string; action: string; actor: { display_name: string }; reason: string; previous_version: number; previous: { status: string; fields: ReceiptFields } }[];
+  };
+  check: { message?: string; error?: string; needs_recheck?: boolean };
+  successors?: { id: string; code: string; status: string }[];
+  originals: ({ id: string; filename: string } | { id?: string; error: string })[];
+}
+export interface ReceiptProfile { operator: boolean; reviewer: boolean; employee?: { id: string } | null; binding_version?: number | null }
+export interface ReceiptOpeningOption { id: string; version: number; approved_version?: number; fields: { code: string; managed_from: string; employee_id: string; tax_year: number } }
+export interface ReceiptCoverageItem { id: string; code: string; paid_on: string; sequence: number; approved_version: number; sha256: string; amounts: ReceiptAmounts }
+export interface ReceiptSnapshot {
+  totals: Record<'opening' | 'managed' | 'this_employer', ReceiptAmounts>; view_sha256: string;
+  included: { id: string; code: string; settlement_mode?: string; paid_on: string; sequence: number; amounts: ReceiptAmounts }[];
+  excluded: { id: string; code: string; reason: string }[]; coverage: { id: string; code: string; starts_on: string; ends_on: string }[];
+}
+const RECEIPTS = '/api/erp/office/payroll/receipts';
+export const receiptProfile = (signal?: AbortSignal) => request<ReceiptProfile>(RECEIPTS + '/profile', { signal });
+export const listReceipts = (kind: ReceiptKind, params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: { id: string; superseded?: boolean; employee: TimeEmployee; data: { status: string; fields: ReceiptFields } }[]; next?: string;
+    source_issues?: { code: string; name?: string; status?: string; problem: string }[] }>(`${RECEIPTS}/${kind}?` + new URLSearchParams(params), { signal });
+export const getReceipt = (kind: ReceiptKind, id: string, signal?: AbortSignal) => request<ReceiptRecord>(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}`, { signal });
+export const receiptAccess = (kind: ReceiptKind, id: string, signal?: AbortSignal) =>
+  request<{ mode: string; version: number; actions: string[] }>(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}/access`, { signal });
+export const receiptEmployees = (q: string, signal?: AbortSignal) => request<{ items: TimeEmployee[] }>(RECEIPTS + '/employees?' + new URLSearchParams({ q }), { signal });
+export const receiptOpenings = (employee_id: string, tax_year: string, signal?: AbortSignal) =>
+  request<{ items: ReceiptOpeningOption[] }>(RECEIPTS + '/options/openings?' + new URLSearchParams({ employee_id, tax_year }), { signal });
+export const receiptPayments = (batch_id: string, signal?: AbortSignal) =>
+  request<{ batch_version: number; items: { id: string; version: number; code: string; posting_date: string; total: string }[];
+    zero_accruals?: { id: string; version: number; code: string; posting_date: string }[] }>(RECEIPTS + '/options/payments?' + new URLSearchParams({ batch_id }), { signal });
+export const receiptCoverage = (params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: ReceiptCoverageItem[] }>(RECEIPTS + '/options/coverage?' + new URLSearchParams(params), { signal });
+export const receiptSnapshot = (opening_id: string, income_on: string, sequence: number, signal?: AbortSignal) =>
+  request<ReceiptSnapshot>(RECEIPTS + '/snapshot?' + new URLSearchParams({ opening_id, income_on, sequence: String(sequence) }), { signal });
+export const receiptWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(RECEIPTS + path, { body: command(fields, version, reason) });
+export const receiptReports = (kind: ReceiptKind, id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; report_type?: string }[]; next?: string }>(
+    `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const receiptReportUrl = (kind: ReceiptKind, id: string, reportId: string, format: 'xlsx' | 'html') =>
+  `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const receiptOriginalUrl = (kind: ReceiptKind, id: string, originalId: string) => `${RECEIPTS}/${kind}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadReceiptOriginal = (kind: ReceiptKind, id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${RECEIPTS}/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 员工借款与备用金 */
+export interface AdvanceFields {
+  code: string; name: string; employee_id: string; category: 'employee_loan' | 'expense_advance'; amount: string; requested_on: string;
+  expected_payment_on: string; return_by: string; purpose: string; currency?: string;
+}
+export interface AdvanceEmployee { id: string; code: string; name: string }
+export interface AdvanceProfile { operator: boolean; reviewer: boolean; employee: AdvanceEmployee | null; data_mode?: string }
+export interface AdvanceFundingItem {
+  id: string; code: string; actual_on: string; posting_date: string; amount: string; active: boolean; remaining: string | null; loan_status: string;
+  document_id?: string; obligation_id?: string;
+}
+export interface AdvanceFunding {
+  reserved: string; funded: string; current_linked_outstanding: string | null; items: AdvanceFundingItem[]; problems: string[]; scope: string; sha256: string;
+}
+export interface AdvanceRecord {
+  id: string; version: number; mode: 'self' | 'finance'; actions: string[]; superseded: boolean; status_label?: string; financial_stage: string; funding: AdvanceFunding | null;
+  data: {
+    status: string; fields: AdvanceFields; employee: AdvanceEmployee; replaces_id?: string | null;
+    history: { at: string; action: string; previous_version: number; previous?: { fields: AdvanceFields }; previous_fields?: AdvanceFields }[];
+  };
+  originals: ({ id: string; filename: string } | { id?: string; error: string })[];
+}
+export interface AdvanceListItem { id: string; version: number; fields: AdvanceFields; status: string; status_label?: string; employee: AdvanceEmployee; superseded?: boolean }
+const ADVANCES = '/api/erp/office/employee-advances';
+export const advanceProfile = (signal?: AbortSignal) => request<AdvanceProfile>(ADVANCES + '/profile', { signal });
+export const listAdvances = (params: Record<string, string>, signal?: AbortSignal) =>
+  request<{ items: AdvanceListItem[]; next?: string | null; source_issues?: { code: string; employee?: string; status?: string; problem: string }[] }>(
+    ADVANCES + '?' + new URLSearchParams(params), { signal });
+export const getAdvance = (id: string, signal?: AbortSignal) => request<AdvanceRecord>(`${ADVANCES}/${encodeURIComponent(id)}`, { signal });
+export const advanceAccess = (id: string, signal?: AbortSignal) =>
+  request<{ mode: string; version: number; actions: string[] }>(`${ADVANCES}/${encodeURIComponent(id)}/access`, { signal });
+export const advanceFunding = (id: string, signal?: AbortSignal) => request<AdvanceFunding>(`${ADVANCES}/${encodeURIComponent(id)}/funding`, { signal });
+export const advanceFundingOptions = (id: string, signal?: AbortSignal) =>
+  request<{ request_id: string; approved_version: number; code: string; available: string }>(`${ADVANCES}/${encodeURIComponent(id)}/funding-options`, { signal });
+export const advanceReturnOptions = (fundingDocumentId: string, signal?: AbortSignal) =>
+  request<Record<string, unknown>>('/api/erp/office/business-core/employee-advance-return-options/' + encodeURIComponent(fundingDocumentId), { signal });
+export const advanceEmployees = (q: string, signal?: AbortSignal) => request<{ items: AdvanceEmployee[] }>(ADVANCES + '/employees?' + new URLSearchParams({ q }), { signal });
+export const advanceWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(ADVANCES + path, { body: command(fields, version, reason) });
+export const advanceReports = (id: string, before = '', signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number; audience: string }[]; next?: string | null }>(
+    `${ADVANCES}/${encodeURIComponent(id)}/reports` + (before ? '?' + new URLSearchParams({ before }) : ''), { signal });
+export const advanceReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${ADVANCES}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const advanceOriginalUrl = (id: string, originalId: string) => `${ADVANCES}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadAdvanceOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${ADVANCES}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ 人员与薪资 · 招聘与录用 */
+export type RecruitPurpose = 'interview_result' | 'offer_approval' | 'offer_response';
+export interface RecruitData {
+  code: string; name: string; role: string; status: string; applied_on: string; review_due: string; source_reference?: string | null;
+  interview_on?: string | null; offer_due?: string | null; handoff_due?: string | null; accepted_on?: string | null; employee_id?: string | null;
+  history?: { on: string; action: string; actor?: string; actor_identity?: { display_name: string }; note?: string }[];
+}
+export interface RecruitBinding {
+  version: number;
+  data: { actor: string; display_name: string; active: boolean; link_on_handoff?: boolean;
+    history: { at: string; actor: { display_name: string }; active: boolean; link_on_handoff?: boolean; reason: string }[] };
+}
+export interface RecruitDetail {
+  record: { id: string; version: number; data: RecruitData }; actions: string[]; employee: TimeEmployee | null; employee_link_pending?: boolean;
+  account_needs_recheck?: boolean; binding?: RecruitBinding | null;
+  originals: ({ id: string; filename: string; purpose: RecruitPurpose; reason?: string } | { id: string; error: string })[];
+  basis: { ready: boolean; all_originals?: boolean; message?: string; source_event_sha256?: string; handoff_ready?: boolean; handoff_message?: string };
+}
+const RECRUIT = PEOPLE + '/recruitment';
+export const listRecruitment = (params: { q: string; status: string; legacy: boolean }, signal?: AbortSignal) =>
+  request<{ items: { record: { id: string; version: number; data: RecruitData } }[]; legacy: boolean; mode: string }>(
+    RECRUIT + '?' + new URLSearchParams({ q: params.q, status: params.status, legacy: String(params.legacy) }), { signal });
+export const getRecruitment = (id: string, signal?: AbortSignal) => request<RecruitDetail>(`${RECRUIT}/${encodeURIComponent(id)}`, { signal });
+export const getPeopleProfile = (signal?: AbortSignal) => request<PeopleProfile>(PEOPLE + '/profile', { signal });
+export const recruitmentWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(RECRUIT + path, { body: command(fields, version, reason) });
+export const recruitmentReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number }[] }>(`${RECRUIT}/${encodeURIComponent(id)}/reports`, { signal });
+export const recruitmentReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${RECRUIT}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const recruitmentOriginalUrl = (id: string, originalId: string) => `${RECRUIT}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadRecruitmentOriginal = (id: string, file: File, version: number, reason: string, purpose: RecruitPurpose) =>
+  uploadPeopleOriginal(`${RECRUIT}/${encodeURIComponent(id)}/originals`, file, version, reason, null, { 'X-Evidence-Purpose': purpose, 'X-Confirm-Ordinary-Evidence': 'true' });
+
+/* ------------------------------------------------------------ 人员与薪资 · 员工与账号关联、职能岗位 */
+export interface HistoryEvent { at: string; actor?: { display_name: string } | null; reason: string }
+export interface StaffEmployee {
+  id: string; version: number; data: { code: string; name: string; role: string; status: string };
+  binding?: { version: number; data: { actor: string; display_name: string; active: boolean; history: HistoryEvent[] } } | null;
+}
+export interface StaffAssignment {
+  id: string; version: number;
+  data: { actor: string; display_name: string; domain: string; level: 'operator' | 'reviewer'; active: boolean; history: HistoryEvent[] };
+}
+export const listStaffEmployees = (q: string, legacy: boolean, signal?: AbortSignal) =>
+  request<{ items: StaffEmployee[] }>(PEOPLE + '/employees?' + new URLSearchParams({ q, legacy: String(legacy) }), { signal });
+export const listAssignments = (signal?: AbortSignal) => request<{ items: StaffAssignment[] }>(PEOPLE + '/assignments', { signal });
+export const peopleWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(PEOPLE + path, { body: command(fields, version, reason) });
+
+/* ------------------------------------------------------------ 人员与薪资 · 员工办理（入职、任职、材料、离职） */
+export type EmploymentStage = 'onboarding' | 'record' | 'probation' | 'assignment' | 'offboarding';
+export interface Placement { role: string; department?: string; location?: string }
+export interface MaterialContext {
+  id: string; after: Placement; effective_on: string; status: string; approval_reference: string; evidence_ids: string[];
+  correction_event_id?: string | null; expected_event_id?: string | null;
+}
+export interface CatalogRequirement { key: string; label: string; required: boolean; stages: EmploymentStage[]; when?: Partial<Record<'role' | 'department' | 'location', string>> }
+export interface EmploymentCorrection { id: string; expected_event_id: string; effective_on: string; after: Placement; scope: 'current' | 'historical' }
+export interface EmploymentData {
+  code: string; name: string; status: string; role?: string; department?: string; location?: string; start?: string; probation_end?: string; end?: string | null;
+  probation_status?: string; tasks?: Record<string, boolean>;
+  assignment_material_contexts?: Record<string, MaterialContext>;
+  material_catalog?: { approval_reference?: string; requirements: CatalogRequirement[] } | null;
+  employment_history?: { id: string; kind: string; status: string; effective_on: string; after?: Partial<Placement> & { probation_status?: string } }[];
+  office_employment_history?: { at: string; action: string; actor: { display_name: string }; changes?: Record<string, { before: unknown; after: unknown }> }[];
+}
+export interface EmploymentDetail {
+  employee: { id: string; version: number; data: EmploymentData }; staff: boolean; actions: string[];
+  originals: ({ id: string; filename: string; reason?: string; office_employee_visible?: boolean } | { id: string; error: string })[];
+  recruitment_source?: { id: string; version: number; code: string }; recruitment_source_pending?: boolean;
+  stage?: EmploymentStage; context_id?: string | null; can_waive?: boolean; corrections?: EmploymentCorrection[];
+  assessment?: { message: string; items: { key: string; label: string; required: boolean; status: string }[] };
+  checks?: { key: string; ready: boolean; exception?: boolean; message: string }[];
+}
+const EMPLOYMENT = PEOPLE + '/employment';
+export const getEmployment = (id: string, stage = '', contextId = '', signal?: AbortSignal) => {
+  const params = new URLSearchParams();
+  if (stage) params.set('stage', stage);
+  if (contextId) params.set('context_id', contextId);
+  return request<EmploymentDetail>(`${EMPLOYMENT}/${encodeURIComponent(id)}` + (params.size ? '?' + params : ''), { signal });
+};
+export const employmentWrite = (id: string, path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(`${EMPLOYMENT}/${encodeURIComponent(id)}${path}`, { body: command(fields, version, reason) });
+export const employmentReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; audience: string }[] }>(`${EMPLOYMENT}/${encodeURIComponent(id)}/reports`, { signal });
+export const employmentReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${EMPLOYMENT}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const employmentOriginalUrl = (id: string, originalId: string) => `${EMPLOYMENT}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const uploadEmploymentOriginal = (id: string, file: File, version: number, reason: string, employeeVisible: boolean) =>
+  uploadPeopleOriginal(`${EMPLOYMENT}/${encodeURIComponent(id)}/originals`, file, version, reason, employeeVisible);
+
+/* ------------------------------------------------------------ people · private materials */
+const PRIVATE = PEOPLE + '/private';
+export type PrivateDomain = 'employee' | 'candidate';
+export type PrivatePurpose = 'review' | 'upload' | 'export';
+export interface PrivateSubject { id: string; version: number; code: string; name: string; status?: string }
+export interface PrivateStatus {
+  unlocked: boolean; expires_in: number; count: number; subject: PrivateSubject; staff: boolean; can_upload: boolean; can_export: boolean;
+}
+export interface PrivateRetention { purpose?: string; basis?: string; basis_reference?: string; retain_until?: string; consent_confirmed?: boolean }
+export interface PrivateOriginal {
+  id: string; version: number; filename: string; category: string; status: string; retention_state?: string;
+  office_employee_visible?: boolean; office_personal_submission?: boolean; retention?: PrivateRetention;
+}
+export interface PrivateAudit { at: string; action: string; actor_identity?: { display_name?: string } }
+export interface PrivateDetail { originals: PrivateOriginal[]; audit: PrivateAudit[]; staff: boolean }
+const privatePath = (domain: PrivateDomain, id: string) => `${PRIVATE}/${domain}/${encodeURIComponent(id)}`;
+export const privateProfile = (signal?: AbortSignal) => request<{ operator: boolean; reviewer: boolean; personal: boolean }>(PRIVATE + '/profile', { signal });
+export const listPrivateSubjects = (domain: PrivateDomain, q: string, signal?: AbortSignal) =>
+  request<{ items: PrivateSubject[] }>(PRIVATE + '/subjects?' + new URLSearchParams({ domain, q }), { signal });
+export const privateStatus = (domain: PrivateDomain, id: string, purpose: PrivatePurpose, signal?: AbortSignal) =>
+  request<PrivateStatus>(privatePath(domain, id) + '/status?' + new URLSearchParams({ purpose }), { signal });
+export const privateDetail = (domain: PrivateDomain, id: string, purpose: PrivatePurpose, signal?: AbortSignal) =>
+  request<PrivateDetail>(privatePath(domain, id) + '?' + new URLSearchParams({ purpose }), { signal });
+/** Starts the fresh sign-in; the server answers with the identity redirect, and returns to `/#office_private=…` afterwards. */
+export const privateUnlock = (domain: PrivateDomain, id: string, purpose: PrivatePurpose) =>
+  request<{ redirect?: string }>(privatePath(domain, id) + '/unlock', { body: { purpose, confirmed: true } });
+export const privateLock = (domain: PrivateDomain, id: string) => request<unknown>(privatePath(domain, id) + '/lock', { body: {} });
+export const privateWrite = (domain: PrivateDomain, id: string, path: string, body: Record<string, unknown>) =>
+  request<unknown>(privatePath(domain, id) + path, { body: { key: 'k-' + crypto.randomUUID(), ...body } });
+
+async function privateFailure(response: Response, fallback: string): Promise<never> {
+  const data = await response.json().catch(() => null);
+  if (response.status === 401) window.showLogin?.();
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  throw new ApiError(typeof detail === 'string' && detail ? detail : fallback, response.status);
+}
+/** Download one original (`/originals/{id}/download?purpose=`) or the export package (`/package`) as a Blob. */
+export async function privateDownload(domain: PrivateDomain, id: string, suffix: string): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(privatePath(domain, id) + suffix, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() }, body: JSON.stringify({ key: 'k-' + crypto.randomUUID() }),
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  if (!response.ok) return privateFailure(response, '下载未完成，请重新打开资料。');
+  return response.blob();
+}
+/** Upload or replace a private original; all metadata travels in X-Private-Metadata, as the classic page sent it. */
+export async function uploadPrivateOriginal(domain: PrivateDomain, id: string, file: File, metadata: Record<string, unknown>): Promise<unknown> {
+  const body = { key: 'k-' + crypto.randomUUID(), filename: file.name, confirmed: true, ...metadata };
+  let response: Response;
+  try {
+    response = await fetch(privatePath(domain, id) + '/originals', {
+      method: 'POST', credentials: 'same-origin', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'X-CSRF-Token': csrfToken(), 'X-Private-Metadata': encodeURIComponent(JSON.stringify(body)) },
+    });
+  } catch {
+    throw new ApiError('网络连接中断，请检查后重试。', 0);
+  }
+  if (!response.ok) return privateFailure(response, '资料未保存，请重新打开后核对。');
+  return response.json().catch(() => ({}));
+}
+
+/** Re-check the signed-in account's employee and function links before the 人员与薪资 page loads (was the first call of office_people.js render). */
+export const checkPeopleSelf = () =>
+  request<unknown>(PEOPLE + '/directory/self', { body: { key: crypto.randomUUID(), reason: '核对当前账号的员工与职能关联', fields: {} } });
+
+/* ------------------------------------------------------------ business · payroll preparation (工资准备与结算核对) */
+const PAYROLL = '/api/erp/office/payroll';
+export interface PayrollProfile { mode: string; roles: string[]; operator: boolean; reviewer: boolean; admin: boolean; roster_access?: boolean }
+export interface PayrollBatchHeader { id: string; code: string; period: string; cutoff_on: string; status: string }
+export interface PayrollTotals { gross: string; deductions: string; net: string }
+export interface PayrollLine { label: string; category: 'earning' | 'deduction'; amount: string; original_id: string; reference: string }
+export interface PayrollEmployeeItem { included: boolean; lines: PayrollLine[]; compensation?: { calculation_id: string } | null }
+export interface PayrollStatement { gross?: string; deductions?: string; net?: string; original_id?: string; reference?: string }
+export interface PayrollHistory { at?: string; on?: string; action: string; actor?: string; actor_identity?: { display_name?: string }; note?: string }
+export interface PayrollBatchData {
+  code: string; period: string; status: string; cutoff_on?: string; due?: string;
+  employees: Record<string, PayrollEmployeeItem>; statements: Record<string, PayrollStatement>;
+  time_items: Record<string, { included: boolean }>; attendance_inputs?: Record<string, { included: boolean }>; history: PayrollHistory[];
+}
+export interface PayrollPerson { id: string; data: { code: string; name: string } }
+export interface PayrollReleaseData {
+  code: string; period: string; status: string; batch_id: string; totals: PayrollTotals; withheld: string; expense_reduction: string;
+  other_deductions?: string; employer_contribution: string; other_original_id?: string | null; employer_original_id?: string | null;
+  created_by: { username: string; display_name: string }; submitted_by?: { username: string } | null; revocation_requested_by?: { username: string } | null;
+  private_contributors: string[]; reason: string; approval?: { display_name: string } | null; approved_on?: string;
+  history: { at: string; action: string; actor: { display_name: string }; reason: string; previous_version: number; previous: PayrollReleaseData }[];
+}
+export interface PayrollRelease { id: string; version: number; data: PayrollReleaseData }
+export interface PayrollBatch {
+  record: { id: string; version: number; data: PayrollBatchData };
+  totals: PayrollTotals; amounts: ({ employee_id: string } & PayrollTotals)[]; problems: string[]; differences: { name?: string; message: string }[];
+  can_prepare: boolean; can_reconcile: boolean; salary_slip_lock: boolean; releases: PayrollRelease[];
+  salary_slips?: { id: string; code: string; status: string }[];
+  originals: ({ id: string; filename: string; reason: string } | { id: string; error: string })[];
+  current_sources: {
+    fingerprint: string; employees: PayrollPerson[];
+    time_items: { record: { id: string; data: { code: string } }; usable: boolean }[];
+    roster_items?: { plan_id: string; kind: string; code: string; version: number; effective_starts_on: string; effective_ends_on: string; schedule?: { name: string } | null; shift?: { name: string } | null }[];
+    attendance_items?: { attendance_id: string; code: string; approved_version?: number | null; metrics?: { worked_minutes?: number }; source_error?: string; usable: boolean }[];
+  };
+}
+export interface PayrollCompensationOption { id: string; code: string; name: string; totals: PayrollTotals; approved_version: number; approved_sha256: string }
+export const payrollProfile = (signal?: AbortSignal) => request<PayrollProfile>(PAYROLL + '/profile', { signal });
+export const listPayrollBatches = (q: string, legacy: boolean, before: string, signal?: AbortSignal) =>
+  request<{ items: PayrollBatchHeader[]; next?: string | null }>(PAYROLL + '/native?' + new URLSearchParams({ q, limit: '50', legacy: String(legacy), ...(before ? { before } : {}) }), { signal });
+export const listPayrollReleases = (q: string, signal?: AbortSignal) => request<{ items: PayrollRelease[] }>(PAYROLL + '/releases?' + new URLSearchParams({ q }), { signal });
+export const getPayrollBatch = (id: string, signal?: AbortSignal) => request<PayrollBatch>(`${PAYROLL}/native/${encodeURIComponent(id)}`, { signal });
+export const getPayrollRelease = (id: string, signal?: AbortSignal) =>
+  request<{ record: PayrollRelease; accounting?: { data: { active: boolean; document_code: string; document_id: string } } | null }>(`${PAYROLL}/releases/${encodeURIComponent(id)}`, { signal });
+export const payrollReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number }[] }>(`${PAYROLL}/native/${encodeURIComponent(id)}/reports`, { signal });
+export const payrollReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${PAYROLL}/native/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const payrollOriginalUrl = (id: string, originalId: string) => `${PAYROLL}/native/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const payrollCompensationOptions = (id: string, employeeId: string) =>
+  request<{ batch_version: number; source_fingerprint: string; items: PayrollCompensationOption[] }>(`${PAYROLL}/native/${encodeURIComponent(id)}/compensation-options?` + new URLSearchParams({ employee_id: employeeId }));
+/** Any payroll write: `path` below /api/erp/office/payroll. */
+export const payrollWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(PAYROLL + path, { body: command(fields, version, reason) });
+export const uploadPayrollOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadPeopleOriginal(`${PAYROLL}/native/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+
+/* ------------------------------------------------------------ 业务办理 · 公司往来与履约 */
+const OBLIGATIONS = '/api/erp/office/obligations';
+export interface ObligationProfile { mode: string; username: string; roles: string[] }
+export interface ObligationHeader {
+  id: string; version: number; status: string; code: string; title: string; party: string; direction: 'payable' | 'receivable'; amount: string;
+  booked_on: string; basis_kind: string; owner: { display_name: string; actor?: string };
+}
+export interface ObligationTerm { key: string; title: string; due: string; amount: string }
+export interface ObligationFacts {
+  code: string; title: string; direction: 'payable' | 'receivable'; party: string; amount: string; booked_on: string; basis_kind: string;
+  basis_id?: string | null; basis_reference?: string; party_exception?: string; purpose: string; terms: ObligationTerm[];
+}
+export interface ObligationHistory {
+  action: string; occurred_on: string; actor: string; actor_identity?: { display_name?: string }; note: string;
+  settlement_summary?: { net?: string; non_cash?: string }; previous_closing?: { occurred_on?: string; net?: string; non_cash?: string };
+}
+export interface ContractOption { id: string; label: string; party: string; total: string; can_select?: boolean; fingerprint?: string }
+export interface ObligationDetail {
+  obligation: { id: string; version: number; data: { status: string; facts: ObligationFacts; history: ObligationHistory[] } };
+  owner: { actor: string }; basis: ContractOption & { label: string }; admin_current_basis?: ContractOption | null; fingerprint: string;
+  net: string; remaining: string; non_cash: string; refund_waived: string; cash_remaining: string; unperformed_cancelled?: string;
+  final_conclusion_id?: string | null; closed_current?: boolean; accounting_locked?: boolean; problems: string[];
+  terms: (ObligationTerm & { net: string; non_cash: string; refund_waived: string; remaining: string })[];
+  settlements: { id: string; data: { reference: string; direction: string; term_key: string; amount: string; status: string } }[];
+  accounting_documents?: { document_code: string; kind: string; active: boolean; posting_date: string; reversed_on?: string | null; document_id: string }[];
+  noncash_documents?: { data: {
+    document_code: string; accrual_code: string; reference: string; direction: string; domain: string; total: string; active: boolean; posting_date: string;
+    reversed_on?: string | null; approval: { display_name?: string; username?: string }; document_id: string;
+    history: { posting_date: string; action: string; actor: { display_name?: string; username?: string }; reason: string }[];
+  } }[];
+  conclusion_documents?: { data: { document_code: string; decision: string; posting_date: string; total: string; active: boolean; document_id: string } }[];
+  originals: { id?: string; filename?: string; reason?: string; error?: string }[];
+}
+export interface CashOption {
+  entry: { id: string; version: number; data: { facts: { reference: string; party: string } } }; available: string; purchase_allocation_id?: string | null;
+}
+export interface LegacyObligation { id: string; version: number; code: string; title: string; party: string; direction: string; amount: string; basis_kind: string }
+export const obligationProfile = (signal?: AbortSignal) => request<ObligationProfile>(OBLIGATIONS + '/profile', { signal });
+export const listObligations = (q: string, status: string, before = '', signal?: AbortSignal) =>
+  request<{ items: ObligationHeader[]; next?: string | null }>(OBLIGATIONS + '?' + new URLSearchParams({ q, status, limit: '50', ...(before ? { before } : {}) }), { signal });
+export const getObligation = (id: string, signal?: AbortSignal) => request<ObligationDetail>(`${OBLIGATIONS}/${encodeURIComponent(id)}`, { signal });
+export const obligationReports = (id: string, signal?: AbortSignal) =>
+  request<{ items: { id: string; at: string; source_version: number }[] }>(`${OBLIGATIONS}/${encodeURIComponent(id)}/reports`, { signal });
+export const obligationReportUrl = (id: string, reportId: string, format: 'xlsx' | 'html') => `${OBLIGATIONS}/${encodeURIComponent(id)}/reports/${encodeURIComponent(reportId)}/${format}`;
+export const obligationOriginalUrl = (id: string, originalId: string) => `${OBLIGATIONS}/${encodeURIComponent(id)}/originals/${encodeURIComponent(originalId)}`;
+export const obligationCashOptions = (id: string, q = '') =>
+  request<{ items: CashOption[] }>(`${OBLIGATIONS}/${encodeURIComponent(id)}/cash-options` + (q ? '?' + new URLSearchParams({ q }) : ''));
+export const legacyObligations = (q: string) => request<{ items: LegacyObligation[] }>(OBLIGATIONS + '/legacy?' + new URLSearchParams({ q }));
+export const contractCatalog = (q = '') =>
+  request<{ items: ContractOption[] }>('/api/erp/office/contracts/catalog?' + new URLSearchParams({ ...(q ? { q } : {}), limit: '100' }));
+/** Any obligation write: `path` below /api/erp/office/obligations ('' creates). */
+export const obligationWrite = (path: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(OBLIGATIONS + path, { body: command(fields, version, reason) });
+export const uploadObligationOriginal = (id: string, file: File, version: number, reason: string) =>
+  uploadPeopleOriginal(`${OBLIGATIONS}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+
+/* ------------------------------------------------------------ 业务办理 · 库存余额 */
+export const BUSINESS_CORE = '/api/erp/office/business-core';
+export interface InventoryPositionRow {
+  item_id: string; item_code: string; item_name: string; warehouse_name: string; lot_id: string; quantity: string; unit: string; value: string;
+  source_codes?: string[]; problems?: string[];
+}
+export interface InventoryPosition {
+  as_of: string; basis?: string; item_count?: number; problem_count?: number; totals?: { quantity?: string; value?: string }; items?: InventoryPositionRow[];
+}
+export const inventoryPosition = (query: URLSearchParams, signal?: AbortSignal) =>
+  request<InventoryPosition>(BUSINESS_CORE + '/inventory-position?' + query, { signal });
+/** Read-only reconstruction of one object behind an integrity or position row (`path` e.g. /inventory-position). */
+export const integrityDetail = (path: string, id: string, query: string, signal?: AbortSignal) =>
+  request<{ basis?: string; item?: Record<string, unknown> | null; items?: Record<string, unknown>[] }>(`${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}?${query}`, { signal });
+export const integrityDetailUrl = (path: string, id: string, query: string, format?: 'xlsx' | 'html' | 'md') =>
+  `${BUSINESS_CORE}${path}/detail/${encodeURIComponent(id)}${format ? '/download/' + format : ''}?${query}`;
+
+/** Read-only chain reconstruction (`path` e.g. /purchase-chain, /financial-close-integrity) for one object or closing month. */
+export const chainDetail = (path: string, id: string, query: string, signal?: AbortSignal) =>
+  request<{ basis?: string; date_from?: string; date_to?: string; item?: Record<string, unknown> | null }>(`${BUSINESS_CORE}${path}/${encodeURIComponent(id)}?${query}`, { signal });
+export const chainDetailUrl = (path: string, id: string, query: string, format: 'xlsx' | 'html' | 'md') =>
+  `${BUSINESS_CORE}${path}/${encodeURIComponent(id)}/download/${format}?${query}`;
+
+/* ------------------------------------------------------------ 业务办理 · 经营核对总览 */
+/** The read-only business summary behind the overview (a large report object; panels read it defensively). */
+export const businessSummary = (query: string, signal?: AbortSignal) =>
+  request<Record<string, unknown>>(BUSINESS_CORE + '/summary?' + query, { signal });
+
+/* ------------------------------------------------------------ 业务办理 · 单据详情办理 */
+/** A plain record action (approve, return, submit, register, request_void…) on /record/<kind>/<id>. */
+export const businessRecordAction = (base: string, kind: string, id: string, action: string, version: number, reason: string, fields: Record<string, unknown>) =>
+  request<{ id: string }>(`${base}/record/${kind}/${encodeURIComponent(id)}/actions/${action}`, { body: command(fields, version, reason) });
+export const uploadBusinessOriginal = (base: string, kind: string, id: string, file: File, version: number, reason: string) =>
+  uploadPeopleOriginal(`${base}/record/${kind}/${encodeURIComponent(id)}/originals`, file, version, reason, null);
+
+/**
+ * Message for a form: the server's refusal or the form's own check (a plain `Error`) is shown as
+ * written; anything else (network failure, a bug) gets the fallback.
+ */
+export function formMessage(error: unknown, fallback: string) {
+  return error instanceof ApiError || (error instanceof Error && error.name === 'Error') ? error.message : fallback;
+}

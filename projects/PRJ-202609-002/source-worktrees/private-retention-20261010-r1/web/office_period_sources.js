@@ -30,9 +30,9 @@ window.OfficePeriodSources=(()=>{
     const items=position.items.filter(x=>(!only||pending(x))&&(!q||(x.source_code+' '+x.source_label+' '+x.source_date).toLowerCase().includes(q)));
     $('#period-source-rows').innerHTML=rowsMarkup(items.slice(0,100))+(items.length>100?'<p>符合条件 '+esc(items.length)+' 项，页面显示前100项。可缩小查找范围，或导出完整清单。</p>':'');
   }
-  function render(data){
+  function render(data,host=$('#business-body')){
     position=data;if(!data)return;
-    $('#business-body').insertAdjacentHTML('beforeend','<section class="panel"><h2>期末业务来源核对 · '+esc(data.month)+'</h2><p>截至 '+esc(data.cutoff)+' · 待处理 '+esc(data.pending_count)+' 项 · '+esc(data.ready?'当前来源已完成核对，可按流程申请结转和结账。':'请先处理待办；账面平衡不能代替原业务入账核对。')+'</p><p>'+esc(data.basis)+'</p><p>本清单覆盖全公司，不随上方归属筛选缩小范围。各类来源分开核对，参考金额不相加作为本期费用。</p><div class="business-search"><label>查找来源<input id="period-source-search" maxlength="160" placeholder="编号、类型或日期"></label><label><input id="period-source-pending" type="checkbox" checked>只看待处理</label></div><div id="period-source-rows"></div></section>');
+    host.insertAdjacentHTML('beforeend','<section class="panel"><h2>期末业务来源核对 · '+esc(data.month)+'</h2><p>截至 '+esc(data.cutoff)+' · 待处理 '+esc(data.pending_count)+' 项 · '+esc(data.ready?'当前来源已完成核对，可按流程申请结转和结账。':'请先处理待办；账面平衡不能代替原业务入账核对。')+'</p><p>'+esc(data.basis)+'</p><p>本清单覆盖全公司，不随上方归属筛选缩小范围。各类来源分开核对，参考金额不相加作为本期费用。</p><div class="business-search"><label>查找来源<input id="period-source-search" maxlength="160" placeholder="编号、类型或日期"></label><label><input id="period-source-pending" type="checkbox" checked>只看待处理</label></div><div id="period-source-rows"></div></section>');
     updateRows();
   }
   function current(){return context&&context.number===epoch&&context.valid()&&context.form?.isConnected;}
@@ -72,7 +72,7 @@ window.OfficePeriodSources=(()=>{
       else if(b.dataset.period==='source'){
         const kind=b.dataset.sourceKind,id=b.dataset.id,parent=b.dataset.parent;
         if(['expense_claim','expense_cash'].includes(kind))await OfficeUI.openCase('reimbursement',kind==='expense_claim'?id:parent);
-        else if(['obligation','obligation_cash'].includes(kind))await OfficeObligationsUI.open(kind==='obligation'?id:parent);
+        else if(['obligation','obligation_cash'].includes(kind))await ui().openObligation(kind==='obligation'?id:parent);
         else if(kind==='erp_document')await ui().open(id);
         else if(kind==='cash_entry')await OfficeMoneyUI.openCase(id);
         else if(kind==='payroll_release'){

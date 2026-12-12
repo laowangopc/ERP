@@ -34,7 +34,7 @@ class EmployeeAdvanceSources:
     def _require_application_shape(self,row,*,approved=False):
         data=row.get('data') if isinstance(row,dict) else None
         required=('tenant_id','fields','status','created_by','originals','history','root_id','replaces_id','fact_editors')
-        if not isinstance(data,dict) or row.get('kind')!=KIND or any(data.get(key) is None for key in required):
+        if not isinstance(data,dict) or row.get('kind')!=KIND or 'replaces_id' not in data or any(data.get(key) is None for key in required if key!='replaces_id'):
             raise Conflict('历史员工借款申请缺少员工、状态、原件或版本关系快照，请保留原记录并核对。')
         if data['status'] not in STATES or not isinstance(data['fields'],dict) or not isinstance(data['originals'],list) or not isinstance(data['history'],list) or not isinstance(data['fact_editors'],list):
             raise Conflict('历史员工借款申请状态或版本结构无法确认，请保留原记录并核对。')

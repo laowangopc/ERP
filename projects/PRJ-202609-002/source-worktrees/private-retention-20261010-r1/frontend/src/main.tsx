@@ -1,5 +1,14 @@
 import { createBridge } from './bridge';
 import { AccessRoles } from './pages/AccessRoles';
+import { BudgetForm } from './pages/BudgetForm';
+import { EmployeeAdvanceSourceForm } from './pages/EmployeeAdvanceSourceForm';
+import { SocialPayrollForm } from './pages/SocialPayrollForm';
+import { PayrollAccountingForm } from './pages/PayrollAccountingForm';
+import { ServiceForm } from './pages/ServiceForm';
+import { PurchaseChangeForm } from './pages/PurchaseChangeForm';
+import { ServiceCashForm } from './pages/ServiceCashForm';
+import { PurchaseAdvanceForm } from './pages/PurchaseAdvanceForm';
+import { SettlementAdjustmentForm } from './pages/SettlementAdjustmentForm';
 import { BusinessDetail } from './pages/BusinessDetail';
 import { Dictionary } from './pages/Dictionary';
 import { EmployeeArchive } from './pages/EmployeeArchive';
@@ -10,14 +19,12 @@ import { Certificates } from './pages/Certificates';
 import { Policies } from './pages/Policies';
 import { Templates } from './pages/Templates';
 import { TravelReference } from './pages/TravelReference';
-import { PeopleTime } from './pages/PeopleTime';
-import { PeopleLeave } from './pages/PeopleLeave';
-import { PeopleRoster } from './pages/PeopleRoster';
-import { PeopleAttendance } from './pages/PeopleAttendance';
-import { PeoplePerformance } from './pages/PeoplePerformance';
-import { PeopleCompensation } from './pages/PeopleCompensation';
-import { PeopleSalarySlips } from './pages/PeopleSalarySlips';
+import { PeopleWorkspace } from './pages/PeopleWorkspace';
 import { BusinessDocuments } from './pages/BusinessDocuments';
+import { BusinessPayroll } from './pages/BusinessPayroll';
+import { BusinessObligations } from './pages/BusinessObligations';
+import { BusinessInventoryPosition } from './pages/BusinessInventoryPosition';
+import { BusinessOverview } from './pages/BusinessOverview';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
 import './styles.css';
@@ -29,8 +36,28 @@ window.ErpReact = createBridge({
   'office-inventory': Inventory,
   // Mounted inside #business-body for the generic document tabs of office_business.js.
   'office-business-documents': BusinessDocuments,
+  // 工资准备与结算核对 tab, mounted by office_business.js into #business-body.
+  'office-business-payroll': BusinessPayroll,
+  // 公司往来与履约 tab, mounted by office_business.js into #business-body.
+  'office-business-obligations': BusinessObligations,
+  // 库存余额 tab, mounted by office_business.js into #business-body.
+  'office-business-inventory': BusinessInventoryPosition,
+  // 经营核对总览 tab, mounted by office_business.js into #business-body.
+  'office-business-overview': BusinessOverview,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
+  // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
+  'office-business-budget-form': BudgetForm,
+  // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.
+  'office-business-advance-source-form': EmployeeAdvanceSourceForm,
+  // 社保公积金规则、参保基数、缴费批次与缴费结果, opened by office_business_forms.js.
+  'office-business-social-form': SocialPayrollForm,
+  'office-business-payroll-accounting-form': PayrollAccountingForm,
+  'office-business-service-form': ServiceForm,
+  'office-business-purchase-change-form': PurchaseChangeForm,
+  'office-business-service-cash-form': ServiceCashForm,
+  'office-business-purchase-advance-form': PurchaseAdvanceForm,
+  'office-business-settlement-form': SettlementAdjustmentForm,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
   'office-access': AccessRoles,
   'office-dictionary': Dictionary,
@@ -45,13 +72,7 @@ window.ErpReact = createBridge({
   'office-hr-templates': Templates,
   // Mounted inside classic dialogs: reimbursement detail (web/office.js) and payroll employee check (web/payroll.js).
   'office-travel-reference': TravelReference,
-  // 人员与薪资 · 假勤事项 tab, mounted by web/office_people.js into #office-people-body.
-  'office-people-time': PeopleTime,
-  'office-people-leave': PeopleLeave,
-  'office-people-roster': PeopleRoster,
-  'office-people-attendance': PeopleAttendance,
-  'office-people-performance': PeoplePerformance,
-  'office-people-compensation': PeopleCompensation,
-  'office-people-slips': PeopleSalarySlips,
+  // 人员与薪资: the whole page (groups, tabs, deep links), hosted by web/office_people.js into #content.
+  'office-people': PeopleWorkspace,
 });
 document.dispatchEvent(new CustomEvent('erp-react:ready'));
