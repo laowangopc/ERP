@@ -88,7 +88,9 @@ window.OfficeBusinessForms=(()=>{
       items:profile.items||[],warehouses:profile.warehouses||[],historicalMasters:profile.historical_masters});
     if(kind==='period_source_review')return OfficePeriodSources.open(row,seed,valid);
     if(kind==='settlement_adjustment')return OfficeSettlementForms.open(row,seed,valid);
-    if(['purchase_advance','purchase_advance_apply'].includes(kind))return OfficePurchaseAdvanceForms.open(kind,row,seed,valid);
+    if(['purchase_advance','purchase_advance_apply'].includes(kind))return ui().mountForm('office-business-purchase-advance-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
+      orderId:seed.order?.id||null,advanceId:seed.advance?.id||null,direction:seed.direction||null,billId:seed.bill?.id||null,billCode:seed.bill?.data.code||null,
+      accounts:profile.accounts,defaultBank:profile.book[0]?.data.accounts?.bank||'',kindLabel:ui().labels[kind]});
     if(kind.startsWith('sale_'))return OfficeSalesForms.open(kind,row,seed,valid);
     if(['budget','budget_adjustment'].includes(kind)){
       // 预算表单 is React; the host keeps the dialog and the after-save refresh.
