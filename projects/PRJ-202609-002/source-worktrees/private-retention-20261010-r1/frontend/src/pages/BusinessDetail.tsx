@@ -4,6 +4,7 @@ import { DetailPanels } from './DetailPanels';
 import { message } from './PeopleTime';
 import { kindOf, recordState } from './BusinessDocuments';
 import { DocumentBody, type Balance } from './DocumentBody';
+import type { PeriodLinks } from './PeriodSources';
 
 /** What `/record/<id>` returns (only the parts the drawer itself reads). */
 export interface RecordDetail {
@@ -109,7 +110,8 @@ export interface BusinessDetailProps {
   actionLabels: Record<string, string>;
   balance?: Balance | null;
   /** Escaped body section other classic modules render for their own kinds (公司往来终结、资金流水、期末来源). */
-  moduleBody?: (record: BusinessRecord) => string;
+  /** Navigation for 期末来源 rows in the body. */
+  periodLinks?: PeriodLinks;
   /** Labels of native asset ledger actions (OfficeBusinessForms.assetActions). */
   assetActionLabels?: Record<string, string>;
   /** After a plain action is saved: the host refreshes its list and opens the resulting record. */
@@ -126,7 +128,7 @@ export interface BusinessDetailProps {
 const FORM_ACTIONS = ['edit', 'award', 'receive', 'deliver'];
 type Pending = { kind: 'action'; action: string } | { kind: 'upload' } | null;
 
-export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, balance = null, moduleBody, assetActionLabels = {},
+export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, balance = null, periodLinks, assetActionLabels = {},
   onSaved, onReload, onOpenRecord, onOpenAdvanceRequest }: BusinessDetailProps) {
   const row = detail.record;
   const k = kindOf(row);
@@ -166,7 +168,7 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
 
       <div className="business-detail-body" data-body="react">
         <DocumentBody record={row} balance={balance} statusLabels={statusLabels} actionLabels={actionLabels} assetActionLabels={assetActionLabels}
-          moduleBody={moduleBody} onOpenRecord={onOpenRecord} onOpenAdvanceRequest={onOpenAdvanceRequest} admin={permissions.admin} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
+          periodLinks={periodLinks} onOpenRecord={onOpenRecord} onOpenAdvanceRequest={onOpenAdvanceRequest} admin={permissions.admin} operator={permissions.operator} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
       </div>
       <DetailPanels detail={detail} assetActionLabels={assetActionLabels} />
 
@@ -236,7 +238,7 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
           <h3>修改前第 {shown.data.subject_version} 版</h3>
           <DocumentBody record={{ id: String(shown.data.subject_id ?? ''), kind: String(shown.data.subject_kind ?? ''), version: Number(shown.data.subject_version) || 0,
             data: (shown.data.snapshot ?? {}) as BusinessRecord['data'] } as BusinessRecord} balance={null} statusLabels={statusLabels} actionLabels={actionLabels}
-            assetActionLabels={assetActionLabels} moduleBody={moduleBody} onOpenAdvanceRequest={onOpenAdvanceRequest} admin={permissions.admin} cashPosition={null} />
+            assetActionLabels={assetActionLabels} periodLinks={periodLinks} onOpenRecord={onOpenRecord} operator={permissions.operator} onOpenAdvanceRequest={onOpenAdvanceRequest} admin={permissions.admin} cashPosition={null} />
         </section>
       )}
     </div>

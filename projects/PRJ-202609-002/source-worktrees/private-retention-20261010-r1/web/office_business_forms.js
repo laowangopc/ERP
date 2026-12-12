@@ -88,7 +88,13 @@ window.OfficeBusinessForms=(()=>{
       employeeAdvance:seed.employeeAdvance||null,employeeAdvanceReturn:seed.employeeAdvanceReturn||null,accounts:profile.accounts,masters:profile.masters,kindLabels:ui().labels,kindLabel:ui().labels[kind]});
     if(kind==='order_change')return ui().mountForm('office-business-purchase-change-form',(row?'修改':'新建')+'采购订单变更',{row,orderId:seed.order?.id||null,
       items:profile.items||[],warehouses:profile.warehouses||[],historicalMasters:profile.historical_masters});
-    if(kind==='period_source_review')return OfficePeriodSources.open(row,seed,valid);
+    if(kind==='period_source_review'){
+      const month=row?.data.month||seed.month,sourceKey=row?.data.source_key||seed.sourceKey;
+      if(!month||!sourceKey)throw Error('请从期末来源清单选择一项待核对事项。');
+      const decision=row?.data.decision||seed.decision;
+      return ui().mountForm('office-business-period-source-form',{performance_checked:'期末履约核对',cross_period:'期末跨期处理',native_purchase_excluded:'原生采购不纳入 ERP 确认'}[decision]||ui().labels[kind],
+        {row,month,sourceKey,onOpenRecord:id=>ui().open(id).catch(error=>notice(error.message,true))});
+    }
     if(kind==='settlement_adjustment')return ui().mountForm('office-business-settlement-form',(row?'修改':'新建')+'非现金结算差额',{row,
       target:seed.target?{id:seed.target.id,kind:seed.target.kind,code:seed.target.data?.code||''}:null,accounts:profile.accounts,bookAccounts:profile.book[0]?.data.accounts||{}});
     if(['purchase_advance','purchase_advance_apply'].includes(kind))return ui().mountForm('office-business-purchase-advance-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,

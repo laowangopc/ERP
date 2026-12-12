@@ -69,17 +69,16 @@ describe('DocumentBody', () => {
     expect(screen.getByText('资产办理：领用 · 2026-11-02')).toBeTruthy();
   });
 
-  it('inserts the classic module section only for module kinds', () => {
-    const moduleBody = (r: { kind: string }) => '<p>模块正文 ' + r.kind + '</p>';
-    render(<DocumentBody record={rec('period_source_review', {})} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
-    expect(screen.getByText('模块正文 erp_business_period_source_review')).toBeTruthy();
+  it('renders the 资金单 and 期末来源 sections only for their kinds', () => {
+    render(<DocumentBody record={rec('period_source_review', { month: '2026-11', source_code: 'EX-1', decision: 'cross_period', basis: '后期入账',
+      source_snapshot: { documents: [] } })} statusLabels={{}} actionLabels={{}} />);
+    expect(screen.getByText('2026-11 · EX-1 · 跨期处理')).toBeTruthy();
     cleanup();
-    render(<DocumentBody record={rec('native_cash_journal', { direction: 'receipt', native_party: '客户乙' })} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
-    expect(screen.queryByText(/模块正文/)).toBeNull();
+    render(<DocumentBody record={rec('native_cash_journal', { direction: 'receipt', native_party: '客户乙' })} statusLabels={{}} actionLabels={{}} />);
     expect(screen.getByText('沿用的资金依据')).toBeTruthy();
     expect(screen.getByText(/收款 · 原对方 客户乙/)).toBeTruthy();
     cleanup();
-    render(<DocumentBody record={rec('journal', {})} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
-    expect(screen.queryByText(/模块正文/)).toBeNull();
+    render(<DocumentBody record={rec('journal', {})} statusLabels={{}} actionLabels={{}} />);
+    expect(document.querySelector('[data-body="cash"], [data-body="period-source"]')).toBeNull();
   });
 });

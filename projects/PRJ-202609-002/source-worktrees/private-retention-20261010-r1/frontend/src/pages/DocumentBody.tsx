@@ -3,9 +3,8 @@ import { amountOf, kindOf, money, recordState } from './BusinessDocuments';
 import { Table } from './BusinessTable';
 import { CashBody } from './CashAccountingForm';
 import { ConclusionBody } from './ObligationConclusionForm';
+import { PeriodSourceBody, type PeriodLinks } from './PeriodSources';
 
-/** Kinds whose extra body section still comes from another classic module (via `moduleBody`). */
-export const MODULE_BODY_KINDS = new Set(['period_source_review', 'period_source_receipt']);
 
 type Data = Record<string, unknown>;
 type Ref = { name?: string } | null | undefined;
@@ -53,14 +52,16 @@ export interface DocumentBodyProps {
   actionLabels: Record<string, string>;
   /** Labels of native asset actions (OfficeBusinessForms.assetActions). */
   assetActionLabels?: Record<string, string>;
-  /** Escaped HTML another classic module renders for its own kinds (期末来源). */
-  moduleBody?: (record: BusinessRecord) => string;
   /** Opens a related record's detail (buttons inside a body section). */
   onOpenRecord?: (id: string) => void;
   /** Opens an employee advance request in 人员与薪资 (资金单 bodies). */
   onOpenAdvanceRequest?: (id: string) => void;
   /** Whether the viewer is an administrator (payroll cash originals). */
   admin?: boolean;
+  /** Whether the viewer may handle period sources (ADMIN or OPERATOR). */
+  operator?: boolean;
+  /** Navigation for 期末来源 rows. */
+  periodLinks?: PeriodLinks;
 }
 
 function Correction({ d, what }: { d: Data; what: string }) {
@@ -145,8 +146,8 @@ function Lines({ k, d }: { k: string; d: Data }) {
 }
 
 /** Port of the classic documentBody() for every business kind; same facts, order and wording. */
-export function DocumentBody({ record: row, balance, cashPosition, statusLabels, actionLabels, assetActionLabels = {}, moduleBody, onOpenRecord,
-  onOpenAdvanceRequest, admin = false }: DocumentBodyProps) {
+export function DocumentBody({ record: row, balance, cashPosition, statusLabels, actionLabels, assetActionLabels = {}, onOpenRecord,
+  onOpenAdvanceRequest, admin = false, operator = false, periodLinks }: DocumentBodyProps) {
   const d = row.data as Data & {
     created_by?: { display_name?: string; username?: string }; customer?: { code: string; name: string };
     references?: Record<string, Ref>; lines?: Line[]; entries?: Data[]; allocations?: Data[];
@@ -157,7 +158,6 @@ export function DocumentBody({ record: row, balance, cashPosition, statusLabels,
     || s(d.quoted_date) || s(d.month) || '—';
   const amount = amountOf(row);
   const lines = (d.lines || []) as Line[];
-  const module = MODULE_BODY_KINDS.has(k) && moduleBody ? moduleBody(row) : '';
   const stock = d.native_stock_source as Data | undefined;
   const totalLabel = k === 'order_change' ? '变更后订单含税合计：' : k === 'obligation_conclusion' ? '本次取消未履行余量：' : '单据总额：';
   const supplierRefund = k === 'payment' && d.direction === 'refund';
@@ -191,8 +191,8 @@ export function DocumentBody({ record: row, balance, cashPosition, statusLabels,
           <p>原客户预收：{s(d.advance_code) || s(d.advance_id)} · 交付应收：{s(d.delivery_code) || s(d.delivery_id)} · 预收版本 {s(d.advance_version) || '—'} · 交付版本 {s(d.delivery_version) || '—'}</p>
           <p>本次只转出客户预收并核销交付应收，不新增银行资金。</p>
         </>)}
-      {/* Escaped by the module's own classic documentBody(). */}
-      {module && <div data-body="module" dangerouslySetInnerHTML={{ __html: module }} />}
+      {['period_source_review', 'period_source_receipt'].includes(k)
+        && <PeriodSourceBody record={row} operator={operator} links={{ open: onOpenRecord, ...periodLinks }} />}
       {['native_cash_journal', 'native_cash_link'].includes(k) && <CashBody record={row} admin={admin} onOpenAdvanceRequest={onOpenAdvanceRequest} />}
       {k === 'obligation_conclusion' && <ConclusionBody data={d} onOpenRecord={onOpenRecord} />}
       {Boolean(d.native_claim_code) && <p>原报销申请：{s(d.native_claim_code)} · 报销人 {s(d.claimant)}</p>}

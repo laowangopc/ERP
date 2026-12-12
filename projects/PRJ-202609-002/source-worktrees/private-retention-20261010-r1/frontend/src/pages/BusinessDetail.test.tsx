@@ -176,14 +176,13 @@ describe('BusinessDetail actions in React', () => {
 
   it('shows the content before a change in the page', () => {
     render(<BusinessDetail base="/b" permissions={reviewer} kindLabels={{}} statusLabels={{}} actionLabels={actionLabels}
-      moduleBody={(r) => '<p>旧来源正文 ' + r.data.code + '</p>'}
       detail={detail('journal', { status: 'posted' }, { history: [
-        { data: { subject_version: 1, action: 'edit', reason: '更正', actor: { display_name: '张三' }, subject_kind: 'erp_business_period_source_review', snapshot: { code: 'CJ-1' } } },
+        { data: { subject_version: 1, action: 'edit', reason: '更正', actor: { display_name: '张三' }, subject_kind: 'erp_business_period_source_review', snapshot: { code: 'CJ-1', month: '2026-11', source_code: 'EX-OLD', decision: 'performance_checked', source_snapshot: { documents: [] } } } },
         { data: { subject_version: 2, action: 'edit', reason: '再改', actor: { display_name: '李四' }, subject_kind: 'erp_business_order', subject_id: 'r-1', snapshot: { code: 'PO-OLD' } } },
       ] })} />);
     const buttons = screen.getAllByRole('button', { name: '查看修改前内容' });
     fireEvent.click(buttons[0]);
-    expect(within(screen.getByRole('region', { name: '修改前第 1 版' })).getByText('旧来源正文 CJ-1')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: '修改前第 1 版' })).getByText('2026-11 · EX-OLD · 履约核对')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '收起修改前内容' }));
     expect(screen.queryByRole('region', { name: '修改前第 1 版' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: '查看修改前内容' })[1]);

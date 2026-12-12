@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { businessSummary, integrityDetailUrl } from '../lib/api';
 import { money } from './BusinessDocuments';
 import { IntegrityDetail } from './BusinessInventoryPosition';
 import { CHAIN_PATHS, ChainDetail, type ChainKind } from './ChainDetail';
 import { message } from './PeopleTime';
+import { PeriodSourcesPanel, type PeriodLinks, type PeriodPosition } from './PeriodSources';
 
 /**
  * 业务办理 · 经营核对总览 (replaces renderOverview, overviewReconciliation, renderAssetSummary and
@@ -19,8 +20,8 @@ export interface OverviewLinks {
   saveReport?: () => void;
   nativeInventoryAdjustment?: (stockId: string) => void;
   employeeAdvanceAdopt?: (loanId: string) => void;
-  /** Classic 期末业务来源核对 renderer (web/office_period_sources.js), drawn into the given element. */
-  periodSources?: (host: HTMLElement, data: unknown) => void;
+  /** Navigation and dialogs of the 期末业务来源核对 rows. */
+  period?: PeriodLinks;
 }
 interface Master { id: string; code: string; name: string; status: string }
 
@@ -84,7 +85,6 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
   const [summary, setSummary] = useState<R | null>(null);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<{ path: string; id: string; query: string } | null>(null);
-  const periodHost = useRef<HTMLDivElement>(null);
   const q = new URLSearchParams({ date_from: query.dateFrom, date_to: query.dateTo, ...query.filters }).toString();
   useEffect(() => {
     const abort = new AbortController();
@@ -94,9 +94,6 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
     });
     return () => abort.abort();
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (summary && periodHost.current) { periodHost.current.innerHTML = ''; links.periodSources?.(periodHost.current, summary.period_sources); }
-  }, [summary]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (id: string, label: string) => <button type="button" onClick={() => links.open?.(id)}>{label}</button>;
   /** 查看链路 opens the read-only chain reconstruction under its panel. */
@@ -325,7 +322,9 @@ export function BusinessOverview({ initial, masters, kindLabels = {}, statusLabe
           ['原生金额', (x) => money(x.amount), true], ['核准验收', (x) => money(x.expected), true], ['已付', (x) => money(x.paid), true], ['退款', (x) => money(x.refunded), true],
           ['未结', (x) => money(x.unsettled || '0.00'), true], ['ERP原资金', (x) => list(x.erp_cash_codes, '、', '未关联')], ['ERP总账凭证', (x) => list(x.erp_journal_ids, '、', '未记账')],
           ['来源记录', (x) => list(x.source_ids, '、', '无来源')], ['异常', (x) => problems(x)]]} />)}
-      <div ref={periodHost} className="business-period-sources" />
+      <div className="business-period-sources">
+        {s.period_sources && <PeriodSourcesPanel data={s.period_sources as PeriodPosition} operator={operator} links={{ open: links.open, ...links.period }} />}
+      </div>
       {panel('损益结转与更正', <p>以下为所选月份的全账套结转记录。原收入、费用与权益转移分别保留；已结转日期需要补记时，先反结账并从最后一份结转依次申请冲销。</p>,
         <Table rows={items(s.profit_closings)} cols={[
           ['结转单', (x) => x.code], ['月份', (x) => x.month], ['记账日期', (x) => x.posting_date],

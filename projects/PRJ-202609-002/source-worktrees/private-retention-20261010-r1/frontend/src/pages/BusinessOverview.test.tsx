@@ -46,13 +46,13 @@ const initial = { dateFrom: '2026-01-01', dateTo: '2026-12-31', filters: {} };
 describe('BusinessOverview', () => {
   it('renders metrics, panels and routes links to the host', async () => {
     const gets = mockApi();
-    const links = { open: vi.fn(), tab: vi.fn(), saveReport: vi.fn(), nativeInventoryAdjustment: vi.fn(), employeeAdvanceAdopt: vi.fn(), periodSources: vi.fn() };
+    const links = { open: vi.fn(), tab: vi.fn(), saveReport: vi.fn(), nativeInventoryAdjustment: vi.fn(), employeeAdvanceAdopt: vi.fn() };
     const onSummary = vi.fn();
     render(<BusinessOverview initial={initial} kindLabels={{ bill: '应付单' }} operator links={links} onSummary={onSummary} />);
     expect((await screen.findAllByText('1,200.50')).length).toBeGreaterThan(0);
     expect(gets[0]).toBe('/api/erp/office/business-core/summary?date_from=2026-01-01&date_to=2026-12-31');
     expect(onSummary).toHaveBeenCalledWith(summary);
-    await waitFor(() => expect(links.periodSources).toHaveBeenCalledWith(expect.any(HTMLElement), { month: '2026-12' }));
+    expect(await screen.findByRole('region', { name: '期末业务来源核对 · 2026-12' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '应付单 2 份' }));
     expect(links.tab).toHaveBeenCalledWith('bill');
     const payables = screen.getByRole('region', { name: '应付与退款核对' });

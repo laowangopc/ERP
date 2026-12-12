@@ -156,7 +156,7 @@ window.OfficeBusinessUI=(()=>{
         saveReport:()=>OfficeBusinessForms.open('report',null,{dateFrom,dateTo,filters}).catch(fail),
         nativeInventoryAdjustment:id=>{const inventory=(summary?.native_inventory?.items||[]).find(x=>x.id===id);if(!inventory){fail(Error('原生盘点来源已刷新，请重新读取经营核对。'));return;}OfficeBusinessForms.open('native_inventory_adjustment',null,{inventory}).catch(fail);},
         employeeAdvanceAdopt:loanId=>{try{openAdvanceSource('employee_advance_legacy_adoption',{loanId});}catch(error){fail(error);}},
-        periodSources:(host,data)=>OfficePeriodSources.render(data,host)}});
+        period:periodLinks}});
   }
   async function open(id){
     generation++;const valid=scope();
@@ -164,7 +164,7 @@ window.OfficeBusinessUI=(()=>{
     catch(error){if(valid())notice(error.message,true);}
   }
   // React business forms open in the classic #detail dialog; after saving the host refreshes and opens the record.
-  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form','office-business-payroll-accounting-form','office-business-service-form','office-business-purchase-change-form','office-business-service-cash-form','office-business-purchase-advance-form','office-business-settlement-form','office-business-conclusion-form','office-business-cash-form'];
+  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form','office-business-payroll-accounting-form','office-business-service-form','office-business-purchase-change-form','office-business-service-cash-form','office-business-purchase-advance-form','office-business-settlement-form','office-business-conclusion-form','office-business-cash-form','office-business-period-source-form','office-business-period-source-view'];
   function mountForm(page,title,props){
     if(!window.ErpReact?.has(page))throw Error('页面资源未能加载，请刷新后重试。');
     openDialog(title,'<div id="business-form-host"></div>','office-business');
@@ -176,11 +176,17 @@ window.OfficeBusinessUI=(()=>{
     const id=seed.fundingId||seed.loanId;if(!id)throw Error('缺少员工借款来源编号。');
     mountForm('office-business-advance-source-form',advanceSourceTitles[kind],{kind,sourceId:id});
   }
-  // Body sections other classic modules still render for their own kinds; the rest of every body is React.
-  function moduleBody(row){const k=kind(row);
-    if(['period_source_review','period_source_receipt'].includes(k))return OfficePeriodSources.documentBody(row);
-    return '';
-  }
+  // 期末来源 rows (overview panel and receipt bodies) hand navigation back here.
+  const periodLinks={
+    review:(month,sourceKey,decision)=>OfficeBusinessForms.open('period_source_review',null,{month,sourceKey,decision}).catch(error=>notice(error.message,true)),
+    detail:(month,sourceKey,code)=>mountForm('office-business-period-source-view','期末来源详情 · '+(code||sourceKey),{view:'detail',month,sourceKey}),
+    source:(sourceKind,id,parent)=>(async()=>{
+      if(['expense_claim','expense_cash'].includes(sourceKind))await OfficeUI.openCase('reimbursement',sourceKind==='expense_claim'?id:parent);
+      else if(['obligation','obligation_cash'].includes(sourceKind))await openObligation(sourceKind==='obligation'?id:parent);
+      else if(sourceKind==='erp_document')await open(id);
+      else if(sourceKind==='cash_entry')await OfficeMoneyUI.openCase(id);
+      else if(sourceKind==='payroll_release')mountForm('office-business-period-source-view','核准薪资汇总',{view:'payroll',id});
+    })().catch(error=>notice(error.message,true))};
   function showDetail(){
     const row=current.record,k=kind(row),d=row.data;
     if(!window.ErpReact?.has('office-business-detail')){notice('页面资源未能加载，请刷新后重试。',true);return;}
@@ -189,7 +195,7 @@ window.OfficeBusinessUI=(()=>{
     openDialog((labels[k]||'业务记录')+' · '+d.code,'<div id="business-detail-host"></div>','office-business');
     window.ErpReact.mount('office-business-detail',$('#business-detail-host'),{base,detail:current,
       permissions:{operator:!!operator(),admin:!!admin(),businessUser:!!profile?.roles.includes('BUSINESS_USER'),payrollAccess:!!profile?.payroll_access},
-      kindLabels:labels,statusLabels,actionLabels,balance:current.balance||null,moduleBody,
+      kindLabels:labels,statusLabels,actionLabels,balance:current.balance||null,periodLinks,
       assetActionLabels:OfficeBusinessForms.assetActions,onOpenRecord:id=>open(id).catch(error=>notice(error.message,true)),
       onOpenAdvanceRequest:id=>OfficePeopleUI.openEmployeeAdvance(id).catch(error=>notice(error.message,true)),
       onSaved:id=>{$('#detail').close();notice('办理结果已保存。');render().then(()=>open(id)).catch(error=>notice(error.message,true));},
