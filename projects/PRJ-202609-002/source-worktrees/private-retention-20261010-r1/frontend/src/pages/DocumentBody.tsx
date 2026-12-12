@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
 import type { BusinessRecord } from '../lib/api';
 import { amountOf, kindOf, money, recordState } from './BusinessDocuments';
+import { Table } from './BusinessTable';
+import { ConclusionBody } from './ObligationConclusionForm';
 
 /** Kinds whose extra body section still comes from another classic module (via `moduleBody`). */
-export const MODULE_BODY_KINDS = new Set(['obligation_conclusion', 'native_cash_journal', 'native_cash_link', 'period_source_review', 'period_source_receipt']);
+export const MODULE_BODY_KINDS = new Set(['native_cash_journal', 'native_cash_link', 'period_source_review', 'period_source_receipt']);
 
 type Data = Record<string, unknown>;
 type Ref = { name?: string } | null | undefined;
@@ -20,21 +21,6 @@ export const refLabel = (refs: Record<string, Ref> | undefined) =>
 
 export interface Balance { total: unknown; paid: unknown; credit: unknown; settlement: unknown; outstanding: unknown; refund_due: unknown }
 
-function Table({ headers, rows, numeric = [] }: { headers: string[]; rows: unknown[][]; numeric?: number[] }) {
-  return (
-    <div className="business-table-wrap">
-      <table className="business-table">
-        <thead><tr>{headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-        <tbody>
-          {rows.length === 0 && <tr><td colSpan={headers.length}>暂无符合条件的记录。</td></tr>}
-          {rows.map((row, i) => (
-            <tr key={i}>{row.map((v, j) => <td key={j} className={numeric.includes(j) ? 'business-number' : undefined}>{v as ReactNode}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
 
 const BUDGET_PURPOSES: Record<string, string> = { purchase: '采购承诺', expense: '费用入账' };
 const SETTLEMENT_REASONS: Record<string, string> = { rounding: '结算抹零', agreement: '结算协议减免', uncollectible: '经核准不再追收' };
@@ -68,6 +54,8 @@ export interface DocumentBodyProps {
   assetActionLabels?: Record<string, string>;
   /** Escaped HTML another classic module renders for its own kinds (公司往来终结、资金流水、期末来源). */
   moduleBody?: (record: BusinessRecord) => string;
+  /** Opens a related record's detail (buttons inside a body section). */
+  onOpenRecord?: (id: string) => void;
 }
 
 function Correction({ d, what }: { d: Data; what: string }) {
@@ -152,7 +140,7 @@ function Lines({ k, d }: { k: string; d: Data }) {
 }
 
 /** Port of the classic documentBody() for every business kind; same facts, order and wording. */
-export function DocumentBody({ record: row, balance, cashPosition, statusLabels, actionLabels, assetActionLabels = {}, moduleBody }: DocumentBodyProps) {
+export function DocumentBody({ record: row, balance, cashPosition, statusLabels, actionLabels, assetActionLabels = {}, moduleBody, onOpenRecord }: DocumentBodyProps) {
   const d = row.data as Data & {
     created_by?: { display_name?: string; username?: string }; customer?: { code: string; name: string };
     references?: Record<string, Ref>; lines?: Line[]; entries?: Data[]; allocations?: Data[];
@@ -199,6 +187,7 @@ export function DocumentBody({ record: row, balance, cashPosition, statusLabels,
         </>)}
       {/* Escaped by the module's own classic documentBody(). */}
       {module && <div data-body="module" dangerouslySetInnerHTML={{ __html: module }} />}
+      {k === 'obligation_conclusion' && <ConclusionBody data={d} onOpenRecord={onOpenRecord} />}
       {Boolean(d.native_claim_code) && <p>原报销申请：{s(d.native_claim_code)} · 报销人 {s(d.claimant)}</p>}
       {Boolean(d.native_cash_reference) && <p>实际资金凭据：{s(d.native_cash_reference)} · 原账户 {s(d.native_cash_account)}</p>}
       {Boolean(d.release_code) && <p>核准薪资汇总：{s(d.release_code)} · 工资月份 {s(d.payroll_period)}</p>}

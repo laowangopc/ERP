@@ -80,7 +80,8 @@ window.OfficeBusinessForms=(()=>{
   }
   async function open(kind,row=null,seed={}){
     const number=++requestNumber,baseGuard=ui().scope(),valid=()=>baseGuard()&&number===requestNumber,profile=ui().profile();if(!profile)return;
-    if(kind==='obligation_conclusion')return OfficeConclusionForms.open(row,seed,valid);
+    if(kind==='obligation_conclusion')return ui().mountForm('office-business-conclusion-form','往来余量取消与最终结清',{row,sourceId:seed.sourceId||null,decision:seed.decision||null,
+      onOpenRecord:id=>ui().open(id).catch(error=>notice(error.message,true))});
     if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return ui().mountForm('office-business-social-form',ui().labels[kind],{kind});
     if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return ui().openAdvanceSource(kind,seed);
     if(['native_cash_journal','native_cash_link'].includes(kind))return OfficeCashForms.open(kind,row,seed,valid);

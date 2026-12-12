@@ -116,6 +116,8 @@ export interface BusinessDetailProps {
   onSaved?: (id: string) => void;
   /** After an original is saved: the host reopens this record. */
   onReload?: (id: string) => void;
+  /** Opens a related record's detail. */
+  onOpenRecord?: (id: string) => void;
 }
 
 /** Actions that open a full classic form instead of the plain reason form. */
@@ -123,7 +125,7 @@ const FORM_ACTIONS = ['edit', 'award', 'receive', 'deliver'];
 type Pending = { kind: 'action'; action: string } | { kind: 'upload' } | null;
 
 export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, balance = null, moduleBody, assetActionLabels = {},
-  onSaved, onReload }: BusinessDetailProps) {
+  onSaved, onReload, onOpenRecord }: BusinessDetailProps) {
   const row = detail.record;
   const k = kindOf(row);
   const actions = detailActions(detail, permissions, actionLabels);
@@ -162,7 +164,7 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
 
       <div className="business-detail-body" data-body="react">
         <DocumentBody record={row} balance={balance} statusLabels={statusLabels} actionLabels={actionLabels} assetActionLabels={assetActionLabels}
-          moduleBody={moduleBody} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
+          moduleBody={moduleBody} onOpenRecord={onOpenRecord} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
       </div>
       <DetailPanels detail={detail} assetActionLabels={assetActionLabels} />
 
