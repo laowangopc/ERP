@@ -118,6 +118,8 @@ export interface BusinessDetailProps {
   onReload?: (id: string) => void;
   /** Opens a related record's detail. */
   onOpenRecord?: (id: string) => void;
+  /** Opens an employee advance request in 人员与薪资. */
+  onOpenAdvanceRequest?: (id: string) => void;
 }
 
 /** Actions that open a full classic form instead of the plain reason form. */
@@ -125,7 +127,7 @@ const FORM_ACTIONS = ['edit', 'award', 'receive', 'deliver'];
 type Pending = { kind: 'action'; action: string } | { kind: 'upload' } | null;
 
 export function BusinessDetail({ base, detail, permissions, kindLabels, statusLabels, actionLabels, balance = null, moduleBody, assetActionLabels = {},
-  onSaved, onReload, onOpenRecord }: BusinessDetailProps) {
+  onSaved, onReload, onOpenRecord, onOpenAdvanceRequest }: BusinessDetailProps) {
   const row = detail.record;
   const k = kindOf(row);
   const actions = detailActions(detail, permissions, actionLabels);
@@ -164,7 +166,7 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
 
       <div className="business-detail-body" data-body="react">
         <DocumentBody record={row} balance={balance} statusLabels={statusLabels} actionLabels={actionLabels} assetActionLabels={assetActionLabels}
-          moduleBody={moduleBody} onOpenRecord={onOpenRecord} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
+          moduleBody={moduleBody} onOpenRecord={onOpenRecord} onOpenAdvanceRequest={onOpenAdvanceRequest} admin={permissions.admin} cashPosition={(detail.cash_position as { advance: unknown } | undefined) ?? null} />
       </div>
       <DetailPanels detail={detail} assetActionLabels={assetActionLabels} />
 
@@ -234,7 +236,7 @@ export function BusinessDetail({ base, detail, permissions, kindLabels, statusLa
           <h3>修改前第 {shown.data.subject_version} 版</h3>
           <DocumentBody record={{ id: String(shown.data.subject_id ?? ''), kind: String(shown.data.subject_kind ?? ''), version: Number(shown.data.subject_version) || 0,
             data: (shown.data.snapshot ?? {}) as BusinessRecord['data'] } as BusinessRecord} balance={null} statusLabels={statusLabels} actionLabels={actionLabels}
-            assetActionLabels={assetActionLabels} moduleBody={moduleBody} cashPosition={null} />
+            assetActionLabels={assetActionLabels} moduleBody={moduleBody} onOpenAdvanceRequest={onOpenAdvanceRequest} admin={permissions.admin} cashPosition={null} />
         </section>
       )}
     </div>

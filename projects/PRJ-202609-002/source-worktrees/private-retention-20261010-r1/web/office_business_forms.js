@@ -84,7 +84,8 @@ window.OfficeBusinessForms=(()=>{
       onOpenRecord:id=>ui().open(id).catch(error=>notice(error.message,true))});
     if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return ui().mountForm('office-business-social-form',ui().labels[kind],{kind});
     if(['employee_advance_expense_clearance','employee_advance_payroll_offset','employee_advance_legacy_adoption'].includes(kind))return ui().openAdvanceSource(kind,seed);
-    if(['native_cash_journal','native_cash_link'].includes(kind))return OfficeCashForms.open(kind,row,seed,valid);
+    if(['native_cash_journal','native_cash_link'].includes(kind))return ui().mountForm('office-business-cash-form',ui().labels[kind],{kind,row,sourceId:seed.sourceId||null,
+      employeeAdvance:seed.employeeAdvance||null,employeeAdvanceReturn:seed.employeeAdvanceReturn||null,accounts:profile.accounts,masters:profile.masters,kindLabels:ui().labels,kindLabel:ui().labels[kind]});
     if(kind==='order_change')return ui().mountForm('office-business-purchase-change-form',(row?'修改':'新建')+'采购订单变更',{row,orderId:seed.order?.id||null,
       items:profile.items||[],warehouses:profile.warehouses||[],historicalMasters:profile.historical_masters});
     if(kind==='period_source_review')return OfficePeriodSources.open(row,seed,valid);

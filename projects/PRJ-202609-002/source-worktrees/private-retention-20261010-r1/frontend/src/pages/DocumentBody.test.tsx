@@ -71,8 +71,13 @@ describe('DocumentBody', () => {
 
   it('inserts the classic module section only for module kinds', () => {
     const moduleBody = (r: { kind: string }) => '<p>模块正文 ' + r.kind + '</p>';
-    render(<DocumentBody record={rec('native_cash_journal', {})} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
-    expect(screen.getByText('模块正文 erp_business_native_cash_journal')).toBeTruthy();
+    render(<DocumentBody record={rec('period_source_review', {})} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
+    expect(screen.getByText('模块正文 erp_business_period_source_review')).toBeTruthy();
+    cleanup();
+    render(<DocumentBody record={rec('native_cash_journal', { direction: 'receipt', native_party: '客户乙' })} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
+    expect(screen.queryByText(/模块正文/)).toBeNull();
+    expect(screen.getByText('沿用的资金依据')).toBeTruthy();
+    expect(screen.getByText(/收款 · 原对方 客户乙/)).toBeTruthy();
     cleanup();
     render(<DocumentBody record={rec('journal', {})} statusLabels={{}} actionLabels={{}} moduleBody={moduleBody as never} />);
     expect(screen.queryByText(/模块正文/)).toBeNull();

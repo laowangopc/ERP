@@ -10,6 +10,7 @@ import { ServiceCashForm } from './pages/ServiceCashForm';
 import { PurchaseAdvanceForm } from './pages/PurchaseAdvanceForm';
 import { SettlementAdjustmentForm } from './pages/SettlementAdjustmentForm';
 import { ObligationConclusionForm } from './pages/ObligationConclusionForm';
+import { CashAccountingForm } from './pages/CashAccountingForm';
 import { BusinessDetail } from './pages/BusinessDetail';
 import { Dictionary } from './pages/Dictionary';
 import { EmployeeArchive } from './pages/EmployeeArchive';
@@ -60,6 +61,7 @@ window.ErpReact = createBridge({
   'office-business-purchase-advance-form': PurchaseAdvanceForm,
   'office-business-settlement-form': SettlementAdjustmentForm,
   'office-business-conclusion-form': ObligationConclusionForm,
+  'office-business-cash-form': CashAccountingForm,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
   'office-access': AccessRoles,
   'office-dictionary': Dictionary,
