@@ -100,7 +100,15 @@ window.OfficeBusinessForms=(()=>{
     if(['purchase_advance','purchase_advance_apply'].includes(kind))return ui().mountForm('office-business-purchase-advance-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
       orderId:seed.order?.id||null,advanceId:seed.advance?.id||null,direction:seed.direction||null,billId:seed.bill?.id||null,billCode:seed.bill?.data.code||null,
       accounts:profile.accounts,defaultBank:profile.book[0]?.data.accounts?.bank||'',kindLabel:ui().labels[kind]});
-    if(kind.startsWith('sale_'))return OfficeSalesForms.open(kind,row,seed,valid);
+    if(kind.startsWith('sale_')){
+      // 销售与收款 forms are React (office-business-sales-form); the host keeps the dialog and the after-save refresh.
+      if(kind==='sale_delivery'&&!(row?.data.order_id||seed.order?.id))throw Error('请从已批准的销售订单登记交付。');
+      if(kind==='sale_order_change'&&!(seed.order||row?.data.order_snapshot))throw Error('请从已批准的销售订单申请变更。');
+      const title=kind==='sale_quotation_award'?'报价中标生成销售订单':(row?'修改':'新建')+ui().labels[kind];
+      return ui().mountForm('office-business-sales-form',title,{kind,row,order:seed.order||null,delivery:seed.delivery||null,advance:seed.advance||null,direction:seed.direction||null,
+        customers:profile.customers||[],items:profile.items||[],warehouses:profile.warehouses||[],masters:profile.masters,accounts:profile.accounts,
+        defaultBank:profile.book[0]?.data.accounts?.bank||'',kindLabel:title});
+    }
     if(['budget','budget_adjustment'].includes(kind)){
       // 预算表单 is React; the host keeps the dialog and the after-save refresh.
       if(kind==='budget_adjustment'&&!(row?.data.budget_id||seed.budget?.id))throw Error('请从已批准的预算发起调整。');

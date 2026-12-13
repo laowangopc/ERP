@@ -164,7 +164,7 @@ window.OfficeBusinessUI=(()=>{
     catch(error){if(valid())notice(error.message,true);}
   }
   // React business forms open in the classic #detail dialog; after saving the host refreshes and opens the record.
-  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form','office-business-payroll-accounting-form','office-business-service-form','office-business-purchase-change-form','office-business-service-cash-form','office-business-purchase-advance-form','office-business-settlement-form','office-business-conclusion-form','office-business-cash-form','office-business-period-source-form','office-business-period-source-view'];
+  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form','office-business-payroll-accounting-form','office-business-service-form','office-business-purchase-change-form','office-business-service-cash-form','office-business-purchase-advance-form','office-business-settlement-form','office-business-conclusion-form','office-business-cash-form','office-business-period-source-form','office-business-period-source-view','office-business-sales-form'];
   function mountForm(page,title,props){
     if(!window.ErpReact?.has(page))throw Error('页面资源未能加载，请刷新后重试。');
     openDialog(title,'<div id="business-form-host"></div>','office-business');
@@ -204,7 +204,7 @@ window.OfficeBusinessUI=(()=>{
   function actionDialog(action){
     const row=current.record;
     if(action==='edit'){OfficeBusinessForms.open(kind(row),row);return;}
-    if(action==='award'){if(kind(row)==='sale_quotation'){OfficeSalesForms.open('sale_quotation_award',row);return;}OfficeBusinessForms.open('award',row);return;}
+    if(action==='award'){if(kind(row)==='sale_quotation'){OfficeBusinessForms.open('sale_quotation_award',row).catch(error=>notice(error.message,true));return;}OfficeBusinessForms.open('award',row);return;}
     if(action==='receive'){OfficeBusinessForms.open('receipt',null,{order:row});return;}
     if(action==='deliver'){OfficeBusinessForms.open('sale_delivery',null,{order:row});return;}
   }
@@ -232,7 +232,7 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='refund-purchase-advance')await OfficeBusinessForms.open('purchase_advance',null,{advance:current.record,direction:'refund'});
       else if(action==='bill-advance-apply')await OfficeBusinessForms.open('purchase_advance_apply',null,{bill:current.record});
       else if(action==='from-order-change')await OfficeBusinessForms.open('order_change',null,{order:current.record});
-      else if(action==='from-sale-order-change')await OfficeSalesForms.open('sale_order_change',null,{order:current.record});
+      else if(action==='from-sale-order-change')await OfficeBusinessForms.open('sale_order_change',null,{order:current.record});
       else if(action==='from-settlement')await OfficeBusinessForms.open('settlement_adjustment',null,{target:current.record});
       else if(action==='from-requisition')await OfficeBusinessForms.open('quotation',null,{requisition:current.record});
       else if(action==='from-bill')await OfficeBusinessForms.open('payment',null,{bill:current.record,direction:b.dataset.direction});
@@ -246,8 +246,8 @@ window.OfficeBusinessUI=(()=>{
       else if(action==='payroll-release'){pendingPayroll={release:current.record.data.release_id};if($('#detail').open)$('#detail').close();tab='payroll_native';await render();}
       else if(action==='from-budget')await OfficeBusinessForms.open('budget_adjustment',null,{budget:current.record});
       else if(action==='from-sale-delivery')await OfficeBusinessForms.open(b.dataset.kind,null,{delivery:current.record,direction:b.dataset.direction});
-      else if(action==='apply-sale-advance')await OfficeSalesForms.open('sale_advance_apply',null,{advance:current.record});
-      else if(action==='refund-sale-advance')await OfficeSalesForms.open('sale_advance',null,{advance:current.record,direction:'refund'});
+      else if(action==='apply-sale-advance')await OfficeBusinessForms.open('sale_advance_apply',null,{advance:current.record});
+      else if(action==='refund-sale-advance')await OfficeBusinessForms.open('sale_advance',null,{advance:current.record,direction:'refund'});
       else if(action==='native-expense')await OfficeUI.openCase('reimbursement',current.record.data.native_claim_id);
       else if(action==='save-report')await OfficeBusinessForms.open('report',null,{dateFrom,dateTo,filters});
     })().catch(error=>notice(error.message,true));
