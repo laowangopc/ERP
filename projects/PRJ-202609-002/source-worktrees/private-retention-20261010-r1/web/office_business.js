@@ -164,7 +164,7 @@ window.OfficeBusinessUI=(()=>{
     catch(error){if(valid())notice(error.message,true);}
   }
   // React business forms open in the classic #detail dialog; after saving the host refreshes and opens the record.
-  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form','office-business-payroll-accounting-form','office-business-service-form','office-business-purchase-change-form','office-business-service-cash-form','office-business-purchase-advance-form','office-business-settlement-form','office-business-conclusion-form','office-business-cash-form','office-business-period-source-form','office-business-period-source-view','office-business-sales-form'];
+  const FORM_PAGES=['office-business-budget-form','office-business-advance-source-form','office-business-social-form','office-business-payroll-accounting-form','office-business-service-form','office-business-purchase-change-form','office-business-service-cash-form','office-business-purchase-advance-form','office-business-settlement-form','office-business-conclusion-form','office-business-cash-form','office-business-period-source-form','office-business-period-source-view','office-business-sales-form','office-business-purchase-form'];
   function mountForm(page,title,props){
     if(!window.ErpReact?.has(page))throw Error('页面资源未能加载，请刷新后重试。');
     openDialog(title,'<div id="business-form-host"></div>','office-business');
@@ -204,8 +204,8 @@ window.OfficeBusinessUI=(()=>{
   function actionDialog(action){
     const row=current.record;
     if(action==='edit'){OfficeBusinessForms.open(kind(row),row);return;}
-    if(action==='award'){if(kind(row)==='sale_quotation'){OfficeBusinessForms.open('sale_quotation_award',row).catch(error=>notice(error.message,true));return;}OfficeBusinessForms.open('award',row);return;}
-    if(action==='receive'){OfficeBusinessForms.open('receipt',null,{order:row});return;}
+    if(action==='award'){if(kind(row)==='sale_quotation'){OfficeBusinessForms.open('sale_quotation_award',row).catch(error=>notice(error.message,true));return;}OfficeBusinessForms.open('award',row).catch(error=>notice(error.message,true));return;}
+    if(action==='receive'){OfficeBusinessForms.open('receipt',null,{order:row}).catch(error=>notice(error.message,true));return;}
     if(action==='deliver'){OfficeBusinessForms.open('sale_delivery',null,{order:row});return;}
   }
   document.addEventListener('click',event=>{

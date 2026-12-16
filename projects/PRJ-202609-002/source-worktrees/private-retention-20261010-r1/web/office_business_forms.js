@@ -21,10 +21,6 @@ window.OfficeBusinessForms=(()=>{
   function billBalance(bill,direction){const d=bill.data,balance=cents(d.totals.total)-cents(d.paid_total)-cents(d.credit_total)-cents(d.settlement_total||'0');return strMoney(direction==='refund'?(balance<0n?-balance:0n):(balance>0n?balance:0n));}
   function lineMarkup(kind,line={}){
     const id=line.id||key(),operation=context.operation||'issue';let body='';
-    if(['requisition','order'].includes(kind))body=select('品目','item_id',catalog(context.profile.items),line.item_id)+select('收货仓库','warehouse_id',catalog(context.profile.warehouses),line.warehouse_id)+qty('采购数量','quantity',line.quantity||'1')+price(kind==='requisition'?'预算未税单价（元，可填零）':'未税单价（元）','unit_price',line.unit_price||(kind==='requisition'?'0':''))+price('税额比例（%）','tax_rate',line.tax_rate||'0');
-    if(kind==='quotation')body='<p>'+esc(line.item_name)+'</p>'+qty('报价数量','quantity',line.quantity||'0')+price('报价未税单价（元）','unit_price',line.unit_price||'')+price('税额比例（%）','tax_rate',line.tax_rate||'0');
-    if(kind==='award')body='<p>'+esc(line.item_name)+' · 报价单价 '+esc(line.unit_price)+' 元</p>'+qty('本次下单数量','quantity',line.quantity||'0');
-    if(kind==='receipt')body='<p>'+esc(line.item_name)+' · 订单计划数量 '+esc(line.quantity)+' '+esc(line.unit||'')+'</p>'+qty('本次实收数量','quantity',line.remaining||'0');
     if(['bill','bill_correction'].includes(kind))body='<p>'+esc(line.item_name)+' · '+esc(line.receipt_code||'收货记录')+'</p>'+qty('本次开票数量','quantity',line.quantity||line.available_quantity||'0')+price('发票未税单价（元）','unit_price',line.unit_price||'')+price('税额比例（%）','tax_rate',line.tax_rate||'0');
     if(kind==='payment'){
       body=select('应付发票','bill_id',sourceOptions('bill'),line.bill_id)+input('本次结算金额（元）','amount',line.amount||'0.00','number','min="0.01" step="0.01"');
@@ -100,6 +96,13 @@ window.OfficeBusinessForms=(()=>{
     if(['purchase_advance','purchase_advance_apply'].includes(kind))return ui().mountForm('office-business-purchase-advance-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
       orderId:seed.order?.id||null,advanceId:seed.advance?.id||null,direction:seed.direction||null,billId:seed.bill?.id||null,billCode:seed.bill?.data.code||null,
       accounts:profile.accounts,defaultBank:profile.book[0]?.data.accounts?.bank||'',kindLabel:ui().labels[kind]});
+    if(['requisition','order','quotation','award','receipt'].includes(kind)){
+      // 采购链 forms are React (office-business-purchase-form); the host keeps the dialog and the after-save refresh.
+      if(kind==='receipt'&&!seed.order)throw Error('请从已批准的订单登记收货。');
+      const title=(row?'修改':'新建')+ui().labels[kind];
+      return ui().mountForm('office-business-purchase-form',title,{kind,row,order:seed.order||null,requisition:seed.requisition||null,
+        items:profile.items||[],warehouses:profile.warehouses||[],masters:profile.masters,kindLabel:title});
+    }
     if(kind.startsWith('sale_')){
       // 销售与收款 forms are React (office-business-sales-form); the host keeps the dialog and the after-save refresh.
       if(kind==='sale_delivery'&&!(row?.data.order_id||seed.order?.id))throw Error('请从已批准的销售订单登记交付。');
@@ -133,7 +136,6 @@ window.OfficeBusinessForms=(()=>{
       c.sources.repair_accrual=await sources('asset_repair_accrual',valid);
       c.sources.repair_payment=await sources('asset_repair_payment',valid);
     }
-    if(kind==='quotation')c.sources.requisition=await sources('requisition',valid);
     if(['expense_accrual','expense_settlement'].includes(kind)){
       const result=await api(ui().base+'/expense-sources?limit=100',undefined,{},valid);if(!valid())return;c.expenseSources=result?.items||[];
       const claimId=row?.data.native_claim_id||seed.claimId;
@@ -173,23 +175,6 @@ window.OfficeBusinessForms=(()=>{
         body+=select('科目类别','category',[{id:'asset',label:'资产'},{id:'liability',label:'负债'},{id:'equity',label:'权益'},{id:'income',label:'收入'},{id:'expense',label:'费用'}]);
         body+=select('业务用途','purpose',context.profile.account_purposes.map(x=>({id:x.purpose,label:x.name})));
       }
-    }else if(['requisition','order'].includes(kind)){
-      body=input('采购名称','title',d.title||'','text','maxlength="120"')+input('订单日期','order_date',d.order_date||today(),'date')+input('计划到货日期','expected_date',d.expected_date||today(),'date')+'<fieldset><legend>归属与供应商</legend>'+refs(d.references,true)+'</fieldset><label>采购说明<textarea name="note" maxlength="1000">'+esc(d.note||'')+'</textarea></label>';
-      if(kind==='requisition')body=input('需求名称','title',d.title||'','text','maxlength="120"')+input('申请日期','requested_date',d.requested_date||today(),'date')+input('需要日期','needed_date',d.needed_date||today(),'date')+'<fieldset><legend>需求归属</legend>'+refs(d.references)+'</fieldset><label>需求说明<textarea name="note" maxlength="1000">'+esc(d.note||'')+'</textarea></label>';
-      initial=d.lines||[{}];
-    }else if(kind==='quotation'){
-      context.requisition=seed.requisition||null;context.requisitionId=d.requisition_id||seed.requisition?.id||null;
-      body=(context.requisitionId?'<p>来源需求：'+esc(d.requisition_code||seed.requisition.data.code)+'</p>':select('采购需求','requisition_source',sourceOptions('requisition'),'',false)+'<button type="button" data-biz-form="add-requisition">加入需求明细</button>')+select('报价供应商','supplier_id',profile.masters.supplier.map(x=>({id:x.id,label:x.code+' · '+x.name})),d.references?.supplier?.id)+input('报价日期','quoted_date',d.quoted_date||today(),'date')+input('有效截止日期','valid_until',d.valid_until||today(),'date')+input('供应商报价凭据编号','reference',d.reference||'','text','maxlength="120"');
-      initial=d.lines||[];
-      if(!row&&seed.requisition)initial=seed.requisition.data.lines.map(x=>({...x,id:key(),requisition_line_id:x.id,unit_price:''}));
-    }else if(kind==='award'){
-      body='<p>来源报价：'+esc(d.code)+' · 已选供应商 '+esc(d.references.supplier.name)+'</p><p>累计下单数量不能超过原需求；保存后仍须提交订单审批。</p>'+input('订单日期','order_date',today(),'date')+input('计划到货日期','expected_date',today(),'date');initial=d.lines;
-    }else if(kind==='receipt'){
-      const order=seed.order;if(!order)throw Error('请从已批准的订单登记收货。');context.order=order;
-      const detail=await api(ui().base+'/record/'+encodeURIComponent(order.id),undefined,{},valid);if(!valid())return;
-      context.order=detail.record;
-      body='<p>来源订单：'+esc(order.data.code)+' · '+esc(order.data.title)+'</p>'+input('收货记账日期','posting_date',order.data.order_date>today()?order.data.order_date:today(),'date')+input('送货单或验收凭据编号','delivery_reference','','text','maxlength="120"');
-      initial=order.data.lines.map(x=>({...x,id:key(),order_line_id:x.id,remaining:String((dec(x.quantity)||0n)-(dec(detail.received[x.id]||'0')||0n))})).map(x=>({...x,remaining:decimalQuantity(x.remaining)})).filter(x=>positive(x.remaining));
     }else if(['bill','bill_correction'].includes(kind)){
       const sourceBill=seed.bill||row;
       if(kind==='bill_correction'&&!sourceBill)throw Error('请从已记账的应付发票发起更正。');
@@ -266,9 +251,9 @@ window.OfficeBusinessForms=(()=>{
     }else if(kind==='profit_close'){
       body=input('结转月份','month',d.month||today().slice(0,7),'month')+'<p>权益科目：'+esc(profile.book[0].data.accounts.profit_result||'尚未设置，请先由管理员创建权益科目并设置业务用途')+'</p><p>保存时自动读取原总账，核对收入和费用未结转余额。由另一审批人核准后，在所选月份最后一天结转；无金额月份保留核对记录。来源有变化时重新保存，原结转及历史报告继续保留。</p>';
     }else throw Error('请从对应业务入口办理。');
-    if(['bill','return','payment'].includes(kind)||kind==='quotation'&&!context.requisitionId)body+=input('查找更多来源单据','source_query','','text','maxlength="160"',false)+'<button type="button" data-biz-form="find-source">按编号或名称查找来源</button><p id="business-source-result" class="muted"></p>';
-    const hasLines=['requisition','quotation','award','order','receipt','bill','bill_correction','payment','return','stock_document','stock_correction','manual_journal'].includes(kind);
-    if(hasLines)body+='<div id="business-lines"></div>'+(['requisition','order','payment','bill_correction','stock_document','stock_correction','manual_journal'].includes(kind)?'<button type="button" data-biz-form="add-line">增加明细</button>':'');
+    if(['bill','return','payment'].includes(kind))body+=input('查找更多来源单据','source_query','','text','maxlength="160"',false)+'<button type="button" data-biz-form="find-source">按编号或名称查找来源</button><p id="business-source-result" class="muted"></p>';
+    const hasLines=['bill','bill_correction','payment','return','stock_document','stock_correction','manual_journal'].includes(kind);
+    if(hasLines)body+='<div id="business-lines"></div>'+(['payment','bill_correction','stock_document','stock_correction','manual_journal'].includes(kind)?'<button type="button" data-biz-form="add-line">增加明细</button>':'');
     body+=reason()+'<button type="submit" class="primary">保存'+(row?'修改':'记录')+'</button>';
     openDialog((row?'修改':'新建')+(ui().labels[kind]||{book:'业务账套',open_year:'会计年度',report:'汇总报告'}[kind]||'业务记录'),'<form id="business-document" data-key="'+esc(key())+'"><div class="business-form-grid">'+body+'</div></form>','office-business');
     if(kind==='expense_accrual')expenseRefs($('#business-document'),c.expenseBasis);
@@ -314,10 +299,6 @@ window.OfficeBusinessForms=(()=>{
   function lineValues(form){
     return [...form.querySelectorAll('.business-line')].map(el=>{
       const val=n=>field(el,n),id=el.dataset.lineId,s=el._source||{},k=context.kind;
-      if(['requisition','order'].includes(k))return {id,item_id:val('item_id'),warehouse_id:val('warehouse_id'),quantity:val('quantity'),unit_price:val('unit_price'),tax_rate:val('tax_rate')};
-      if(k==='quotation')return {id,requisition_line_id:s.requisition_line_id,quantity:val('quantity'),unit_price:val('unit_price'),tax_rate:val('tax_rate')};
-      if(k==='award')return {id,quantity:val('quantity')};
-      if(k==='receipt')return {id,order_line_id:s.order_line_id,quantity:val('quantity')};
       if(['bill','bill_correction'].includes(k))return {id,receipt_id:s.receipt_id,receipt_line_id:s.receipt_line_id||s.id,quantity:val('quantity'),unit_price:val('unit_price'),tax_rate:val('tax_rate')};
       if(k==='return')return {id,receipt_id:s.receipt_id,receipt_line_id:s.receipt_line_id,quantity:val('quantity'),bill_id:s.bill_id||null};
       if(k==='payment'){
@@ -354,11 +335,6 @@ window.OfficeBusinessForms=(()=>{
       if(k==='warehouse')data.location=field(form,'location');
       if(k==='account'&&!c.row)Object.assign(data,{category:field(form,'category'),purpose:field(form,'purpose')});
     }
-    if(k==='order')data={title:field(form,'title'),order_date:field(form,'order_date'),expected_date:field(form,'expected_date'),references:refValues(form),note:field(form,'note'),lines:lineValues(form)};
-    if(k==='requisition')data={title:field(form,'title'),requested_date:field(form,'requested_date'),needed_date:field(form,'needed_date'),references:refValues(form),note:field(form,'note'),lines:lineValues(form)};
-    if(k==='quotation')data={requisition_id:c.requisitionId,supplier_id:field(form,'supplier_id'),quoted_date:field(form,'quoted_date'),valid_until:field(form,'valid_until'),reference:field(form,'reference'),lines:lineValues(form)};
-    if(k==='award')data={order_date:field(form,'order_date'),expected_date:field(form,'expected_date'),lines:lineValues(form)};
-    if(k==='receipt')data={order_id:c.order.id,posting_date:field(form,'posting_date'),delivery_reference:field(form,'delivery_reference'),lines:lineValues(form)};
     if(k==='bill')data={supplier_id:field(form,'supplier_id'),invoice_number:field(form,'invoice_number'),invoice_date:field(form,'invoice_date'),due_date:field(form,'due_date'),posting_date:field(form,'posting_date'),lines:lineValues(form)};
     if(k==='bill_correction')data={bill_id:c.target.id,bill_version:c.target.version,supplier_id:field(form,'supplier_id'),invoice_number:field(form,'invoice_number'),invoice_date:field(form,'invoice_date'),due_date:field(form,'due_date'),posting_date:field(form,'posting_date'),lines:lineValues(form)};
     if(k==='return')data={posting_date:field(form,'posting_date'),return_reference:field(form,'return_reference'),lines:lineValues(form)};
@@ -413,7 +389,7 @@ window.OfficeBusinessForms=(()=>{
         posting_date:field(form,'posting_date'),bank_account:field(form,'bank_account'),
         amount:field(form,'amount'),original_payment_id:field(form,'original_payment_id')||null};
     }
-    const path=k==='native_inventory_adjustment'?'/inventory-adjustments':k==='award'?'/record/quotation/'+encodeURIComponent(c.row.id)+'/actions/award':c.row?'/record/'+k+'/'+encodeURIComponent(c.row.id)+'/actions/edit':['report','open_year','account_mapping'].includes(k)?'/book/'+k:'/create/'+k;
+    const path=k==='native_inventory_adjustment'?'/inventory-adjustments':c.row?'/record/'+k+'/'+encodeURIComponent(c.row.id)+'/actions/edit':['report','open_year','account_mapping'].includes(k)?'/book/'+k:'/create/'+k;
     const result=await api(ui().base+path,{key:form.dataset.key,version:c.row?.version||0,reason:field(form,'reason'),fields:data},{},valid);
     if(valid()&&result)await ui().saved(result);
   }
@@ -445,17 +421,13 @@ window.OfficeBusinessForms=(()=>{
       const valid=ui().scope(true),form=$('#business-document');b.disabled=true;
       api(ui().base+'/asset-employees?'+new URLSearchParams({q:field(form,'employee_query'),limit:'100'}),undefined,{},valid).then(result=>{if(!valid()||!result)return;const chosen=field(form,'employee_id'),merged=new Map((context.employees||[]).map(x=>[x.id,x]));result.items.forEach(x=>merged.set(x.id,x));context.employees=[...merged.values()];form.elements.employee_id.innerHTML='<option value="">请选择</option>'+context.employees.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code+' · '+x.name)+'</option>').join('');form.elements.employee_id.value=chosen;$('#business-employee-result').textContent='找到 '+result.items.length+' 位在职人员。';}).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);return;
     }
-    if(b.dataset.bizForm==='add-requisition'){
-      const valid=ui().scope(true),form=$('#business-document'),id=field(form,'requisition_source');if(!id){notice('请选择采购需求。',true);return;}b.disabled=true;
-      api(ui().base+'/record/'+encodeURIComponent(id),undefined,{},valid).then(result=>{if(!valid()||!result)return;context.requisitionId=id;$('#business-lines').innerHTML='';result.record.data.lines.forEach(x=>appendLine('quotation',{...x,id:key(),requisition_line_id:x.id,unit_price:''}));}).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);
-    }
     if(b.dataset.bizForm==='add-receipt'){
       b.disabled=true;addReceipt(field($('#business-document'),'receipt_source')).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);
     }
     if(b.dataset.bizForm==='find-source'){
-      const valid=ui().scope(true),form=$('#business-document'),k=context.kind==='payment'?'bill':context.kind==='quotation'?'requisition':'receipt';b.disabled=true;
+      const valid=ui().scope(true),form=$('#business-document'),k=context.kind==='payment'?'bill':'receipt';b.disabled=true;
       sources(k,valid,field(form,'source_query')).then(rows=>{if(!valid())return;const merged=new Map(context.sources[k].map(x=>[x.id,x]));rows.forEach(x=>merged.set(x.id,x));context.sources[k]=[...merged.values()];
-        const name=k==='receipt'?'receipt_source':k==='requisition'?'requisition_source':'bill_id';for(const select of form.querySelectorAll('select[name="'+name+'"]')){const value=select.value;select.innerHTML='<option value="">请选择</option>'+sourceOptions(k).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>').join('');select.value=value;}
+        const name=k==='receipt'?'receipt_source':'bill_id';for(const select of form.querySelectorAll('select[name="'+name+'"]')){const value=select.value;select.innerHTML='<option value="">请选择</option>'+sourceOptions(k).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>').join('');select.value=value;}
         $('#business-source-result').textContent='找到 '+rows.length+' 份来源；可在来源选择框中选择。';
       }).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);
     }
