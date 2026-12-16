@@ -10,11 +10,7 @@ window.OfficeBusinessForms=(()=>{
   const price=(label,name,value='0')=>input(label,name,value,'number','min="0" step="0.000001"');
   const catalog=(rows)=>rows.map(r=>({id:r.id,label:r.data.code+' · '+r.data.name}));
   const reason=()=>'<label>办理说明<textarea name="reason" minlength="2" maxlength="1000" required></textarea></label>';
-  const dec=value=>{if(!/^-?\d+(?:\.\d{1,6})?$/.test(String(value??'')))return null;const neg=String(value).startsWith('-');const [a,b='']=String(value).replace(/^-/,'').split('.');return BigInt(a)*1000000n*(neg?-1n:1n)+BigInt(b.padEnd(6,'0'))*(neg?-1n:1n);};
-  const positive=value=>{const n=dec(value);return n!==null&&n>0n;};
-  const cents=value=>{const n=dec(value);return n===null?0n:n/10000n;};
   const refs=(values={},supplierRequired=false,historical=false)=>Object.entries({organization:'组织',supplier:'供应商',project:'项目',cost_center:'成本中心'}).map(([k,label])=>select(label,'ref_'+k,(historical?context.profile.historical_masters[k]:context.profile.masters[k]).map(x=>({id:x.id,label:x.code+' · '+x.name+(historical&&x.status!=='active'?'（历史资料）':'')})),values[k]?.id||values[k]||'',k==='supplier'&&supplierRequired)).join('');
-  const repairRefs=(values={},historical=true)=>Object.entries({organization:'组织',project:'项目',cost_center:'成本中心'}).map(([k,label])=>select(label,'ref_'+k,(historical?context.profile.historical_masters[k]:context.profile.masters[k]).map(x=>({id:x.id,label:x.code+' · '+x.name+(historical&&x.status!=='active'?'（历史资料）':'')})),values[k]?.id||values[k]||'',false)).join('');
   function lineMarkup(kind,line={}){
     const id=line.id||key();let body='';
     if(kind==='manual_journal')body=input('分录摘要','summary',line.summary||'','text','maxlength="200"')+select('会计科目','account',context.profile.accounts.filter(r=>!['inventory','grni','payable','receivable','advance','customer_advance','fixed_asset','depreciation','expense_payable','payroll_payable','payroll_deductions','payroll_other_deductions','employee_advance_receivable','profit_result'].includes(r.data.purpose)).map(r=>({id:r.data.code,label:r.data.code+' · '+r.data.name})),line.account)+input('借方金额（元）','debit',line.debit||'0.00','number','min="0" step="0.01"')+input('贷方金额（元）','credit',line.credit||'0.00','number','min="0" step="0.01"');
@@ -23,10 +19,6 @@ window.OfficeBusinessForms=(()=>{
   function appendLine(kind,line={}){
     const box=$('#business-lines');if(!box)return;
     box.insertAdjacentHTML('beforeend',lineMarkup(kind,line));box.lastElementChild._source={...line};
-  }
-  async function sources(kind,valid,q=''){
-    const result=await api(ui().base+'/documents/'+kind+'?'+new URLSearchParams({status:kind==='fixed_asset'?'active':['requisition','order'].includes(kind)?'approved':'posted',limit:'100',q}),undefined,{},valid);
-    return result?.items||[];
   }
   async function open(kind,row=null,seed={}){
     const number=++requestNumber,baseGuard=ui().scope(),valid=()=>baseGuard()&&number===requestNumber,profile=ui().profile();if(!profile)return;
@@ -66,6 +58,14 @@ window.OfficeBusinessForms=(()=>{
       return ui().mountForm('office-business-stock-form',title,{kind,row,stock:seed.stock||null,inventory:n||null,
         items:profile.items||[],warehouses:profile.warehouses||[],masters:profile.masters,kindLabel:title});
     }
+    if(kind.startsWith('asset_')){
+      // 资产 forms are React (office-business-asset-form); the host keeps the dialog and the after-save refresh.
+      const assetId=row?.data.asset_id||seed.asset?.id||null;
+      if(['asset_operation','asset_disposal'].includes(kind)&&!assetId)throw Error('请从资产财务卡片发起办理。');
+      const title=(row?'修改':'新建')+ui().labels[kind];
+      return ui().mountForm('office-business-asset-form',title,{kind,row,assetId,repairId:seed.repair_id||null,accrualId:seed.accrual?.id||null,direction:seed.direction||null,
+        masters:profile.masters,historicalMasters:profile.historical_masters,accounts:profile.accounts,defaultBank:profile.book[0]?.data.accounts?.bank||'',kindLabel:title});
+    }
     if(['bill','bill_correction','payment','return'].includes(kind)){
       // 应付链 forms are React (office-business-payable-form); the host keeps the dialog and the after-save refresh.
       if(kind==='bill_correction'&&!(seed.bill||row))throw Error('请从已记账的应付发票发起更正。');
@@ -95,34 +95,12 @@ window.OfficeBusinessForms=(()=>{
     if(['obligation_cash','service_advance_apply'].includes(kind))return ui().mountForm('office-business-service-cash-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
       sourceId:seed.sourceId||null,allocationId:seed.allocationId||null,cashId:seed.cash?.id||null,accrualId:seed.accrual?.id||null,
       masters:profile.masters,accounts:profile.accounts,customers:profile.customers,kindLabel:ui().labels[kind]});
-    const c={kind,row,seed,profile,sources:{},lots:[]};
-    if(kind==='asset_repair_accrual'){
-      const result=await api(ui().base+'/asset-repair-sources?limit=100',undefined,{},valid);
-      if(!valid()||!result)return;c.sources.repair=result.items||[];
-    }
-    if(kind==='asset_repair_payment'){
-      c.sources.repair_accrual=await sources('asset_repair_accrual',valid);
-      c.sources.repair_payment=await sources('asset_repair_payment',valid);
-    }
+    const c={kind,row,seed,profile,sources:{}};
     if(['expense_accrual','expense_settlement'].includes(kind)){
       const result=await api(ui().base+'/expense-sources?limit=100',undefined,{},valid);if(!valid())return;c.expenseSources=result?.items||[];
       const claimId=row?.data.native_claim_id||seed.claimId;
       if(claimId){c.expenseBasis=await api(ui().base+'/expense-sources/'+encodeURIComponent(claimId),undefined,{},valid);if(!valid())return;
         if(c.expenseBasis&&!c.expenseSources.some(x=>x.id===claimId))c.expenseSources.unshift(c.expenseBasis.source);}
-    }
-    if(kind==='asset_depreciation')c.sources.fixed_asset=(await sources('fixed_asset',valid)).filter(x=>cents(x.data.cost)>cents(x.data.residual_value));
-    if(['asset_operation','asset_disposal'].includes(kind)){
-      const assetId=row?.data.asset_id||seed.asset?.id;if(!assetId)throw Error('请从资产财务卡片发起办理。');
-      const result=await api(ui().base+'/record/'+encodeURIComponent(assetId),undefined,{},valid);if(!valid()||!result)return;
-      c.asset=result.record;c.native=result.native_asset;
-      if(kind==='asset_operation'){
-        const workers=await api(ui().base+'/asset-employees?limit=100',undefined,{},valid);if(!valid())return;c.employees=workers?.items||[];
-      }
-    }
-    if(kind==='asset_acquisition'){
-      const d=today(),result=await api(ui().base+'/summary?'+new URLSearchParams({date_from:d.slice(0,4)+'-01-01',date_to:d}),undefined,{},valid);
-      const stockLots=result?.stock||[];
-      c.lots=stockLots.filter(x=>positive(x.quantity));
     }
     if(!valid())return;context=c;
     const d=row?.data||{};
@@ -140,40 +118,11 @@ window.OfficeBusinessForms=(()=>{
         body+=select('科目类别','category',[{id:'asset',label:'资产'},{id:'liability',label:'负债'},{id:'equity',label:'权益'},{id:'income',label:'收入'},{id:'expense',label:'费用'}]);
         body+=select('业务用途','purpose',context.profile.account_purposes.map(x=>({id:x.purpose,label:x.name})));
       }
-    }else if(kind==='asset_repair_accrual'){
-      const selected=d.repair_id||seed.repair_id||'';
-      body=select('原生资产维修来源','repair_source',c.sources.repair.map(x=>({id:x.repair_id,label:x.asset_code+' · '+x.asset_title+' · '+x.vendor+' · '+x.cost+' 元 · 完成 '+x.repair_closed})),selected)+
-        input('应付记账日期','posting_date',d.posting_date||today(),'date')+
-        select('供应商','supplier_id',profile.historical_masters.supplier.map(x=>({id:x.id,label:x.code+' · '+x.name+(x.status!=='active'?'（历史资料）':'')})),d.references?.supplier?.id||'')+
-        repairRefs(d.references)+input('维修费用名称','description',d.description||'资产维修费用','text','maxlength="160"')+
-        input('维修服务方与供应商关系说明','party_relation',d.party_relation||'','text','maxlength="1000"',false)+
-        input('维修发票或结算单号（可留空）','invoice_number',d.invoice_number||'','text','maxlength="100"',false)+
-        input('开具日期（有单号时填写）','invoice_date',d.invoice_date||'','date','',false)+
-        '<p>来源金额、维修完成日期和原件由原生资产台账提供。应付审批会绑定原生维修版本，费用进入正式总账。</p>';
-    }else if(kind==='asset_repair_payment'){
-      const accrualId=d.asset_repair_accrual_id||seed.accrual?.id||'';
-      body=select('资产维修应付','repair_accrual',c.sources.repair_accrual.map(x=>({id:x.id,label:x.data.code+' · '+x.data.asset_code+' · '+x.data.total+' 元'})),accrualId)+
-        select('办理类型','direction',[{id:'payment',label:'维修付款'},{id:'refund',label:'维修退款'}],d.direction||seed.direction||'payment')+
-        input('记账日期','posting_date',d.posting_date||today(),'date')+
-        select('银行科目','bank_account',profile.accounts.filter(x=>x.data.purpose==='bank').map(x=>({id:x.data.code,label:x.data.code+' · '+x.data.name})),d.bank_account||profile.book[0].data.accounts.bank)+
-        input('本次金额（元）','amount',d.amount||'','number','min="0.01" step="0.01"')+
-        select('退款对应的原付款','original_payment_id',c.sources.repair_payment.filter(x=>x.data.asset_repair_accrual_id===accrualId&&x.data.direction==='payment').map(x=>({id:x.id,label:x.data.code+' · '+x.data.amount+' 元 · '+x.data.posting_date})),d.original_payment_id||'',false)+
-        '<p>退款只允许选择同一维修应付的已登记付款，并受原付款剩余金额限制。</p>';
     }else if(['expense_accrual','expense_settlement'].includes(kind)){
       const source=context.expenseBasis?.source;
       body=select('已核准的报销申请','expense_source',expenseSourceOptions(),source?.id||'')+'<button type="button" data-biz-form="load-expense">读取当前原单与核准结果</button>'+input('查找报销原单','expense_query','','text','maxlength="160"',false)+'<button type="button" data-biz-form="find-expense">按编号或名称查找</button><p id="business-expense-result" class="muted"></p><section id="business-expense-preview">'+expensePreview(context.expenseBasis)+'</section>'+input('记账日期','posting_date',d.posting_date||today(),'date');
       if(kind==='expense_accrual')body+='<fieldset><legend>原报销预算归属</legend>'+refs(d.references||c.expenseBasis?.budget_commitment?.references,false,true)+'</fieldset><p>沿用原申请预算归属。需要调整时先在原报销申请按流程退回、核对归属并重新审批；入账不会重复预留。</p>';
       else body=body+select('已确认的付款或退款归属','expense_allocation',expenseAllocationOptions(context.expenseBasis),d.native_allocation_id||'')+select('对应银行科目','bank_account',profile.accounts.filter(x=>x.data.purpose==='bank').map(x=>({id:x.data.code,label:x.data.code+' · '+x.data.name})),d.bank_account||profile.book[0].data.accounts.bank)+'<p>只按原报销中已确认的实际资金归属入账，不重复生成付款指令。</p>';
-    }else if(kind==='asset_acquisition'){
-      const selected=context.lots.findIndex(x=>x.lot_id===d.lot_id&&x.item_id===d.item_id&&x.warehouse_id===d.warehouse_id);
-      body=select('资本化库存批次','lot_choice',context.lots.map((x,i)=>({id:String(i),label:x.item_name+' · '+x.warehouse_name+' · '+x.source_codes.join('、')+' · 可用 '+x.quantity+' '+x.unit})),selected<0?'':String(selected))+input('资产编号','asset_code',d.asset_code||'','text','maxlength="40"')+input('资产名称','title',d.title||'','text','maxlength="120"')+input('入账日期','posting_date',d.posting_date||today(),'date')+input('保管位置','location',d.location||'','text','maxlength="160"')+input('序列号（可选）','serial',d.serial||'','text','maxlength="160"',false)+input('预计使用月数','life_months',d.life_months||'36','number','min="1" max="600" step="1"')+input('预计残值（元）','residual_value',d.residual_value||'0.00','number','min="0" step="0.01"')+input('开始折旧月份','depreciation_start',d.depreciation_start||nextMonth(today().slice(0,7)),'month')+'<p>每份入账申请对应一件资产，成本从库存批次计价；零成本也保留实物卡片。有可折旧金额时从下一月份起按累计金额分配，单月可为零。</p><fieldset><legend>资产归属</legend>'+refs(d.references)+'</fieldset>';
-    }else if(kind==='asset_depreciation'){
-      context.selectedAssets=new Set((d.lines||[]).map(x=>x.asset_id));
-      body=input('计提月份','month',d.month||previousMonth(),'month')+input('折旧记账日期','posting_date',d.posting_date||today(),'date')+'<p>须从各资产的开始月份依次计提，记账日期不能早于计提月末。更正后的新记录须晚于原冲销。金额由原值、残值和已计提记录计算。</p><label>选择本次资产<select name="asset_ids" multiple size="8" required>'+assetOptions(context.sources.fixed_asset,context.selectedAssets)+'</select></label>'+input('查找资产','source_query','','text','maxlength="160"',false)+'<button type="button" data-biz-form="find-assets">查找并加入可选资产</button><p id="business-source-result" class="muted">可按住 Ctrl 选择多件资产。</p>';
-    }else if(kind==='asset_operation'){
-      body='<p>资产：'+esc(context.asset.data.code+' · '+context.asset.data.title)+' · 当前位置 '+esc(context.native.data.location||'未登记')+'</p>'+select('办理事项','asset_action',Object.entries(assetActions).map(([id,label])=>({id,label})),d.native_fields?.action||'locate')+input('实际办理日期','occurred_on',d.native_fields?.occurred_on||today(),'date')+'<div id="asset-operation-fields">'+assetOperationFields(d.native_fields?.action||'locate',d.native_fields||{})+'</div><p>保存后补充本次依据原件，再提交审批；处置结果与原保管、维修记录均保留。</p>';
-    }else if(kind==='asset_disposal'){
-      body='<p>资产：'+esc(context.asset.data.code+' · '+context.asset.data.title)+' · 实际处置回收款 '+esc(context.native.data.disposal?.recovery_amount||'0.00')+' 元</p>'+input('核销记账日期','posting_date',d.posting_date||today(),'date')+select('回收款银行科目','bank_account',profile.accounts.filter(x=>x.data.purpose==='bank').map(x=>({id:x.data.code,label:x.data.code+' · '+x.data.name})),d.bank_account||profile.book[0].data.accounts.bank,false)+input('实际收款凭据编号（无回收款可留空）','bank_reference',d.bank_reference||'','text','maxlength="120"',false)+'<p>请先完成实物处置并计提至处置月份的折旧；此处登记实际回收款，不向银行发起收款。</p>';
     }else if(kind==='manual_journal'){
       body=input('记账日期','posting_date',d.posting_date||today(),'date')+'<fieldset><legend>业务归属</legend>'+refs(d.entries?.[0]?.dimensions)+'</fieldset>';initial=d.entries||[{},{}];
     }else if(kind==='profit_close'){
@@ -186,9 +135,6 @@ window.OfficeBusinessForms=(()=>{
     if(kind==='expense_accrual')expenseRefs($('#business-document'),c.expenseBasis);
     for(const line of initial)appendLine(kind,line);
   }
-  function nextMonth(m){const [y,n]=m.split('-').map(Number);return String(n===12?y+1:y)+'-'+String(n===12?1:n+1).padStart(2,'0');}
-  function previousMonth(){const [y,m]=today().split('-').map(Number);return String(m===1?y-1:y)+'-'+String(m===1?12:m-1).padStart(2,'0');}
-  function assetOptions(rows,chosen){return rows.map(x=>'<option value="'+esc(x.id)+'" '+(chosen.has(x.id)?'selected':'')+'>'+esc(x.data.code+' · '+x.data.title)+'</option>').join('');}
   function expenseSourceOptions(){return (context.expenseSources||[]).map(x=>({id:x.id,label:x.code+' · '+x.title+' · '+x.claimant+(x.accounting_active?'（费用已入账）':'')}));}
   function expenseRefs(form,basis){
     if(context.kind!=='expense_accrual')return;const held=basis?.budget_commitment?.status==='reserved'?basis.budget_commitment:null;
@@ -199,15 +145,6 @@ window.OfficeBusinessForms=(()=>{
     if(!basis)return '<p>请选择报销申请，读取当前核准结果后再保存。</p>';
     const approved=new Map(basis.approved_amounts.map(x=>[x.key,x]));
     return '<h3>'+esc(basis.source.code+' · '+basis.source.title)+'</h3><p>报销人 '+esc(basis.source.claimant)+' · 核准合计 '+esc(basis.source.approved)+' 元</p><p>'+(basis.budget_commitment?.status==='reserved'?'原申请预算月份 '+esc(basis.budget_commitment.month)+'；入账沿用原预算归属。':'原申请预算尚未核对或未恢复，请先在原报销申请办理“核对预算”。')+'</p>'+ui().table(['费用日期','费用类别','商家','说明','核准金额','核准意见'],basis.lines.map(x=>'<tr>'+ui().td(x.expense_on)+ui().td(x.category)+ui().td(x.merchant)+ui().td(x.description)+ui().td(approved.get(x.key)?.amount||'0.00',true)+ui().td(approved.get(x.key)?.reason||'按原申请核准')+'</tr>'));
-  }
-  function assetOperationFields(action,d={}){
-    if(['loan','return','transfer'].includes(action))return (action==='return'?'':select('新保管人','employee_id',(context.employees||[]).map(x=>({id:x.id,label:x.code+' · '+x.name})),d.employee_id)+input('查找在职人员','employee_query','','text','maxlength="160"',false)+'<button type="button" data-biz-form="find-employee">按工号或姓名查找</button><p id="business-employee-result" class="muted"></p>')+input('实际保管位置','location',d.location||context.native.data.location||'','text','maxlength="160"');
-    if(action==='locate')return input('新保管位置','location',d.location||'','text','maxlength="160"');
-    if(action==='repair_start')return input('维修服务商','vendor',d.vendor||'','text','maxlength="120"')+input('预计完成日期','due',d.due||today(),'date')+input('送修批准依据','approval_reference',d.approval_reference||'','text','maxlength="300"');
-    if(action==='repair_finish')return select('维修后状况','outcome',[{id:'working',label:'可正常使用'},{id:'damaged',label:'仍有损坏'}],d.outcome||'working')+input('实际维修费（元）','amount',d.amount||'0.00','number','min="0" step="0.01"');
-    if(action==='dispose_approve')return input('处置批准依据','approval_reference',d.approval_reference||'','text','maxlength="300"');
-    if(action==='dispose_complete')return input('实际回收款（元）','amount',d.amount||'0.00','number','min="0" step="0.01"');
-    return '';
   }
   // The remainder collects typed form values; no business amounts are trusted from previews.
   function field(form,name){return form.querySelector('[name="'+name+'"]')?.value??'';}
@@ -238,35 +175,6 @@ window.OfficeBusinessForms=(()=>{
       if(k==='expense_accrual')data={source_id:c.expenseBasis.source.id,source_version:c.expenseBasis.source.version,posting_date:field(form,'posting_date'),references:refValues(form)};
       else{const allocation=c.expenseBasis.settlements.find(x=>x.id===field(form,'expense_allocation')&&!x.accounting_active);if(!allocation)throw Error('请选择尚未入账的有效资金归属。');data={source_id:allocation.id,source_version:allocation.version,posting_date:field(form,'posting_date'),bank_account:field(form,'bank_account')};}
     }
-    if(k==='asset_acquisition'){
-      const choice=field(form,'lot_choice'),lot=c.lots[Number(choice)];if(choice===''||!lot)throw Error('请选择资本化库存批次。');
-      data={posting_date:field(form,'posting_date'),asset_code:field(form,'asset_code'),title:field(form,'title'),location:field(form,'location'),serial:field(form,'serial'),item_id:lot.item_id,warehouse_id:lot.warehouse_id,lot_id:lot.lot_id,life_months:Number(field(form,'life_months')),residual_value:field(form,'residual_value'),depreciation_start:field(form,'depreciation_start'),references:refValues(form)};
-    }
-    if(k==='asset_depreciation')data={month:field(form,'month'),posting_date:field(form,'posting_date'),asset_ids:[...form.elements.asset_ids.selectedOptions].map(x=>x.value)};
-    if(k==='asset_operation'){
-      const native_fields={action:field(form,'asset_action'),occurred_on:field(form,'occurred_on')};
-      for(const name of ['location','vendor','due','approval_reference','outcome','amount'])if(form.querySelector('[name="'+name+'"]'))native_fields[name]=field(form,name);
-      if(form.querySelector('[name="employee_id"]')){const worker=c.employees.find(x=>x.id===field(form,'employee_id'));if(!worker)throw Error('请选择当前在职人员。');native_fields.employee_id=worker.id;native_fields.employee_version=worker.version;}
-      data={asset_id:c.asset.id,native_version:c.native.version,native_fields};
-    }
-    if(k==='asset_disposal')data={asset_id:c.asset.id,native_version:c.native.version,posting_date:field(form,'posting_date'),bank_account:field(form,'bank_account')||null,bank_reference:field(form,'bank_reference')};
-    if(k==='asset_repair_accrual'){
-      const source=(c.sources.repair||[]).find(x=>x.repair_id===field(form,'repair_source'));
-      if(!source)throw Error('请选择当前已关闭且有金额的原生维修来源。');
-      data={asset_id:source.asset_card_id,asset_version:source.asset_card_version,repair_id:source.repair_id,
-        supplier_id:field(form,'supplier_id'),posting_date:field(form,'posting_date'),
-        references:{organization:field(form,'ref_organization')||null,supplier:field(form,'supplier_id'),
-          project:field(form,'ref_project')||null,cost_center:field(form,'ref_cost_center')||null},
-        party_relation:field(form,'party_relation'),description:field(form,'description'),
-        invoice_number:field(form,'invoice_number'),invoice_date:field(form,'invoice_date')||null};
-    }
-    if(k==='asset_repair_payment'){
-      const accrual=(c.sources.repair_accrual||[]).find(x=>x.id===field(form,'repair_accrual'));
-      if(!accrual)throw Error('请选择已入账的资产维修应付。');
-      data={source_id:accrual.id,source_version:accrual.version,direction:field(form,'direction'),
-        posting_date:field(form,'posting_date'),bank_account:field(form,'bank_account'),
-        amount:field(form,'amount'),original_payment_id:field(form,'original_payment_id')||null};
-    }
     const path=c.row?'/record/'+k+'/'+encodeURIComponent(c.row.id)+'/actions/edit':['report','open_year','account_mapping'].includes(k)?'/book/'+k:'/create/'+k;
     const result=await api(ui().base+path,{key:form.dataset.key,version:c.row?.version||0,reason:field(form,'reason'),fields:data},{},valid);
     if(valid()&&result)await ui().saved(result);
@@ -285,18 +193,9 @@ window.OfficeBusinessForms=(()=>{
         if(form.elements.expense_allocation)form.elements.expense_allocation.innerHTML='<option value="">请选择</option>'+expenseAllocationOptions(result).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join('');
       }).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);return;
     }
-    if(b.dataset.bizForm==='find-assets'){
-      const valid=ui().scope(true),form=$('#business-document');b.disabled=true;
-      sources('fixed_asset',valid,field(form,'source_query')).then(rows=>{if(!valid())return;rows=rows.filter(x=>cents(x.data.cost)>cents(x.data.residual_value));const selected=new Set([...form.elements.asset_ids.selectedOptions].map(x=>x.value)),merged=new Map(context.sources.fixed_asset.map(x=>[x.id,x]));rows.forEach(x=>merged.set(x.id,x));context.sources.fixed_asset=[...merged.values()];form.elements.asset_ids.innerHTML=assetOptions(context.sources.fixed_asset,selected);$('#business-source-result').textContent='找到 '+rows.length+' 件有可折旧金额的资产，已加入可选范围。';}).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);return;
-    }
-    if(b.dataset.bizForm==='find-employee'){
-      const valid=ui().scope(true),form=$('#business-document');b.disabled=true;
-      api(ui().base+'/asset-employees?'+new URLSearchParams({q:field(form,'employee_query'),limit:'100'}),undefined,{},valid).then(result=>{if(!valid()||!result)return;const chosen=field(form,'employee_id'),merged=new Map((context.employees||[]).map(x=>[x.id,x]));result.items.forEach(x=>merged.set(x.id,x));context.employees=[...merged.values()];form.elements.employee_id.innerHTML='<option value="">请选择</option>'+context.employees.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code+' · '+x.name)+'</option>').join('');form.elements.employee_id.value=chosen;$('#business-employee-result').textContent='找到 '+result.items.length+' 位在职人员。';}).catch(error=>notice(error.message,true)).finally(()=>b.disabled=false);return;
-    }
   });
   document.addEventListener('change',event=>{
     const form=event.target.closest('#business-document');if(!form||state.page!=='office-business')return;
-    if(event.target.name==='asset_action')$('#asset-operation-fields').innerHTML=assetOperationFields(event.target.value);
     if(event.target.name==='expense_source'){context.expenseBasis=null;$('#business-expense-preview').innerHTML=expensePreview(null);if(form.elements.expense_allocation)form.elements.expense_allocation.innerHTML='<option value="">请先读取原单</option>';}
   });
   document.addEventListener('submit',event=>{

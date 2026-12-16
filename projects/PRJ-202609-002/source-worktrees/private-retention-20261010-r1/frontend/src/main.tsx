@@ -15,6 +15,7 @@ import { SalesForm } from './pages/SalesForm';
 import { PurchaseForm } from './pages/PurchaseForm';
 import { PayableForm } from './pages/PayableForm';
 import { StockForm } from './pages/StockForm';
+import { AssetForm } from './pages/AssetForm';
 import { PeriodSourceForm, PeriodSourceView } from './pages/PeriodSources';
 import { BusinessDetail } from './pages/BusinessDetail';
 import { Dictionary } from './pages/Dictionary';
@@ -71,6 +72,7 @@ window.ErpReact = createBridge({
   'office-business-purchase-form': PurchaseForm,
   'office-business-payable-form': PayableForm,
   'office-business-stock-form': StockForm,
+  'office-business-asset-form': AssetForm,
   'office-business-period-source-form': PeriodSourceForm,
   'office-business-period-source-view': PeriodSourceView,
   // Pure React pages hosted by app.js (REACT_PAGES): roles & grants, dictionary.
