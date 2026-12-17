@@ -27,7 +27,6 @@
 .business-line .business-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .business-line p{margin:0 0 12px;color:#555}
 .business-line button{margin-top:12px}
-#business-lines{width:100%}
 #sales-lines{width:100%}
 #business-body .panel{margin-top:20px}
 #business-body .panel h2{font-size:17px;margin:0 0 12px}

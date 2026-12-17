@@ -1,15 +1,10 @@
 'use strict';
 window.OfficeBusinessForms=(()=>{
-  let context=null,requestNumber=0;
-  const key=()=>crypto.randomUUID();
+  // Dispatch table only: every business form is a React page mounted into the host dialog by OfficeBusinessUI.mountForm.
   const assetActions={loan:'领用资产',return:'归还资产',transfer:'保管人交接',locate:'变更保管位置',repair_start:'送修登记',repair_finish:'维修结果',dispose_request:'申请资产处置',dispose_approve:'核准资产处置',dispose_complete:'登记实际处置结果',dispose_cancel:'撤销待办处置'};
   const ui=()=>OfficeBusinessUI;
-  const input=(label,name,value='',type='text',attributes='',required=true)=>'<label>'+esc(label)+'<input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+attributes+' '+(required?'required':'')+'></label>';
-  const select=(label,name,options,value='',required=true)=>'<label>'+esc(label)+'<select name="'+name+'" '+(required?'required':'')+'><option value="">请选择</option>'+options.map(o=>'<option value="'+esc(o.id)+'" '+(String(value??'')===String(o.id)?'selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
-  const reason=()=>'<label>办理说明<textarea name="reason" minlength="2" maxlength="1000" required></textarea></label>';
-  const refs=(values={},supplierRequired=false,historical=false)=>Object.entries({organization:'组织',supplier:'供应商',project:'项目',cost_center:'成本中心'}).map(([k,label])=>select(label,'ref_'+k,(historical?context.profile.historical_masters[k]:context.profile.masters[k]).map(x=>({id:x.id,label:x.code+' · '+x.name+(historical&&x.status!=='active'?'（历史资料）':'')})),values[k]?.id||values[k]||'',k==='supplier'&&supplierRequired)).join('');
   async function open(kind,row=null,seed={}){
-    const number=++requestNumber,baseGuard=ui().scope(),valid=()=>baseGuard()&&number===requestNumber,profile=ui().profile();if(!profile)return;
+    const profile=ui().profile();if(!profile)return;
     if(kind==='obligation_conclusion')return ui().mountForm('office-business-conclusion-form','往来余量取消与最终结清',{row,sourceId:seed.sourceId||null,decision:seed.decision||null,
       onOpenRecord:id=>ui().open(id).catch(error=>notice(error.message,true))});
     if(['social_rule','social_enrollment','social_contribution','social_settlement'].includes(kind))return ui().mountForm('office-business-social-form',ui().labels[kind],{kind});
@@ -89,51 +84,14 @@ window.OfficeBusinessForms=(()=>{
     if(['obligation_cash','service_advance_apply'].includes(kind))return ui().mountForm('office-business-service-cash-form',(row?'修改':'新建')+ui().labels[kind],{kind,row,
       sourceId:seed.sourceId||null,allocationId:seed.allocationId||null,cashId:seed.cash?.id||null,accrualId:seed.accrual?.id||null,
       masters:profile.masters,accounts:profile.accounts,customers:profile.customers,kindLabel:ui().labels[kind]});
-    const c={kind,row,seed,profile,sources:{}};
-    if(!valid())return;context=c;
-    const d=row?.data||{};
-    let body='';
-    if(kind==='book')body=input('公司名称','company_name','','text','maxlength="120"')+input('会计年度','year',today().slice(0,4),'number','min="2000" max="2100" step="1"')+'<p>币种为人民币。初始科目可在会计科目页核对和调整；原有业务和资金记录保留。</p><label class="check-row"><input type="checkbox" name="confirmed" required>我已核对本公司的账套设置</label>';
-    else if(kind==='open_year')body=input('新开会计年度','year',today().slice(0,4),'number','min="2000" max="2100" step="1"');
-    else if(kind==='account_mapping')body='<p>业务单据将使用所选科目记账。已有余额的库存、往来和资产科目须先结清后调整。</p>'+profile.account_purposes.map(({purpose,name})=>{const code=profile.book[0].data.accounts[purpose]||'';return select(name,'mapping_'+purpose,profile.accounts.filter(x=>x.data.purpose===purpose).map(x=>({id:x.data.code,label:x.data.code+' · '+x.data.name})),code,Boolean(code));}).join('');
-    else if(kind==='report')body=input('开始日期','date_from',seed.dateFrom||today(),'date')+input('结束日期','date_to',seed.dateTo||today(),'date')+'<fieldset><legend>归属筛选（可选）</legend>'+refs(seed.filters||{},false,true)+'</fieldset>';
-    else if(['item','warehouse','account','customer'].includes(kind)){
-      body=(row?'':input('编号','code',d.code||'','text','maxlength="40"'))+input('名称','name',d.name||'','text','maxlength="120"');
-      if(row)body+=select('启用状态','status',[{id:'active',label:'启用'},{id:'inactive',label:'停用'}],d.status);
-      if(kind==='item')body+=(row?'':input('计量单位','unit',d.unit||'','text','maxlength="20"'))+input('规格','specification',d.specification||'','text','maxlength="200"',false);
-      if(kind==='warehouse')body+=input('位置','location',d.location||'','text','maxlength="200"',false);
-      if(kind==='account'&&!row){
-        body+=select('科目类别','category',[{id:'asset',label:'资产'},{id:'liability',label:'负债'},{id:'equity',label:'权益'},{id:'income',label:'收入'},{id:'expense',label:'费用'}]);
-        body+=select('业务用途','purpose',context.profile.account_purposes.map(x=>({id:x.purpose,label:x.name})));
-      }
-    }else throw Error('请从对应业务入口办理。');
-    body+=reason()+'<button type="submit" class="primary">保存'+(row?'修改':'记录')+'</button>';
-    openDialog((row?'修改':'新建')+(ui().labels[kind]||{book:'业务账套',open_year:'会计年度',report:'汇总报告'}[kind]||'业务记录'),'<form id="business-document" data-key="'+esc(key())+'"><div class="business-form-grid">'+body+'</div></form>','office-business');
-  }
-  // The remainder collects typed form values; no business amounts are trusted from previews.
-  function field(form,name){return form.querySelector('[name="'+name+'"]')?.value??'';}
-  function refValues(form){return Object.fromEntries(['organization','supplier','project','cost_center'].map(k=>[k,field(form,'ref_'+k)||null]));}
-  async function submit(form){
-    const c=context,valid=ui().scope(true),k=c.kind;let data={};
-    if(k==='book')data={company_name:field(form,'company_name'),year:Number(field(form,'year')),currency:'CNY',confirmed:form.elements.confirmed.checked};
-    if(k==='open_year')data={year:Number(field(form,'year'))};
-    if(k==='account_mapping')data=Object.fromEntries(c.profile.account_purposes.map(x=>[x.purpose,field(form,'mapping_'+x.purpose)]).filter(([,code])=>code));
-    if(k==='report')data={date_from:field(form,'date_from'),date_to:field(form,'date_to'),filters:Object.fromEntries(Object.entries(refValues(form)).filter(([,v])=>v))};
-    if(['item','warehouse','account','customer'].includes(k)){
-      data={name:field(form,'name'),...(c.row?{status:field(form,'status')}:{code:field(form,'code')})};
-      if(k==='item')Object.assign(data,{specification:field(form,'specification'),...(!c.row?{unit:field(form,'unit')}:{})});
-      if(k==='warehouse')data.location=field(form,'location');
-      if(k==='account'&&!c.row)Object.assign(data,{category:field(form,'category'),purpose:field(form,'purpose')});
+    if(['book','open_year','account_mapping','report','item','warehouse','account','customer'].includes(kind)){
+      // 账套与基础资料 forms are React (office-business-setup-form); the host keeps the dialog and the after-save refresh.
+      const title=kind==='account_mapping'?'设置业务科目':(row?'修改':'新建')+(ui().labels[kind]||{book:'业务账套',open_year:'会计年度'}[kind]);
+      return ui().mountForm('office-business-setup-form',title,{kind,row,accountPurposes:profile.account_purposes||[],bookAccounts:profile.book[0]?.data.accounts||{},
+        accounts:profile.accounts||[],historicalMasters:profile.historical_masters,dateFrom:seed.dateFrom||null,dateTo:seed.dateTo||null,filters:seed.filters||null,kindLabel:title});
     }
-    const path=c.row?'/record/'+k+'/'+encodeURIComponent(c.row.id)+'/actions/edit':['report','open_year','account_mapping'].includes(k)?'/book/'+k:'/create/'+k;
-    const result=await api(ui().base+path,{key:form.dataset.key,version:c.row?.version||0,reason:field(form,'reason'),fields:data},{},valid);
-    if(valid()&&result)await ui().saved(result);
+    throw Error('请从对应业务入口办理。');
   }
-  document.addEventListener('submit',event=>{
-    const form=event.target;if(form.id!=='business-document'||state.page!=='office-business')return;event.preventDefault();if(form._saving)return;form._saving=true;
-    const buttons=[...form.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
-    submit(form).catch(error=>notice(error.message,true)).finally(()=>{form._saving=false;buttons.forEach(b=>b.disabled=false);});
-  });
   return {open,assetActions};
 })();
 
