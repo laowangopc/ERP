@@ -13,6 +13,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=process.argv[1],scenario=process.argv[2],domain=process.argv[3];
 const handlers={},reads=[],writes=[],notices=[],content={innerHTML:''};
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reactMounts=[];const ErpReact={has:page=>page==='workflows',unmount(){},mount(page,host,props){reactMounts.push(props);host.innerHTML='<react-workflows data-tab="'+props.tab+'" data-domain="'+props.domain+'" data-metrics="'+(props.metrics?'yes':'no')+'">'+esc(JSON.stringify(props))+'</react-workflows>';}};
 const insight=(id,value)=>({case_id:id,title:'合成记录 '+id,template_name:'流程 <img onerror=bad()>',template_revision:1,status:'completed',elapsed_calendar_hours:value,exception_flags:value===null?['办理时间需核对']:[],return_events:0,manual_corrections:0,open_feedback:0});
 let report={active:0,paused:0,completed:2,overdue_steps:0,activity:{return_events:0,manual_corrections:0},feedback_counts:{open:0},feedback:[],
   duration:{average_completed_calendar_hours:4,completed_cases:2,completed_duration_samples:1,unavailable_completed_cases:1,unavailable_cases:1,unavailable_case_ids:['bad-case']},
@@ -23,7 +24,7 @@ if(scenario==='empty'){report={...report,completed:0,by_template:[],case_insight
 if(scenario==='real-zero'){report.duration.average_completed_calendar_hours=0;report.duration.completed_duration_samples=2;report.duration.unavailable_completed_cases=0;report.duration.unavailable_cases=0;report.by_template[0].average_completed_calendar_hours=0;report.by_template[0].completed_duration_samples=2;report.by_template[0].unavailable_completed_cases=0;report.case_insights=[insight('zero-a',0),insight('zero-b',0)];}
 if(['missing-value','negative-value','non-number','infinite-value'].includes(scenario)){const value=scenario==='missing-value'?undefined:scenario==='negative-value'?-1:scenario==='non-number'?'bad-time':Infinity;report.case_insights[1].elapsed_calendar_hours=value;report.duration.average_completed_calendar_hours=value;report.by_template[0].average_completed_calendar_hours=value;}
 if(scenario==='legacy'){delete report.duration.completed_duration_samples;delete report.duration.unavailable_completed_cases;delete report.duration.unavailable_cases;delete report.by_template[0].completed_duration_samples;delete report.by_template[0].unavailable_completed_cases;report.case_insights=[insight('good-case',4)];report.completed=report.by_template[0].completed=1;}
-const context={console,esc,state:{page:'workflows'},heading(){},notice:(message,error)=>notices.push({message,error}),
+const context={console,esc,window:{ErpReact},state:{page:'workflows'},heading(){},notice:(message,error)=>notices.push({message,error}),
   $:selector=>selector==='#content'?content:null,
   document:{addEventListener:(event,handler)=>(handlers[event]??=[]).push(handler),querySelector:()=>null,querySelectorAll:()=>[]},
   api:async(url,body)=>{reads.push(url);if(body){writes.push({url,body});throw Error('Unexpected business write');}if(url.endsWith('/metrics'))return structuredClone(report);return [];}};
@@ -38,11 +39,9 @@ vm.createContext(context);vm.runInContext(fs.readFileSync(source,'utf8')+'\nglob
   for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});
   const html=content.innerHTML;
   assert(!notices.length,JSON.stringify(notices));assert(reads.includes('/api/workflows/'+domain+'/metrics'));assert.equal(writes.length,0);assert.equal(button.disabled,false);
-  assert(html.includes('执行复盘')&&html.includes('逐条核对'));assert(!html.includes('<img'));assert(!/NaN|Infinity|-1\.0 小时/.test(html));
-  if(scenario==='empty'){assert(html.includes('暂无已结案数据'));assert(!html.includes('部分办理记录'));}
-  else if(scenario==='real-zero'){assert(html.includes('0.0 小时'));assert(!html.includes('历时暂不可计算'));assert(!html.includes('部分办理记录'));}
-  else if(scenario==='legacy'){assert(html.includes('4.0 小时'));assert(!html.includes('undefined'));}
-  else{assert(html.includes('历时暂不可计算'));assert(html.includes('查看办理'));if(scenario==='all-invalid'){assert(!html.includes('暂无已结案数据'));assert(!html.includes('0.0 小时'));}if(scenario==='mixed'){assert(html.includes('平均值按 1 次结案记录计算'));assert(html.includes('另有 1 次时间待核对'));assert(html.includes('部分办理记录的时间不完整或先后不一致'));}}
+  // The review is the React page 'workflows'; how it shows unavailable times is covered by WorkflowWorkspace.test.tsx.
+  assert(html.includes('data-tab="review" data-domain="'+domain+'" data-metrics="yes"'),html);assert(!html.includes('<img'));
+  assert.deepEqual(JSON.parse(JSON.stringify(reactMounts.at(-1).metrics)),JSON.parse(JSON.stringify(report)));
   console.log(JSON.stringify({actual_module:true,domain,scenario,business_writes:writes.length,real_network_calls:0,browser_dom_or_visual_acceptance:false}));
 })().catch(error=>{console.error(error.stack);process.exitCode=1;});
 '''

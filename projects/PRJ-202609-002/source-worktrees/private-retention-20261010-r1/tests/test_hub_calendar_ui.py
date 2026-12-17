@@ -150,7 +150,10 @@ def test_hub_calls_one_existing_formatter_and_preserves_the_workflow_renderer_co
     app = (root / 'web/app.js').read_text(encoding='utf-8')
     workflow = (root / 'web/workflows.js').read_text(encoding='utf-8')
     assert 'recordDate:workflowRecordDate' in workflow
-    assert workflow.count('workflowRecordDate(') == 8
+    # One implementation and six classic output sites; the review's feedback date is rendered by the
+    # React page 'workflows' with the same formatter passed in as its recordDate prop.
+    assert workflow.count('workflowRecordDate(') == 7
+    assert workflow.count('metrics:s.metrics,recordDate:workflowRecordDate});') == 1
     assert 'return Object.assign(sharedAPI(),{openRecurring,recurringFields});' in workflow
     assert app.count('WorkflowUI.recordDate(') == 4
     for value in ('turn.at.slice(0,10)', 'row.last_at.slice(0,10)', 'item.created_at.slice(0,10)',

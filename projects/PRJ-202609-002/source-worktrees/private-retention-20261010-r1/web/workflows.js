@@ -132,37 +132,6 @@ const WorkflowUI = (() => {
       Object.assign(s,{cases,templates,templateReviews,catalog:[...linked,...catalog],metrics});paint();return true;
     } catch(e) { if(viewIsCurrent(generation,domain,csrf)&&(!owner||detailIsCurrent(owner))) {$('#content').innerHTML=`<section class="panel"><p>流程未读取，请检查连接后重新读取。</p>${btn('重新读取','reload')}</section>`;}return false; }
   }
-  function paintBase() {
-    heading('按流程，把事情办完整','先核对材料，再记录办理结果；遇到变化可以退回重办。',btn('周期安排','recurring')+btn('新建办理','new-case','',true));
-    const list=s.filter==='all'?s.cases:s.cases.filter(r=>r.data.status===s.filter || s.filter==='active'&&needsReview(r));
-    $('#content').innerHTML=`<section class="wf-controls"><label>所属职能<select id="wf-domain">${Object.entries(domains).map(([k,v])=>`<option value="${k}" ${s.domain===k?'selected':''}>${v}</option>`).join('')}</select></label><div class="actions" aria-label="流程视图">${['cases','templates','review'].map(k=>`<button data-wf="tab" data-value="${k}" aria-pressed="${s.tab===k}">${{cases:'办理记录',templates:'流程模板',review:'执行复盘'}[k]}</button>`).join('')}</div></section>${s.tab==='cases'?`<section class="panel"><div class="panel-heading"><h2>${esc(domains[s.domain])}办理记录</h2><label class="wf-filter">显示<select id="wf-filter"><option value="all" ${s.filter==='all'?'selected':''}>全部记录</option>${Object.entries(caseStates).map(([k,v])=>`<option value="${k}" ${s.filter===k?'selected':''}>${v}</option>`).join('')}</select></label></div>${list.length?list.map(r=>`<article class="record"><div class="record-main"><p class="record-title">${esc(r.data.title)}</p><div class="record-meta"><span class="status">${caseStates[r.data.status]}</span><span>${esc(r.data.definition.name)} · 第 ${r.data.template_revision} 版</span><span>已处理 ${r.progress.handled} / ${r.progress.total} 步</span></div><p class="small muted">${esc(nextMessage(r))}</p></div>${btn('查看办理','case',r.id)}</article>`).join(''):`<div class="empty"><h3>这里还没有${s.filter==='all'?'':caseStates[s.filter]}记录</h3><p>先核对并启用适用模板，再为每次业务建立独立办理记录。</p>${btn('查看流程模板','tab','templates')}</div>`}</section>`:templateList()}<p class="small muted section-gap">这里记录人工办理依据，不会代替你付款、签约或操作其他业务台账。结案包不包含原件附件，请保留原件所在职能的记录。</p>`;
-  }
-  function paintReview() {
-    heading('执行复盘','找出积压和反复退回的流程，再决定是否修改模板。',btn('周期安排','recurring')+btn('刷新','reload'));
-    const m=s.metrics;
-    const controls=`<section class="wf-controls"><label>所属职能<select id="wf-domain">${Object.entries(domains).map(([k,v])=>`<option value="${k}" ${s.domain===k?'selected':''}>${v}</option>`).join('')}</select></label><div class="actions" aria-label="流程视图">${['cases','templates','review'].map(k=>`<button data-wf="tab" data-value="${k}" aria-pressed="${s.tab===k}">${{cases:'办理记录',templates:'流程模板',review:'执行复盘'}[k]}</button>`).join('')}</div></section>`;
-    if(!m){$('#content').innerHTML=controls+'<section class="panel"><p>复盘数据尚未读取，请刷新后重试。</p></section>';return;}
-    const hours=(value,missing='暂不可计算')=>typeof value==='number'&&Number.isFinite(value)&&value>=0?`${value.toFixed(1)} 小时`:missing;
-    const averageNote=item=>Number.isInteger(item.completed_duration_samples)?`平均值按 ${item.completed_duration_samples} 次结案记录计算${item.unavailable_completed_cases?`，另有 ${item.unavailable_completed_cases} 次时间待核对`:''}。`:'';
-    const emptyAverage=m.completed===0?'暂无已结案数据':'暂不可计算';
-    const timeHint=m.duration.unavailable_cases?'<p class="note-block section-gap" role="status">部分办理记录的时间不完整或先后不一致，暂不计入平均历时；仍可查看办理记录。请对照原记录核对时间依据，系统不会改写旧记录。</p>':'';
-    const incidents=m.exceptions?.workflow_incidents||{total:0,unresolved:0,retry_requests:0,takeover_events:0};
-    const counts=[['办理中',m.active],['已暂停',m.paused],['逾期步骤',m.overdue_steps],['退回/重开次数',m.activity.return_events],['人工修正',m.activity.manual_corrections],['未解决异常',incidents.unresolved],['待处理反馈',m.feedback_counts.open]];
-    const versions=m.by_template.map(item=>`<article class="record"><div class="record-main"><p class="record-title">${esc(item.template_name)} · 第 ${item.template_revision} 版</p><p class="small muted">共 ${item.case_count} 次办理 · 已结案 ${item.completed} · 退回/重开 ${item.return_events} 次 · 人工修正 ${item.manual_corrections} 次 · 待处理反馈 ${item.open_feedback} 条</p><p class="small muted">异常 ${item.incident_count||0} 条 · 未解决 ${item.open_incidents||0} 条 · 重试 ${item.retry_attempts||0} 次 · 人工接管 ${item.human_takeovers||0} 次</p><p class="small muted">结案平均历时：${hours(item.average_completed_calendar_hours,item.completed===0?'暂无已结案数据':'暂不可计算')} ${esc(averageNote(item))}</p></div></article>`).join('');
-    const cases=m.case_insights.map(item=>`<article class="record"><div class="record-main"><p class="record-title">${esc(item.title)}</p><p class="small muted">${esc(item.template_name)} · 第 ${item.template_revision} 版 · ${esc(caseStates[item.status])} · 历时${hours(item.elapsed_calendar_hours)}</p><p class="small muted">${item.exception_flags.length?`需要核对：${esc(item.exception_flags.join('、'))} · `:''}退回/重开 ${item.return_events} 次 · 人工修正 ${item.manual_corrections} 次 · 待处理反馈 ${item.open_feedback} 条</p><p class="small muted">异常 ${item.incident_count||0} 条 · 未解决 ${item.open_incidents||0} 条 · 重试 ${item.retry_attempts||0} 次 · 人工接管 ${item.human_takeovers||0} 次</p></div>${btn('查看办理','case',item.case_id)}</article>`).join('');
-    const feedback=m.feedback.map(item=>{
-      const d=item.data,labels={open:'待处理',resolved:'已随新版处理',dismissed:'已说明不采纳'};
-      return `<article class="record"><div class="record-main"><p class="record-title">${esc(d.template_name)} · 第 ${d.template_revision} 版 <span class="status">${labels[d.status]||'待核对'}</span></p><p>${esc(d.note)}</p><p class="small muted">来源办理：${esc(m.case_insights.find(row=>row.case_id===d.case_id)?.title||'请核对原记录')} · ${esc(workflowRecordDate(d.created_at))}${d.resolution_template_id?' · 已关联新版':''}</p></div><div class="actions">${btn('查看来源办理','case',d.case_id)}${d.status==='open'?btn('处理反馈','feedback-manage',item.id):btn('重新打开','feedback-reopen',item.id)}</div></article>`;
-    }).join('');
-    $('#content').innerHTML=controls+`<section class="panel"><div class="panel-heading"><h2>${esc(domains[s.domain])}流程概况</h2><span class="small muted">按当前记录统计</span></div><div class="wf-review-grid">${counts.map(([name,count])=>`<div><strong>${count}</strong><span>${name}</span></div>`).join('')}</div><p class="small muted section-gap">已结案 ${m.completed} 次，平均历时 ${hours(m.duration.average_completed_calendar_hours,emptyAverage)}。${esc(averageNote(m.duration))}异常共 ${incidents.total||0} 条，未解决 ${incidents.unresolved||0} 条，重试请求 ${incidents.retry_requests||0} 次，人工接管 ${incidents.takeover_events||0} 次；系统不会据此声称外部动作已执行。历时按日历时间计算，在办期间含暂停时间；记录完成不代表线下业务已执行。</p>${timeHint}</section><section class="panel section-gap"><h2>按模板版本查看</h2>${versions||'<p class="muted">还没有办理记录；先启用模板并建立办理。</p>'}</section><section class="panel section-gap"><h2>逐条核对</h2>${cases||'<p class="muted">还没有可复盘的办理记录。</p>'}</section><section class="panel section-gap"><h2>流程改版反馈</h2><p class="small muted">反馈绑定提交时的模板版本；只有你确认并启用新版后，才能标记为已处理。在办事项不会被新版静默改动。</p>${feedback||'<p class="muted">还没有流程反馈。打开一条办理记录即可提出建议。</p>'}</section>`;
-  }
-  function updateScopeHint() {
-    const hint=document.querySelector('#content > p:last-child');
-    if(hint)hint.textContent='原件保留在所属职能。标有“更新台账”的步骤经你确认后会实际更新记录；不会自动付款、签约或操作外部账号。';
-    if(hint&&s.domain==='finance')hint.textContent='关联财务流程用于核对实际结果。批准、收付款和办结须在原业务中处理，再返回确认；旧记录与原件继续保留。';
-    if(hint&&s.domain==='legal')hint.textContent='合同审查、文稿签署与合同履约分别核对。先在原合同保存实际结果，再返回流程确认；资料变化后请重新核对。';
-    if(hint&&s.domain==='admin')hint.textContent='采购、续期、会议、用印与文件档案核对原台账和原件。资产维修流程经你核对并确认，会登记实际送修和结果；不会联络维修方、付款或维修实物。';
-  }
   function nextMessage(row,closeout=null) {
     if(closeout?.unresolved_incident_count)return ['completed','cancelled'].includes(row.data.status)?'仍有未解决异常，请先重新打开办理，再核对处理结果。':'仍有未解决异常，结案前请核对并登记处理结果。';
     if(row.policy_check?.problems?.length)return row.policy_check.problems[0];
@@ -178,10 +147,6 @@ const WorkflowUI = (() => {
     }
     if(row.progress.handled===row.progress.total&&closeout?.available===false)return '结案检查暂未读取，请重新读取后核对。';
     return row.progress.handled===row.progress.total?(closeout?'步骤已处理，请核对材料、异常和结案条件。':'步骤已处理；请打开记录，核对材料、异常和结案条件。'):'请查看各步骤的待办要求。';
-  }
-  function templateList() {
-    const existing=new Set(s.templates.map(t=>t.data.definition.code));
-    return `<section class="panel"><div class="panel-heading"><h2>我的流程模板</h2>${btn('自建模板','custom')}</div><p class="small muted">启用前请按实际工作核对。修改已启用模板需建立新版，原有办理记录仍按旧版继续；到期复核不会自动批准或修改模板。</p>${s.templates.length?s.templates.map(t=>{const review=s.templateReviews.find(item=>item.template_id===t.id);return `<article class="record"><div class="record-main"><p class="record-title">${esc(t.data.definition.name)}</p><div class="record-meta"><span class="status">${templateStates[t.data.status]}</span><span>${esc(t.data.definition.code)} · 第 ${t.data.revision} 版</span><span>${t.data.definition.steps.length} 个步骤</span></div>${t.data.status==='active'&&review?`<p class="small ${review.state==='overdue'||review.state==='missing'?'danger':'muted'}">${esc(reviewStates[review.state]||'待复核')} · ${esc(review.review_due||'未生成日期')}${review.responsible?' · 责任人：'+esc(review.responsible):''}</p>`:''}</div>${btn('查看模板','template',t.id)}</article>`}).join(''):'<p class="muted">尚无模板，可从下方参考流程建立草稿。</p>'}</section><section class="panel section-gap"><h2>参考流程</h2><p class="muted">参考流程不是已生效制度。建立草稿后，可以调整材料、步骤与期限，再决定启用。</p>${s.catalog.filter(c=>c.domain===s.domain).map(c=>`<article class="record"><div class="record-main"><p class="record-title">${esc(c.definition.name)}</p><p class="small muted">${esc(c.definition.purpose)}</p></div>${existing.has(c.definition.code)?'<span class="small muted">已建立模板</span>':btn('建立草稿','catalog',c.definition.code)}</article>`).join('')}</section>`;
   }
   async function showTemplate(id,owner=startDetail()) {
     if(!pendingDetail(owner,'正在读取流程模板'))return;
@@ -941,7 +906,20 @@ const WorkflowUI = (() => {
     }catch(e){if(detailIsCurrent(owner))notice(e.workflowPublic?e.message:'保存结果尚未确认，请重新打开原事项核对后再决定是否提交。',true);}
     finally{form._wfSubmitting=false;locked.forEach(({control,disabled})=>{if(control.isConnected)control.disabled=disabled;});if(button?.isConnected){button.disabled=false;button.textContent=buttonLabel;}}
   });
-  function paint(){if(s.tab==='review'){paintReview();return;}paintBase();updateScopeHint();if(s.tab==='cases')document.querySelectorAll('[data-wf="case"]').forEach(b=>{const row=s.cases.find(r=>r.id===b.dataset.value);if(row&&needsReview(row))b.closest('.record').querySelector('.status').textContent=row.policy_check?.stale_steps.length?'制度依据待重核':'业务结果待重核';});}
+  // The list body (domain, tabs, cases, templates, review) is the React page 'workflows'
+  // (frontend/src/pages/WorkflowWorkspace.tsx). Its buttons keep the data-wf contract and
+  // its selects keep #wf-domain/#wf-filter, so the delegated listeners below stay the owners.
+  function paint(){
+    if(s.tab==='review')heading('执行复盘','找出积压和反复退回的流程，再决定是否修改模板。',btn('周期安排','recurring')+btn('刷新','reload'));
+    else heading('按流程，把事情办完整','先核对材料，再记录办理结果；遇到变化可以退回重办。',btn('周期安排','recurring')+btn('新建办理','new-case','',true));
+    const bridge=typeof window==='undefined'?undefined:window.ErpReact;
+    if(!bridge?.has('workflows')){
+      $('#content').innerHTML='<section class="panel"><p role="status">正在载入页面…</p></section>';
+      document.addEventListener('erp-react:ready',()=>{if(state.page==='workflows'&&!$('#workspace')?.hidden)paint();},{once:true});
+      return;
+    }
+    bridge.mount('workflows',$('#content'),{domain:s.domain,tab:s.tab,filter:s.filter,cases:s.cases,templates:s.templates,templateReviews:s.templateReviews,catalog:s.catalog,metrics:s.metrics,recordDate:workflowRecordDate});
+  }
   function paintEditor(){paintEditorBase();enhanceEditor();}
   async function newCase(id,owner=startDetail()){
     if(!detailIsCurrent(owner))return;

@@ -44,7 +44,7 @@ const source=fs.readFileSync(path.resolve(process.argv[3]),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,enhanceNewCase,newCaseBase,bindingForm,enhanceCase,showCaseBase,caseAction,updateScopeHint};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,enhanceNewCase,newCaseBase,bindingForm,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
@@ -125,7 +125,10 @@ helper.s.template=reviewTemplate;helper.s.templates=[reviewTemplate];helper.s.ca
       assert(!notices.some(n=>/SECRET_INTERNAL|token=/.test(n.text)));
     }
   }else if(scenario==='scope-copy'){
-    helper.updateScopeHint();assert(scope.textContent.includes('审查'));assert(scope.textContent.includes('履约'));
+    // The list's scope note moved to the React page 'workflows' (frontend/src/pages/WorkflowWorkspace.tsx, scopeHint).
+    const page=fs.readFileSync(path.resolve(path.dirname(process.argv[3]),'../frontend/src/pages/WorkflowWorkspace.tsx'),'utf8');
+    const legal=page.match(/if \(domain === 'legal'\) return '([^']*)'/);assert(legal,'Legal scope note required');
+    assert(legal[1].includes('审查'));assert(legal[1].includes('履约'));
   }else throw new Error('Unknown review UI scenario: '+scenario);
   assert.equal(writes.length,0,'Read/navigation or stale forms must not send a mutation');
   console.log(JSON.stringify({actual_module:true,scenario,real_network_calls:0,browser_dom_or_visual_acceptance:false,source:process.argv[3],mocked_reads:reads.length}));

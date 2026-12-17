@@ -159,6 +159,7 @@ function render(){
   if(state.page!=='office-work'&&window.OfficeWorkUI)OfficeWorkUI.leave();
   if(state.page!=='office-workflows'&&window.OfficeWorkflowUI)OfficeWorkflowUI.leave();
   if(state.page!=='office-agents'&&window.OfficeAgentUI)OfficeAgentUI.leave();
+  if(state.page!=='workflows')window.ErpReact?.unmount('workflows');
   Object.keys(REACT_PAGES).forEach(page=>{if(state.page!==page)window.ErpReact?.unmount(page);});
   if(REACT_PAGES[state.page]){
     heading(REACT_PAGES[state.page].title,REACT_PAGES[state.page].description,'');

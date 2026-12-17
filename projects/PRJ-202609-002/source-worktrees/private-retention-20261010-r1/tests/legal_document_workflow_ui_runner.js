@@ -44,7 +44,7 @@ const source=fs.readFileSync(path.join(__dirname,'../web/workflows.js'),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,enhanceNewCase,enhanceCase,showCaseBase,caseAction,updateScopeHint};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,enhanceNewCase,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
@@ -76,7 +76,12 @@ async function show(){await helper.showCaseBase(helper.s.case.id);helper.enhance
   }else if(scenario.startsWith('archive-')){
     helper.s.case=caseRow(spec,'completed',true);const button=await click('case-archive');assert.equal(button.textContent,'下载文稿交接资料');
     if(scenario==='archive-download'){assert.equal(downloads.length,1);assert(downloads[0].startsWith('文稿交接资料-'));assert(notices.some(n=>n.text.includes('文稿交接资料已下载')));}else{assert.equal(downloads.length,0);assert(notices.some(n=>n.error&&n.text.includes('文稿')));assert(!notices.some(n=>/SECRET_INTERNAL|token=/.test(n.text)));}
-  }else if(scenario==='scope-copy'){helper.updateScopeHint();assert(scope.textContent.includes('文稿'));assert(scope.textContent.includes('履约'));}
+  }else if(scenario==='scope-copy'){
+    // The list's scope note moved to the React page 'workflows' (frontend/src/pages/WorkflowWorkspace.tsx, scopeHint).
+    const page=fs.readFileSync(path.join(__dirname,'../frontend/src/pages/WorkflowWorkspace.tsx'),'utf8');
+    const legal=page.match(/if \(domain === 'legal'\) return '([^']*)'/);assert(legal,'Legal scope note required');
+    assert(legal[1].includes('文稿'));assert(legal[1].includes('履约'));
+  }
   else throw new Error('Unknown scenario');
   assert.equal(writes.length,0,'Read/check/navigation must never perform a business write');
   console.log(JSON.stringify({actual_module:true,scenario,real_network_calls:0,browser_dom_or_visual_acceptance:false,instrumentation:'in-memory helper access only',mocked_reads:reads.length}));

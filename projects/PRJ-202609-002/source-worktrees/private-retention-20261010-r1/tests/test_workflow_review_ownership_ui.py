@@ -18,6 +18,7 @@ const content={innerHTML:''},workspace={hidden:false},state={page:'workflows',cs
 let networkCalls=0;
 const rawFailure='synthetic-private-trace /internal/failure owner=not-for-ui';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reactMounts=[];const ErpReact={has:page=>page==='workflows',unmount(){},mount(page,host,props){reactMounts.push(props);host.innerHTML='<react-workflows data-tab="'+props.tab+'" data-domain="'+props.domain+'" data-metrics="'+(props.metrics?'yes':'no')+'">'+esc(JSON.stringify(props))+'</react-workflows>';}};
 const marker=(d,tag)=>'合成唯一标记 '+d+' '+tag;
 const report=(d,tag)=>({active:1,paused:0,completed:1,overdue_steps:0,
   activity:{return_events:0,manual_corrections:0},feedback_counts:{open:0},feedback:[],
@@ -33,7 +34,7 @@ function queueRead(url){
   if(!pending.has(url))pending.set(url,[]);pending.get(url).push(ticket);return ticket;
 }
 const queueMetric=(d=domain)=>queueRead('/api/workflows/'+d+'/metrics');
-const context={console,esc,state,heading:(...args)=>headings.push(args),
+const context={console,esc,state,window:{ErpReact},heading:(...args)=>headings.push(args),
   notice:(message,error=false)=>notices.push({message,error}),
   $:selector=>selector==='#content'?content:selector==='#workspace'?workspace:null,
   document:{addEventListener:(event,handler)=>(handlers[event]??=[]).push(handler),querySelector:()=>null,querySelectorAll:()=>[]},
@@ -61,18 +62,16 @@ function click(value,action='tab'){
 }
 async function beginReview(){const result=click('review');await flush();return result;}
 function currentReview(d,tag){
-  assert(content.innerHTML.includes(domains[d]+'流程概况'),content.innerHTML);
+  // The list is the React page 'workflows'; its formatting is covered by WorkflowWorkspace.test.tsx.
+  assert(content.innerHTML.includes('data-tab="review" data-domain="'+d+'" data-metrics="yes"'),content.innerHTML);
   assert(content.innerHTML.includes(marker(d,tag)),content.innerHTML);
-  assert(content.innerHTML.includes('0.0 小时'));
-  assert(content.innerHTML.includes('平均值按 1 次结案记录计算'));
+  const shown=reactMounts.at(-1).metrics;
+  assert.equal(shown.duration.average_completed_calendar_hours,0);assert.equal(shown.duration.completed_duration_samples,1);
   assert(!content.innerHTML.includes('<img'));
-  assert(content.innerHTML.includes('data-value="review" aria-pressed="true"'));
 }
 function currentTab(value,d=domain){
-  assert(content.innerHTML.includes('data-value="'+value+'" aria-pressed="true"'),content.innerHTML);
+  assert(content.innerHTML.includes('data-tab="'+value+'" data-domain="'+d+'"'),content.innerHTML);
   assert(!content.innerHTML.includes(marker(domain,'old')),content.innerHTML);
-  if(value==='cases')assert(content.innerHTML.includes(domains[d]+'办理记录'));
-  else assert(content.innerHTML.includes('我的流程模板'));
 }
 function noRawFailure(){
   assert(!content.innerHTML.includes(rawFailure));
@@ -135,14 +134,14 @@ async function settle(ticket,read,{error=false,d=domain,tag='old'}={}){
   }else if(scenario==='current-error-retry'){
     const old=queueMetric(),read=await beginReview();await settle(old,read,{error:true});
     const message=notices.at(-1);assert(message?.error&&/复盘.*(刷新|重新读取)/.test(message.message));noRawFailure();
-    assert(!content.innerHTML.includes('流程概况'));
+    assert(!content.innerHTML.includes('data-metrics="yes"'));
     const retry=await beginReview();await retry.completion;currentReview(domain,'default');
     assert(!notices.at(-1)?.message,'Successful retry must not leave the failed read notice');
   }else if(scenario==='pending-clears-old'){
     await (await beginReview()).completion;currentReview(domain,'default');
     const old=queueMetric(),read=await beginReview();
     assert(!content.innerHTML.includes(marker(domain,'default')),'Old metrics must not look current during a new read');
-    assert(content.innerHTML.includes('data-value="review" aria-pressed="true"'));
+    assert(content.innerHTML.includes('data-tab="review"'));
     await settle(old,read,{tag:'fresh'});currentReview(domain,'fresh');noError();
   }else if(scenario==='detached-button'){
     const old=queueMetric(),read=await beginReview();assert.equal(read.button.disabled,true);read.button.isConnected=false;

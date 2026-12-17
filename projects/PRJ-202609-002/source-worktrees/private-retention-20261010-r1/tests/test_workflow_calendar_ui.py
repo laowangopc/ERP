@@ -112,4 +112,7 @@ def test_all_seven_timestamp_output_sites_use_the_same_calendar_formatter():
     for raw_slice in ('d.created_at.slice(0,10)', 'row.data.created_at.slice(0,10)',
                       'done.result.at.slice(0,10)', 'h.at.slice(0,10)', "(d.created_at||'').slice(0,10)"):
         assert raw_slice not in source
-    assert source.count('workflowRecordDate(') == 8, 'One implementation and all seven existing output sites'
+    # One implementation and six classic output sites; the review's feedback date is rendered by the
+    # React page 'workflows' with the same formatter passed in as its recordDate prop.
+    assert source.count('workflowRecordDate(') == 7
+    assert source.count('metrics:s.metrics,recordDate:workflowRecordDate});') == 1

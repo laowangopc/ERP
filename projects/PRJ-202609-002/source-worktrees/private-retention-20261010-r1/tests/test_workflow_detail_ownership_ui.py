@@ -66,7 +66,7 @@ const defaultData=url=>{
   if(match)return match[2]==='cases'?caseRow(decodeURIComponent(match[3]),match[1]):templateRow(decodeURIComponent(match[3]),match[1]);
   return[];
 };
-const context={console,document,window:{location:{href:'http://127.0.0.1:8765/',hostname:'127.0.0.1'},HarnessUI:null},Node:{TEXT_NODE:3},Blob,URL,crypto:{randomUUID:()=> 'synthetic-ui-'+(++uuid)},setTimeout(){},
+const context={console,document,window:{location:{href:'http://127.0.0.1:8765/',hostname:'127.0.0.1'},HarnessUI:null,ErpReact:{has:page=>page==='workflows',unmount(){},mount(page,host,props){host.innerHTML='<div data-react-page="workflows" data-tab="'+props.tab+'" data-domain="'+props.domain+'">'+props.cases.map(row=>'<button data-wf="case" data-value="'+row.id+'"></button>').join('')+'</div>';}}},Node:{TEXT_NODE:3},Blob,URL,crypto:{randomUUID:()=> 'synthetic-ui-'+(++uuid)},setTimeout(){},
   FormData:class {constructor(form){this.values=form.values||{};}*[Symbol.iterator](){yield* Object.entries(this.values);}get(key){return this.values[key]??null;}has(key){return Object.hasOwn(this.values,key);}},
   fetch:async(url,options={})=>{
     if(!url.startsWith('/api/')){realNetwork++;throw Error('Unexpected network');}

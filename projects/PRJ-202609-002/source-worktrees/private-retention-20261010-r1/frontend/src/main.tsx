@@ -1,4 +1,5 @@
 import { createBridge } from './bridge';
+import { WorkflowWorkspace } from './pages/WorkflowWorkspace';
 import { AccessRoles } from './pages/AccessRoles';
 import { BudgetForm } from './pages/BudgetForm';
 import { EmployeeAdvanceSourceForm } from './pages/EmployeeAdvanceSourceForm';
@@ -44,6 +45,8 @@ window.ErpReact = createBridge({
   'office-business': BusinessWorkspace,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
+  // 流程办理: domain switch, tabs, case and template lists and the review, hosted by web/workflows.js into #content.
+  'workflows': WorkflowWorkspace,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
   'office-business-budget-form': BudgetForm,
   // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.
