@@ -32,8 +32,8 @@ interface Line { id: string; v: Record<string, string> }
 export type FinanceKind = 'manual_journal' | 'profit_close' | 'expense_accrual' | 'expense_settlement';
 
 const REFS: [RefKey, string][] = [['organization', '组织'], ['supplier', '供应商'], ['project', '项目'], ['cost_center', '成本中心']];
-/** Control accounts that only business documents may post to. */
-const CONTROLLED = ['inventory', 'grni', 'payable', 'receivable', 'advance', 'customer_advance', 'fixed_asset', 'depreciation', 'expense_payable', 'payroll_payable',
+/** Control accounts that only business documents may post to (the server's manual-journal rule). */
+const CONTROLLED = ['inventory', 'grni', 'input_tax', 'output_tax', 'payable', 'receivable', 'advance', 'customer_advance', 'fixed_asset', 'depreciation', 'expense_payable', 'payroll_payable',
   'payroll_deductions', 'payroll_other_deductions', 'employee_advance_receivable', 'profit_result'];
 const today = () => new Date().toLocaleDateString('sv-SE');
 const newId = () => crypto.randomUUID();

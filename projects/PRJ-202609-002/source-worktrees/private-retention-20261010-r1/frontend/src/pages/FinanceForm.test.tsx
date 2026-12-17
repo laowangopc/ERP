@@ -19,7 +19,7 @@ const val = (el: HTMLElement) => (el as HTMLInputElement).value;
 const change = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 const rec = (id: string, kind: string, data: Record<string, unknown>, version = 1) => ({ id, kind: 'erp_business_' + kind, version, data } as unknown as BusinessRecord);
 const masters = { organization: [{ id: 'org1', code: 'ORG', name: '总部', status: 'active' }, { id: 'org0', code: 'OLD', name: '旧部', status: 'inactive' }], supplier: [], project: [], cost_center: [] };
-const accounts = [{ data: { code: '1002', name: '银行存款', purpose: 'bank' } }, { data: { code: '6602', name: '管理费用', purpose: 'expense' } }, { data: { code: '2202', name: '应付账款', purpose: 'payable' } }];
+const accounts = [{ data: { code: '1002', name: '银行存款', purpose: 'bank' } }, { data: { code: '6602', name: '管理费用', purpose: 'expense' } }, { data: { code: '2202', name: '应付账款', purpose: 'payable' } }, { data: { code: '222101', name: '进项税额', purpose: 'input_tax' } }];
 const common = { base: '/b', masters, historicalMasters: masters, accounts, defaultBank: '1002' };
 const saved = { id: 'n1', version: 1, kind: 'erp_business_manual_journal', data: {} };
 const renderForm = (kind: FinanceKind, extra: Record<string, unknown> = {}) => {
