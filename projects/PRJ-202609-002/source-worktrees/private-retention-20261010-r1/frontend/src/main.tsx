@@ -30,11 +30,7 @@ import { Policies } from './pages/Policies';
 import { Templates } from './pages/Templates';
 import { TravelReference } from './pages/TravelReference';
 import { PeopleWorkspace } from './pages/PeopleWorkspace';
-import { BusinessDocuments } from './pages/BusinessDocuments';
-import { BusinessPayroll } from './pages/BusinessPayroll';
-import { BusinessObligations } from './pages/BusinessObligations';
-import { BusinessInventoryPosition } from './pages/BusinessInventoryPosition';
-import { BusinessOverview } from './pages/BusinessOverview';
+import { BusinessWorkspace } from './pages/BusinessWorkspace';
 import { Inventory } from './pages/Inventory';
 import { Workbench } from './pages/Workbench';
 import './styles.css';
@@ -44,16 +40,8 @@ import './styles.css';
 window.ErpReact = createBridge({
   'office-work': Workbench,
   'office-inventory': Inventory,
-  // Mounted inside #business-body for the generic document tabs of office_business.js.
-  'office-business-documents': BusinessDocuments,
-  // 工资准备与结算核对 tab, mounted by office_business.js into #business-body.
-  'office-business-payroll': BusinessPayroll,
-  // 公司往来与履约 tab, mounted by office_business.js into #business-body.
-  'office-business-obligations': BusinessObligations,
-  // 库存余额 tab, mounted by office_business.js into #business-body.
-  'office-business-inventory': BusinessInventoryPosition,
-  // 经营核对总览 tab, mounted by office_business.js into #business-body.
-  'office-business-overview': BusinessOverview,
+  // 业务办理: the page body (profile, groups, tabs and every tab), hosted by web/office_business.js into #content.
+  'office-business': BusinessWorkspace,
   // Rendered inside the classic #detail dialog when a business record is opened.
   'office-business-detail': BusinessDetail,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
