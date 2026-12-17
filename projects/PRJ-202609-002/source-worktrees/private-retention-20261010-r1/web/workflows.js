@@ -3,8 +3,6 @@
 const WorkflowUI = (() => {
   const domains = {finance:'财务',legal:'法务',people:'人力',admin:'行政'};
   const caseStates = {active:'办理中',paused:'已暂停',completed:'已结案',cancelled:'已取消'};
-  const templateStates = {draft:'待核对',active:'已启用',retired:'已停用'};
-  const reviewStates = {missing:'需登记复核',overdue:'已逾期复核',due:'今日复核',upcoming:'未到复核日'};
   const incidentStates = {open:'待处理',retry_pending:'等待重试结果',human_takeover:'人工接管中',resolved:'已解决'};
   const incidentKinds = {failure:'执行失败',blocked:'流程阻塞',manual_takeover:'需要人工接管'};
   function workflowRecordDate(value) {
@@ -156,76 +154,23 @@ const WorkflowUI = (() => {
     catch(error){failedDetail(owner,'流程模板未读取','template',id);return;}
     if(!detailIsCurrent(owner))return;
     s.template=row;
-    const openDialog=(title,html)=>openDetail(owner,title,html);
-    const t=s.template,d=t.data,spec=d.definition;
-    const governance=d.governance||{};
-    const reviewDue=governance.review_due||'启用后生成';
-    const review=s.templateReviews.find(item=>item.template_id===id);
-    openDialog(spec.name,`<p class="eyebrow">${esc(domains[s.domain])} · 第 ${d.revision} 版 · ${templateStates[d.status]}</p><p>${esc(spec.purpose)}</p><section class="note-block"><h3>SOP治理信息</h3><p>责任人：${esc(spec.responsible||'待指定')}</p><p>制度依据：${esc(spec.policy_reference||'未填写')}</p><p>复核周期：${esc(spec.review_cycle_days||180)} 天 · 下次复核：${esc(reviewDue)}</p>${review?`<p class="small ${review.state==='overdue'||review.state==='missing'?'danger':'muted'}">复核状态：${esc(reviewStates[review.state]||'待复核')}</p>`:''}${governance.reviewed_by?`<p class="small muted">最近核对：${esc(governance.reviewed_by)} · ${esc(governance.reviewed_at||'')}</p>`:''}</section><h3>材料要求</h3><ul>${spec.materials.map(m=>`<li>${esc(m.label)} · ${m.required?'结案前必填':'选填'}${m.kind==='choice'?' · 可选：'+esc((m.choices||[]).join('、')):''}</li>`).join('')||'<li>没有预设材料。</li>'}</ul><h3>办理步骤</h3><ol class="wf-timeline">${spec.steps.map(step=>`<li><h3>${esc(step.title)}${step.optional?'（选办）':''}</h3><p>${esc(step.instructions)}</p><p class="small muted">开始后 ${step.due_days} 天内办理${step.depends_on.length?' · 前置：'+esc(step.depends_on.map(k=>spec.steps.find(p=>p.key===k).title).join('、')):''}${step.when?' · '+esc(conditionText(step.when,spec.materials)):''}</p></li>`).join('')}</ol><div class="form-footer">${d.status==='draft'?btn('修改草稿','edit-template')+btn('核对并启用','template-action','publish',true):btn('建立新版本','revision')+(d.status==='active'?btn('登记本次复核','template-action','review')+btn('停用模板','template-action','retire'):'')}</div>`);
+    const spec=row.data.definition;
+    if(!openDetail(owner,spec.name,''))return;
+    mountDialog('workflow-template',{domain:s.domain,template:row,review:s.templateReviews.find(item=>item.template_id===id)||null});
+  }
+  // Template view, editor and action form are React pages mounted into #dialog-body
+  // (frontend/src/pages/WorkflowTemplate.tsx). The forms keep their ids, so the submit
+  // listener below still owns locking, command keys and the saved-template read.
+  function mountDialog(page,props){
+    const bridge=typeof window==='undefined'?undefined:window.ErpReact;
+    if(!bridge?.has(page)){$('#dialog-body').innerHTML='<p role="status">页面资源未能加载，请刷新后重试。</p>';return false;}
+    bridge.mount(page,$('#dialog-body'),props);return true;
   }
   function editTemplate(spec, mode) {
-    s.editor={spec:structuredClone(spec),mode};paintEditor();
-  }
-  function readEditor(form) {
-    const data=new FormData(form), spec=s.editor.spec;
-    spec.code=data.get('code');spec.name=data.get('name');spec.purpose=data.get('purpose');
-    spec.responsible=(data.get('responsible')||'').trim()||null;
-    spec.policy_reference=(data.get('policy_reference')||'').trim()||null;
-    spec.review_cycle_days=Number(data.get('review_cycle_days')||180);
-    spec.materials.forEach((m,i)=>{m.label=data.get('ml-'+i);m.kind=data.get('mk-'+i);m.required=data.has('mr-'+i);m.choices=m.kind==='choice'?(data.get('mo-'+i)||'').split(/\r?\n/).map(value=>value.trim()).filter(Boolean):[];});
-    spec.steps.forEach((step,i)=>{step.title=data.get('st-'+i);step.instructions=data.get('si-'+i);step.due_days=Number(data.get('sd-'+i));step.optional=data.has('so-'+i);step.depends_on=data.getAll('sp-'+i);step.materials=data.getAll('sm-'+i);});
-    spec.steps.forEach((step,i)=>{step.action=data.get('sa-'+i)||'record';step.action_input=['people.depart','admin.loan'].includes(step.action)?data.get('sap-'+i)||null:null;});
-    spec.steps.forEach((step,i)=>{
-      const mode=data.get('swo-'+i);
-      const terms=Array.from({length:5},(_,j)=>{
-        const material=data.get(`swm-${i}-${j}`)||'',value=data.get(`swv-${i}-${j}`)||'';
-        const compare=data.get(`swc-${i}-${j}`);
-        return compare==='choice'?{material,equals:value}:{material,compare,value};
-      });
-      step.when=mode==='single'?(terms[0].material?terms[0]:null):['all','any'].includes(mode)?
-        {operator:mode,conditions:terms.filter(term=>term.material)}:null;
-    });
-  }
-  function paintEditorBase() {
-    const spec=s.editor.spec;
-    openDialog(s.editor.mode==='edit'?'修改流程草稿':'建立流程草稿',`<form id="wf-template-edit">${fieldInput('模板编号','code',spec.code,`required pattern="[A-Za-z0-9](?:[A-Za-z0-9_]|-){1,39}" ${s.editor.mode==='new'?'':'readonly'}`)}${fieldInput('模板名称','name',spec.name,'required minlength="2" maxlength="100"')}${textArea('适用目的与范围','purpose',spec.purpose,'required minlength="2" maxlength="1200"')}<section class="note-block"><h3>SOP治理信息</h3><p class="small muted">每个启用版本都要有责任人；启用时会记录核对人和下次复核日期。周期不是法律保留期限。</p>${fieldInput('流程负责人','responsible',spec.responsible||'','required minlength="1" maxlength="120"')}${fieldInput('制度或依据编号（可选）','policy_reference',spec.policy_reference||'','maxlength="240"')}${fieldInput('复核周期（天）','review_cycle_days',spec.review_cycle_days||180,'type="number" min="1" max="3650" required')}</section><h3>材料清单</h3><div class="wf-editor-list">${spec.materials.map((m,i)=>`<fieldset><legend>材料 ${i+1}</legend>${fieldInput('材料名称','ml-'+i,m.label,'required minlength="2" maxlength="80"')}<label>填写类型<select name="mk-${i}">${[['text','文字'],['date','日期'],['money','金额']].map(([k,v])=>`<option value="${k}" ${m.kind===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="check"><input type="checkbox" name="mr-${i}" ${m.required?'checked':''}>结案前必须填写</label>${btn('移除此材料','remove-material',i)}</fieldset>`).join('')}</div>${btn('增加材料','add-material')}<h3 class="section-gap">步骤与要求</h3><p class="small muted">前置步骤和本步材料可以多选；不选前置步骤表示可以直接开始。</p>${spec.steps.map((step,i)=>`<fieldset class="section-gap"><legend>步骤 ${i+1}</legend>${fieldInput('步骤名称','st-'+i,step.title,'required minlength="2" maxlength="100"')}${textArea('办理及完成要求','si-'+i,step.instructions,'required minlength="2" maxlength="1200"')}<div class="field-grid">${fieldInput('开始后多少天内办理','sd-'+i,step.due_days,'type="number" min="0" max="3650" required')}<label class="check"><input type="checkbox" name="so-${i}" ${step.optional?'checked':''}>不适用时允许说明原因并跳过</label></div><div class="field-grid"><div><p>前置步骤</p>${spec.steps.filter(p=>p.key!==step.key).map(p=>`<label class="check"><input type="checkbox" name="sp-${i}" value="${esc(p.key)}" ${step.depends_on.includes(p.key)?'checked':''}>${esc(p.title||'未命名步骤')}</label>`).join('')||'<p class="small muted">没有其他步骤</p>'}</div><div><p>本步必需材料</p>${spec.materials.map(m=>`<label class="check"><input type="checkbox" name="sm-${i}" value="${esc(m.key)}" ${step.materials.includes(m.key)?'checked':''}>${esc(m.label||'未命名材料')}</label>`).join('')||'<p class="small muted">没有材料</p>'}</div></div>${spec.steps.length>1?btn('移除此步骤','remove-step',i):''}</fieldset>`).join('')}<div class="detail-actions">${btn('增加步骤','add-step')}</div><div class="form-footer"><button class="primary" type="submit">保存草稿</button></div></form>`);
-  }
-  function syncConditionControls(container,i){
-    const mode=container.querySelector(`[name="swo-${i}"]`).value;
-    container.querySelectorAll('[data-condition-row]').forEach((row,j)=>{row.hidden=mode==='always'||(mode==='single'&&j>0);});
-    container.querySelector('[data-condition-hint]').hidden=mode==='always';
-  }
-  function syncConditionTerm(row){
-    const material=row.querySelector('select[name^="swm-"]')?.value;
-    const index=s.editor.spec.materials.findIndex(m=>m.key===material);
-    const kind=index<0?'':document.querySelector(`[name="mk-${index}"]`)?.value||s.editor.spec.materials[index].kind;
-    const comparator=row.querySelector('select[name^="swc-"]');
-    for(const option of comparator.options)option.disabled=kind==='choice'?option.value!=='choice':
-      ['money','date'].includes(kind)?option.value==='choice':option.value!=='choice';
-    if(comparator.selectedOptions[0]?.disabled)comparator.value=kind==='choice'?'choice':'gte';
-    row.querySelector('input[name^="swv-"]').placeholder=kind==='date'?'例如 2026-09-24':kind==='money'?'例如 200.00':'与办理情况选项完全一致';
-  }
-  function enhanceEditor() {
-    const spec=s.editor.spec;
-    spec.materials.forEach((m,i)=>{
-      const select=document.querySelector(`[name="mk-${i}"]`);
-      select.add(new Option('原件附件','file',false,m.kind==='file'));
-      select.add(new Option('办理情况（分支选择）','choice',false,m.kind==='choice'));
-      select.closest('fieldset').insertAdjacentHTML('beforeend',textArea('办理情况选项（每行一个）','mo-'+i,(m.choices||[]).join('\n'),'maxlength="1000"'));
-      select.closest('fieldset').querySelector(`[name="mo-${i}"]`).closest('label').hidden=m.kind!=='choice';
-    });
-    spec.steps.forEach((step,i)=>{
-      const container=document.querySelector(`[name="st-${i}"]`).closest('fieldset');
-      const terms=conditionTerms(step.when),mode=step.when?.operator||(step.when?'single':'always');
-      const conditionRows=Array.from({length:5},(_,j)=>`<div class="field-grid" data-condition-row="${j}"><label>条件 ${j+1} 的材料<select name="swm-${i}-${j}"><option value="">${j<2?'请选择':'不增加'}</option>${spec.materials.map(m=>`<option value="${esc(m.key)}" ${terms[j]?.material===m.key?'selected':''}>${esc(m.label||'未命名材料')}</option>`).join('')}</select></label><label>比较方式<select name="swc-${i}-${j}">${[['choice','办理情况为'],['eq','等于'],['ne','不等于'],['gt','大于'],['gte','大于或等于'],['lt','小于'],['lte','小于或等于']].map(([key,label])=>`<option value="${key}" ${key===(terms[j]?.compare||'choice')?'selected':''}>${label}</option>`).join('')}</select></label>${fieldInput('比较值','swv-'+i+'-'+j,terms[j]?.equals??terms[j]?.value??'','maxlength="80"')}</div>`).join('');
-      container.insertAdjacentHTML('beforeend',`<label>何时需要这一步<select name="swo-${i}">${[['always','始终需要'],['single','满足一个条件'],['all','同时满足全部条件'],['any','满足任意一个条件']].map(([key,label])=>`<option value="${key}" ${mode===key?'selected':''}>${label}</option>`).join('')}</select></label>${conditionRows}<p class="small muted" data-condition-hint>选择必填的办理情况、金额或日期材料，再填写对应选项或比较值。组合条件为 2—5 项；条件未确定时不会放行步骤或发送提醒。</p><label>确认完成时执行<select name="sa-${i}">${Object.entries(businessNames).filter(([key])=>key==='record'||key.startsWith(s.domain+'.')).map(([key,label])=>`<option value="${key}" ${key===(step.action||'record')?'selected':''}>${esc(label)}</option>`).join('')}</select></label><label>动作所用材料（离职日期或领用员工编号）<select name="sap-${i}"><option value="">不需要</option>${spec.materials.filter(m=>m.kind==='text'||m.kind==='date').map(m=>`<option value="${esc(m.key)}" ${m.key===step.action_input?'selected':''}>${esc(m.label)}</option>`).join('')}</select></label><p class="small muted">更新台账后不能直接撤销此步；纠正需另建事项保留原结果。</p>`);
-      syncConditionControls(container,i);
-      container.querySelectorAll('[data-condition-row]').forEach(syncConditionTerm);
-      if(['finance','legal'].includes(s.domain)||adminPurchase(spec)){
-        container.querySelector(`[name="sap-${i}"]`).closest('label').hidden=true;
-        container.querySelector('p:last-child').textContent='核对只记录已发生的业务结果。关联模板须保留完整必办步骤及先后顺序，不能省略或设为选办。';
-      }
-    });
+    s.editor={mode};
+    const actions=Object.entries(businessNames).filter(([key])=>key==='record'||key.startsWith(s.domain+'.'));
+    openDialog(mode==='edit'?'修改流程草稿':'建立流程草稿','','workflows');
+    mountDialog('workflow-template-editor',{mode,spec,actions,linked:['finance','legal'].includes(s.domain)||adminPurchase(spec)});
   }
   function newCaseBase(id,owner=null) {
     const openDialog=(title,html)=>owner?openDetail(owner,title,html):showDialog(title,html);
@@ -612,25 +557,7 @@ const WorkflowUI = (() => {
     await showTemplate(row.id,owner);if(!detailIsCurrent(owner))return;
     notice(s.template?.id===row.id?message:'模板已保存，详情暂未读取；请重新读取原模板核对，不要重复提交。',s.template?.id!==row.id);
   }
-  document.addEventListener('input',event=>{
-    if(!event.target.matches('#wf-template-edit input[name^="ml-"]'))return;
-    const index=Number(event.target.name.slice(3)),material=s.editor?.spec.materials[index];
-    if(!material)return;
-    const label=event.target.value.trim()||'未命名材料';
-    document.querySelectorAll('#wf-template-edit select[name^="swm-"] option, #wf-template-edit select[name^="sap-"] option')
-      .forEach(option=>{if(option.value===material.key)option.textContent=label;});
-    document.querySelectorAll('#wf-template-edit input[name^="sm-"]')
-      .forEach(input=>{if(input.value===material.key)input.parentElement.lastChild.textContent=label;});
-  });
   document.addEventListener('change',async event=>{
-    if(event.target.matches('[name^="mk-"]')){
-      const fieldset=event.target.closest('fieldset');
-      fieldset.querySelector('[name^="mo-"]').closest('label').hidden=event.target.value!=='choice';
-      if(event.target.value==='choice')fieldset.querySelector('[name^="mr-"]').checked=true;
-      document.querySelectorAll('[data-condition-row]').forEach(syncConditionTerm);
-    }
-    if(event.target.matches('select[name^="swm-"]'))syncConditionTerm(event.target.closest('[data-condition-row]'));
-    if(event.target.matches('[name^="swo-"]'))syncConditionControls(event.target.closest('fieldset'),Number(event.target.name.slice(4)));
     if(event.target.id==='wf-domain'){s.domain=event.target.value;s.case=null;s.template=null;render();}
     if(event.target.id==='wf-filter'){s.filter=event.target.value;paint();}
     if(event.target.id==='wf-case-template'){try{await newCase(event.target.value);}catch(e){notice(e.message,true);}}
@@ -744,15 +671,7 @@ const WorkflowUI = (() => {
       if(action==='edit-template')editTemplate(s.template.data.definition,'edit');
       if(action==='revision')editTemplate(s.template.data.definition,'revision');
       if(action==='custom')editTemplate({code:'',name:'',purpose:'',materials:[],steps:[{key:'step_'+crypto.randomUUID().slice(0,8),title:'',instructions:'',depends_on:[],materials:[],optional:false,due_days:7}]},'new');
-      if(['add-material','add-step','remove-material','remove-step'].includes(action)) {
-        readEditor($('#wf-template-edit'));const spec=s.editor.spec;
-        if(action==='add-material'){if(spec.materials.length>=40)throw new Error('每份模板最多 40 项材料，请精简后保存。');spec.materials.push({key:'field_'+crypto.randomUUID().slice(0,8),label:'',kind:'text',required:true});}
-        if(action==='add-step'){if(spec.steps.length>=40)throw new Error('每份模板最多 40 个步骤，请拆分流程。');spec.steps.push({key:'step_'+crypto.randomUUID().slice(0,8),title:'',instructions:'',depends_on:[],materials:[],optional:false,due_days:7});}
-        if(action==='remove-material'){const [m]=spec.materials.splice(Number(value),1);spec.steps.forEach(step=>{step.materials=step.materials.filter(k=>k!==m.key);if(conditionTerms(step.when).some(term=>term.material===m.key))step.when=null;});}
-        if(action==='remove-step'){const [step]=spec.steps.splice(Number(value),1);spec.steps.forEach(t=>t.depends_on=t.depends_on.filter(k=>k!==step.key));}
-        paintEditor();
-      }
-      if(action==='template-action')openDialog(actionNames[value],`<form id="wf-template-action" data-action="${value}"><p>${esc(s.template.data.definition.name)} · 第 ${s.template.data.revision} 版</p><p class="note-block">${value==='publish'?'请核对材料、步骤和办理期限。启用新版后，旧版不再接受新事项；在办事项继续使用原版本。':value==='review'?'请重新核对当前模板、负责人和制度依据；登记复核只更新复核记录与下次复核日期，不会修改流程步骤或自动批准。':'停用后不能按此模板新建办理，在办事项仍可继续。'}</p>${textArea(value==='review'?'本次复核说明':'核对说明','note','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">${actionNames[value]}</button></div></form>`);
+      if(action==='template-action'&&['publish','review','retire'].includes(value)&&s.template){openDialog(actionNames[value],'','workflows');mountDialog('workflow-template-action',{action:value,template:s.template});}
       if(action==='step')caseAction('complete_step',value);
       if(action==='skip')caseAction('skip_step',value);
       if(action==='reopen-step')caseAction('reopen_step',value);
@@ -838,6 +757,10 @@ const WorkflowUI = (() => {
       }else notice(e.message,true);
     } finally{if(button.isConnected)button.disabled=false;}
   });
+  document.addEventListener('close',event=>{
+    if(event.target?.id!=='detail'||event.target.open||typeof window==='undefined')return;
+    ['workflow-template','workflow-template-editor','workflow-template-action'].forEach(page=>window.ErpReact?.unmount(page));
+  },true);
   document.addEventListener('submit',async event=>{
     const form=event.target;
     if(!['wf-template-edit','wf-template-action','wf-create','wf-materials','wf-action','wf-deadline','wf-binding','wf-incident-create','wf-incident-action','wf-feedback-create','wf-feedback-action','wf-upload'].includes(form.id))return;
@@ -854,9 +777,8 @@ const WorkflowUI = (() => {
       locked.forEach(({control})=>{control.disabled=true;});if(button){button.disabled=true;button.textContent='正在保存…';}
       notice('正在保存，请稍候；请勿重复提交。');
       if(form.id==='wf-template-edit') {
-        // Read the form before disabling controls: disabled fields are absent from FormData.
-        locked.forEach(({control,disabled})=>{control.disabled=disabled;});readEditor(form);locked.forEach(({control})=>{control.disabled=true;});
-        const spec=editor.spec;
+        // The React editor hands over the definition shown on screen.
+        const spec=form.wfSpec;if(!spec)throw Error('模板内容未读取，请关闭后重新打开编辑。');
         const row=editor.mode==='edit'?await workflowPost(owner,path+'/templates/'+template.id+'/edit',{...cmd(template),definition:spec}):await workflowPost(owner,path+'/templates',{key:form._key,definition:spec,previous_id:editor.mode==='revision'?template.id:null});
         await savedTemplate(row,'草稿已保存，尚未启用。',owner);
       }
@@ -920,7 +842,6 @@ const WorkflowUI = (() => {
     }
     bridge.mount('workflows',$('#content'),{domain:s.domain,tab:s.tab,filter:s.filter,cases:s.cases,templates:s.templates,templateReviews:s.templateReviews,catalog:s.catalog,metrics:s.metrics,recordDate:workflowRecordDate});
   }
-  function paintEditor(){paintEditorBase();enhanceEditor();}
   async function newCase(id,owner=startDetail()){
     if(!detailIsCurrent(owner))return;
     newCaseBase(id,owner);const form=$('#wf-create');if(!form)return;
