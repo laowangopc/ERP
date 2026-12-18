@@ -46,7 +46,10 @@ const closeout={available:true,archive_ready:false,archive_supported:true,unreso
   blockers:['流程尚未结案'],open_feedback_count:0};
 const original=JSON.stringify({record,incidents,closeout});
 let unexpectedWrites=0;
-const context={console,esc,state:{page:'workflows'},notice(){},heading(){},openDialog:(title,html)=>{body.innerHTML=html;},
+// 办理详情 is the React page 'workflow-case'; this fake bridge keeps the props it is given.
+let caseProps=null;
+const window={ErpReact:{has:page=>page==='workflow-case',mount(page,host,props){caseProps=props;host.innerHTML=JSON.stringify(props);},unmount(){}}};
+const context={console,esc,window,state:{page:'workflows'},notice(){},heading(){},openDialog:(title,html)=>{body.innerHTML=html;},
   $:selector=>selector==='#dialog-body'?body:null,
   document:{addEventListener:(name,handler)=>(handlers[name]??=[]).push(handler),querySelector:()=>null,querySelectorAll:()=>[]},
   fetch:async()=>{unexpectedWrites++;throw Error('Unexpected write');},
@@ -66,7 +69,7 @@ context.SYN_CALENDAR.s.domain=domain;
   assert(!html.includes('<img'));assert(!html.includes('Invalid Date'));
   const observed=html.split(expected).length-1;
   assert(observed>=4,'All four actual case/step/incident timestamp slots must use the expected calendar day: '+expected);
-  const intro=html.match(/<p class="wf-next">([^<]*)<\/p>/)?.[1];
+  const intro=caseProps?.intro.next;
   assert(intro&&intro.includes('结案条件')&&!intro.includes('请打开记录'),'An already-open detail must not tell the owner to open it again');
   if(expected!=='时间待核对'&&typeof at==='string'&&at.slice(0,10)!==expected)assert(!html.includes(at.slice(0,10)),'Do not display the raw UTC/source-offset day');
   assert.equal(JSON.stringify({record,incidents,closeout}),original,'Readonly rendering must preserve raw timestamps and evidence');

@@ -2,6 +2,7 @@ import { createBridge } from './bridge';
 import { WorkflowWorkspace } from './pages/WorkflowWorkspace';
 import { WorkflowTemplateAction, WorkflowTemplateEditor, WorkflowTemplateView } from './pages/WorkflowTemplate';
 import { WorkflowNewCase } from './pages/WorkflowNewCase';
+import { WorkflowCase } from './pages/WorkflowCase';
 import { AccessRoles } from './pages/AccessRoles';
 import { BudgetForm } from './pages/BudgetForm';
 import { EmployeeAdvanceSourceForm } from './pages/EmployeeAdvanceSourceForm';
@@ -55,6 +56,8 @@ window.ErpReact = createBridge({
   'workflow-template-action': WorkflowTemplateAction,
   // 新建办理, mounted by web/workflows.js into the #detail dialog (submitted by its #wf-create listener).
   'workflow-new-case': WorkflowNewCase,
+  // 办理详情 (steps, materials, incidents, closeout check, feedback), mounted by web/workflows.js into the #detail dialog.
+  'workflow-case': WorkflowCase,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
   'office-business-budget-form': BudgetForm,
   // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.

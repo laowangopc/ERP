@@ -28,8 +28,10 @@ const context={console,state,esc:escape,confirmCheck:'',testCheck:'',statuses:{a
   openDialog(){},showLogin(){},heading(){}
 };
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.repairHelpers={s,matchingSubjects,assetRepairInputs,startDetail,enhanceCase,newCaseProps};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.repairHelpers={s,matchingSubjects,assetRepairInputs,startDetail,caseView,newCaseProps};\n'+anchor),context);
 const helper=context.repairHelpers;
+// 办理详情 is the React page 'workflow-case': serialize its view the way the page renders it.
+const paintCase=()=>{const v=require('./workflow_case_view.js').serialize(helper.caseView());sidebar.html=v.sidebar;footer.html=v.footer;intro.textContent=v.intro;};
 const spec={code:'B-11-REPAIR',steps:[{action:'admin.asset_repair_start'}],materials:[{key:'approval_original',label:'送修批准原件'}]};
 helper.s.domain='admin';helper.s.template={data:{definition:spec}};
 helper.s.case={id:'case-a',data:{binding:{id:'asset/a?x=1',kind:'asset_repair'},definition:spec}};
@@ -59,8 +61,11 @@ async function sourceClick(){
     await assert.rejects(helper.assetRepairInputs(form,spec),/原件未读取完整/);
     assert(!html.includes('proof-a'));
   }else if(scenario==='archive-entry'){
-    helper.s.case.progress={handled:3,total:3};helper.s.case.data.steps={};helper.s.case.data.status='completed';
-    helper.s.closeout={archive_ready:true};helper.enhanceCase();
+    // A completed repair case as the detail page receives it (the shared fixture above is only a binding).
+    helper.s.case={id:'case-a',version:1,progress:{handled:1,total:1},ready_steps:[],missing_materials:[],attachments:{},step_checks:{},
+      data:{status:'completed',binding:helper.s.case.data.binding,definition:{...spec,steps:[{key:'start',title:'登记送修',action:'admin.asset_repair_start',instructions:'核对送修。'}]},
+        materials:{},history:[],steps:{start:{status:'done',due:'2026-10-20',evidence:[],history:[]}}}};
+    helper.s.closeout={archive_ready:true};paintCase();
     assert(footer.html.includes('下载本轮维修材料包'));
     assert(sidebar.html.includes('本轮批准与独立结果原件'));
     assert(sidebar.html.includes('不证明实际付款或维修质量'));

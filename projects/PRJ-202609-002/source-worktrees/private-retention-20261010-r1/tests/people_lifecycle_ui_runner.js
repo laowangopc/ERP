@@ -25,13 +25,15 @@ const context={console,state,esc:escape,realData:false,confirmCheck:'<input name
   refresh:async()=>{},notice(){},showLogin(){},heading(){},
   openDialog(dialogTitle,html){dialogs.push({title:dialogTitle,html});form.html=html;}}
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,enhanceCase,caseAction,matchingSubjects,subjectSelect,newCaseProps,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,caseView,caseAction,matchingSubjects,subjectSelect,newCaseProps,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
 const helper=context.lifeHelpers;
+// 办理详情 is the React page 'workflow-case': serialize its view the way the page renders it.
+const paintCase=()=>{const v=require('./workflow_case_view.js').serialize(helper.caseView());sidebar.html=v.sidebar;footer.html=v.footer;intro.textContent=v.intro;};
 const spec={code:'B-08-'+kind.toUpperCase(),materials:[],steps:['prepare','decision','effective','follow'].map(key=>({
   key,title:'合成人力核对 '+key,action:'people.lifecycle_'+key}))};
 const steps=Object.fromEntries(spec.steps.map(step=>[step.key,{status:'pending',result:null,history:[]}]))
 helper.s.domain='people';helper.s.template={id:'synthetic-template',version:1,data:{definition:spec}};
-helper.s.case={id:'synthetic-people-case',version:1,progress:{handled:0,total:4},attachments:{},
+helper.s.case={id:'synthetic-people-case',version:1,progress:{handled:0,total:4},ready_steps:[],missing_materials:[],attachments:{},
   business_check:{stale_steps:[],stages:{},closed_current:false,subject:{employee_id:'synthetic-employee',label:'合成员工 <svg>',code:'SYNTH'}},
   data:{status:'active',definition:spec,steps,binding:{id:'synthetic-native',kind:'people_lifecycle',subtype:kind,
     selection:kind+':synthetic-native',label:'合成员工 <svg>',code:'SYNTH'}}};
@@ -51,17 +53,17 @@ helper.s.closeout={archive_ready:false,unresolved_incident_count:0};
     assert(result.note.includes('不批准转正'));assert(result.note.includes('不修改岗位'));assert(result.note.includes('不签署合同'));
     assert(!result.note.includes('本流程会更新所选对象'));
   }else if(scenario==='sidebar'){
-    helper.enhanceCase();assert(sidebar.html.includes('人力办理与原件'));
+    paintCase();assert(sidebar.html.includes('人力办理与原件'));
     assert(sidebar.html.includes('data-wf="people-lifecycle-source"'));assert(sidebar.html.includes('不批准转正'));
     assert(sidebar.html.includes('当前选择'));assert(!sidebar.html.includes('完整归档包'));
   }else if(scenario==='closed'){
     helper.s.case.data.status='completed';helper.s.case.business_check.closed_current=true;
-    helper.enhanceCase();assert.equal((footer.html.match(/data-wf="case-archive"/g)||[]).length,1);
+    paintCase();assert.equal((footer.html.match(/data-wf="case-archive"/g)||[]).length,1);
     assert(!sidebar.html.includes('银行原文件'));assert(!sidebar.html.includes('关联财务记录'));assert(!footer.html.includes('完整归档包'));
     assert(sidebar.html.includes('历次核对时的留存原件'));
   }else if(scenario==='history'){
     helper.s.case.data.steps.prepare.result={business:{domain:'people',observational:true}};
-    helper.enhanceCase();assert(sidebar.html.includes('data-wf="lifecycle-history"'));assert(!sidebar.html.includes('data-wf="people-history"'));
+    paintCase();assert(sidebar.html.includes('data-wf="lifecycle-history"'));assert(!sidebar.html.includes('data-wf="people-history"'));
     assert(sidebar.html.includes('旧版本未留存的原件不会用今天的资料补填'));
   }else if(scenario==='history-titles'){
     const title=kind==='labor'?'核对续签登记结果':'核对生效结果';

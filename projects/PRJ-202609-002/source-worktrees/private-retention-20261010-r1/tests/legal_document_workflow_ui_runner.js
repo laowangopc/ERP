@@ -27,7 +27,10 @@ class Region{
 let html='',dialogTitle='',helper,form=new Region(),actionForm,uuid=0;
 const sidebar=new Region(),footer=new Region(),intro=new Region(),status=new Region(),error=new Region(),scope=new Region(),note=new Region(),primary=new Region(),detail={open:true,close(){this.open=false;},scrollTop:0};
 const $=selector=>({'#wf-create':form,'#wf-action':actionForm,'#dialog-title':{set textContent(v){dialogTitle=v;},get textContent(){return dialogTitle;}},'#wf-action > .note-block':note,'#wf-action .note-block':note,'#wf-action button.primary':primary,'#dialog-error':error,'#detail':detail}[selector]??null);
-const context={console,esc:escape,state:{page:'workflows',csrf:'fixture-only'},statuses:{active:'已确认'},testCheck:'<input name="synthetic">',confirmCheck:'<input name="confirmed">',realData:false,crypto:{randomUUID:()=>`workflow-doc-ui-key-${++uuid}`},$,notice:(text,error)=>notices.push({text,error}),showLogin:()=>notices.push({text:'需要重新登录'}),refresh:async()=>{},LegalUI:{openFromReminder:async(...args)=>nativeOpens.push(args)},
+// 办理详情 is the React page 'workflow-case'; the fake bridge writes its serialized view into the regions.
+const caseView=require('./workflow_case_view.js');
+const paint=view=>{const v=caseView.serialize(view);html=v.html;sidebar.html=v.sidebar;footer.html=v.footer;intro.textContent=v.intro;status.textContent=v.status;};
+const context={window:{ErpReact:{has:page=>page==='workflow-case',mount:(page,host,props)=>paint(props),unmount(){}}},console,esc:escape,state:{page:'workflows',csrf:'fixture-only'},statuses:{active:'已确认'},testCheck:'<input name="synthetic">',confirmCheck:'<input name="confirmed">',realData:false,crypto:{randomUUID:()=>`workflow-doc-ui-key-${++uuid}`},$,notice:(text,error)=>notices.push({text,error}),showLogin:()=>notices.push({text:'需要重新登录'}),refresh:async()=>{},LegalUI:{openFromReminder:async(...args)=>nativeOpens.push(args)},
   Blob,URL:{createObjectURL:()=> 'blob:synthetic-only',revokeObjectURL(){}},setTimeout(){},
   FormData:class{constructor(f){this.values=f.values||{};}get(k){return this.values[k]??null;}has(k){return Object.hasOwn(this.values,k);}},
   document:{addEventListener:(name,fn)=>(handlers[name]??=[]).push(fn),body:{append(){}},createElement:()=>({click(){downloads.push(this.download);},remove(){}}),
@@ -44,11 +47,11 @@ const source=fs.readFileSync(path.join(__dirname,'../web/workflows.js'),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,newCaseProps,startDetail,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,newCaseProps,startDetail,caseView,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
-async function show(){await helper.showCaseBase(helper.s.case.id);helper.enhanceCase();}
+async function show(){assert.equal(await helper.showCaseBase(helper.s.case.id),true);}
 (async()=>{
   if(['document-choice','custom-document-choice','fulfillment-choice'].includes(scenario)){
     const definition=scenario==='fulfillment-choice'?legacy:scenario==='custom-document-choice'?{...spec,code:'COMPANY-DOCUMENT-CHECK'}:spec;

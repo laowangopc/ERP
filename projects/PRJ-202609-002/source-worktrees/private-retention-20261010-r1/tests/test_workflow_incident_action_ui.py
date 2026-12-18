@@ -60,13 +60,12 @@ async function openChoice(operation,{direct=false}={}){
   let button;
   if(direct)button={dataset:{wf:'incident-action',value:incident.id,operation},disabled:false,isConnected:true};
   else{
+    // The React page 'workflow-case' renders these view buttons with the same data-wf/data-value/data-operation.
     const panel=hooks.incidentPanel([incident]);
-    assert(!panel.includes('<img'),'Original text must remain escaped');
-    const raw=Array.from(panel.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g)).find(match=>decode(match[2])===labels[operation]);
+    assert.equal(panel.rows[0].note,incident.data.note,'Original text is passed as text, never as markup');
+    const raw=panel.rows[0].buttons.find(item=>item.label===labels[operation]);
     assert(raw,'Requested user-facing action button must exist: '+operation);
-    const dataset={};
-    for(const match of raw[1].matchAll(/data-([a-z-]+)="([^"]*)"/g))dataset[match[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=decode(match[2]);
-    button={dataset,disabled:false,isConnected:true};
+    button={dataset:{wf:raw.wf,value:raw.value,operation:raw.operation},disabled:false,isConnected:true};
   }
   await clickButton(button);return currentForm;
 }
@@ -104,9 +103,9 @@ async function submit(form){
     assert(notices.some(item=>item.error&&item.message.includes('处理动作')));
   }else if(scenario==='retry-limit'){
     incident.data.attempts=[{}, {}, {}];
-    const panel=hooks.incidentPanel([incident]);
-    assert(!panel.includes('>登记重试请求</button>'));
-    assert(panel.includes('>标记已解决</button>')&&panel.includes('>转人工接管</button>'));
+    const labelsShown=hooks.incidentPanel([incident]).rows[0].buttons.map(item=>item.label);
+    assert(!labelsShown.includes('登记重试请求'));
+    assert(labelsShown.includes('标记已解决')&&labelsShown.includes('转人工接管'));
     const form=await openChoice('resolve');assert(form);assert(!form.choices.some(item=>item.value==='retry'));
     form.fields.action='retry';await submit(form);assert.equal(writes.length,0);
     assert(notices.some(item=>item.error&&item.message.includes('处理动作')));

@@ -364,110 +364,158 @@ const WorkflowUI = (() => {
     }).join('');
     openDialog('资产当时办理资料',`<section class="wf-case-intro"><p class="eyebrow">已保存 ${history.asset_snapshots.length} 次办理确认 · 流程${esc(caseStates[history.case_status]||'待核对')}</p><p>这里保留当时办理的资料，不是当前资产台账。</p><p class="small">后续归还、再次领用或员工变更，不会改写旧记录；查看和下载不代替当前库存核对、批准及实物交接。</p></section><ol class="wf-timeline">${cards}</ol><p class="small muted section-gap">仅包含本事项留存的办理事实和直接原件，不是完整资产生命周期或员工档案；未直接引用的采购、付款、盘点、维修及报废依据不在本包内。请只交给有权接收的人。</p><div class="form-footer">${btn('下载当时办理材料','asset-history-archive',id,true)}${btn('返回办理记录','back')}</div>`);
   }
-  function enhanceCase() {
-    const r=s.case,d=r.data;
-    document.querySelector('.wf-case-intro > p:last-child').textContent=d.definition.steps.some(step=>(step.action||'record')!=='record')
+  // 办理详情 is the React page 'workflow-case' (frontend/src/pages/WorkflowCase.tsx).
+  // caseView() turns s.case, s.closeout, s.incidents and s.caseFeedback into plain view
+  // data: every text, date and button is decided here, the page only lays it out.
+  // Buttons keep data-wf/data-value, so the click listener below still owns them.
+  const act=(label,wf,value='',primary=false,operation='')=>({label,wf,value:String(value??''),primary,operation});
+  function caseView() {
+    const r=s.case,d=r.data,closeout=s.closeout||{},spec=d.definition;
+    const sidebarTop=[],sidebarBottom=[],footer=[];
+    // Notes added "first" end up above earlier ones, as the classic sidebar stacked them.
+    const top=note=>sidebarTop.unshift(note),bottom=note=>sidebarBottom.push(note);
+    const p=text=>({text}),small=text=>({text,small:true}),go=(...args)=>({button:act(...args)});
+    const next=(problem,title,done)=>title?{lead:'下一步：',text:problem||title}:p(done);
+    let status=caseStates[d.status];
+    let progress=spec.steps.some(step=>(step.action||'record')!=='record')
       ?`已处理 ${r.progress.handled} / ${r.progress.total} 步。确认“更新台账”步骤会保存实际业务结果。`
       :`已处理 ${r.progress.handled} / ${r.progress.total} 步。流程记录不代替实际办理和原件归档。`;
     if(r.business_check){
-      document.querySelector('.wf-case-intro > p:last-child').textContent=`已记录 ${r.progress.handled} / ${r.progress.total} 步。${r.business_check.stale_steps.length?`${r.business_check.stale_steps.length} 步受业务结果变化影响，需重新核对。`:''}${peoplePayroll(d.definition)?'本人确认会保存所选工资批次的对应准备、核对或归档结果；不执行发薪。':'流程确认不会代替实际业务办理。'}`;
-      if(needsReview(r))document.querySelector('.wf-case-intro .status').textContent='业务结果待重核';
+      progress=`已记录 ${r.progress.handled} / ${r.progress.total} 步。${r.business_check.stale_steps.length?`${r.business_check.stale_steps.length} 步受业务结果变化影响，需重新核对。`:''}${peoplePayroll(spec)?'本人确认会保存所选工资批次的对应准备、核对或归档结果；不执行发薪。':'流程确认不会代替实际业务办理。'}`;
+      if(needsReview(r))status='业务结果待重核';
     }
-    const sidebar=document.querySelector('.wf-materials');
-    if(s.domain==='people'&&peoplePayroll(d.definition)&&d.binding?.kind==='people_payroll'){
-      sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>本批工资资料</h3><p>先在工资资料页填写金额、补齐本批原件和独立结算表。本人确认流程步骤会保存对应的准备、核对或归档结果，不执行发薪或申报。</p>${btn('打开工资资料与原件','people-payroll-source')}<p class="small">已保存的工资步骤不能用退回流程撤销；需要更正时，请在原工资批次重新打开，保留旧轮次并另建纠正流程。</p></section>`);
-    }
-    if(s.domain==='people'&&peopleLifecycle(d.definition)&&d.binding?.kind==='people_lifecycle'){
-      sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>人力办理与原件</h3><p>${esc(lifecycleReadOnlyCopy(d.definition))}</p>${btn('打开人力办理台账','people-lifecycle-source')}<p class="small">当前归档材料覆盖当前选择；历次核对及直接原件可从“当时核对资料”单独下载，不包含完整员工私密档案。</p></section>`);
-    }
-    if(s.domain==='admin'&&adminInventory(d.definition)&&d.binding?.kind==='asset_inventory'){
-      sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>本次资产盘点</h3><p>先在盘点台账逐件核对实物、处理差异并结束批次，再返回完成这四步。流程不修改原资产，也不代替本人批准。</p>${btn('打开本次盘点与原件','inventory-source')}</section>`);
-    }
-    if(s.domain==='admin'&&adminRepair(d.definition)&&d.binding){
-      sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>本轮资产维修</h3><p>送修和维修结果会真实更新这件资产；取消流程不撤销已经登记的送修或结果。维修原件不会被模型结论代替。</p>${btn('打开原资产及维修依据','asset-repair-source')}</section>`);
-    }
-    if(s.domain!=='people'&&!r.business_check&&s.closeout?.archive_ready===true){
-      const repair=s.domain==='admin'&&adminRepair(d.definition);
-      document.querySelector('#dialog-body > .form-footer').insertAdjacentHTML('beforeend',btn(repair?'下载本轮维修材料包':'下载流程记录归档包','case-archive'));
-      sidebar.insertAdjacentHTML('beforeend',repair?'<section class="note-block section-gap"><h3>本轮维修材料</h3><p>包含本流程、当前资产维修记录、本轮批准与独立结果原件。不包含其他资产、人事或财务全库，也不证明实际付款或维修质量。</p><p>仅交给有权接收的人；记录更新后，请重新核对并下载。</p></section>':'<section class="note-block section-gap"><h3>本流程记录归档</h3><p>保存本流程的材料、处理依据、异常与历史记录。它不包含各职能的完整业务档案，也不证明付款、签署或其他线下结果。</p><p>仅交给有权接收的人；记录更新后，请重新核对并下载。</p></section>');
+    if(d.status==='active')footer.push(act('检查并结案','case-action','close',true),act('暂停办理','case-action','pause'),act('取消办理','case-action','cancel'));
+    else if(d.status==='paused')footer.push(act('恢复办理','case-action','resume',true),act('取消办理','case-action','cancel'));
+    else footer.push(act('重新打开办理','case-action','reopen'));
+    footer.push(act('导出本次记录','case-export'));
+    const archive=label=>footer.push(act(label,'case-archive'));
+    let materialsEmpty='此流程未预设材料。',materialsButton=d.status==='active'?act('补充或修改材料','materials'):null;
+    if(s.domain==='people'&&peoplePayroll(spec)&&d.binding?.kind==='people_payroll')
+      top({className:'note-block',title:'本批工资资料',items:[p('先在工资资料页填写金额、补齐本批原件和独立结算表。本人确认流程步骤会保存对应的准备、核对或归档结果，不执行发薪或申报。'),go('打开工资资料与原件','people-payroll-source'),small('已保存的工资步骤不能用退回流程撤销；需要更正时，请在原工资批次重新打开，保留旧轮次并另建纠正流程。')]});
+    if(s.domain==='people'&&peopleLifecycle(spec)&&d.binding?.kind==='people_lifecycle')
+      top({className:'note-block',title:'人力办理与原件',items:[p(lifecycleReadOnlyCopy(spec)),go('打开人力办理台账','people-lifecycle-source'),small('当前归档材料覆盖当前选择；历次核对及直接原件可从“当时核对资料”单独下载，不包含完整员工私密档案。')]});
+    if(s.domain==='admin'&&adminInventory(spec)&&d.binding?.kind==='asset_inventory')
+      top({className:'note-block',title:'本次资产盘点',items:[p('先在盘点台账逐件核对实物、处理差异并结束批次，再返回完成这四步。流程不修改原资产，也不代替本人批准。'),go('打开本次盘点与原件','inventory-source')]});
+    if(s.domain==='admin'&&adminRepair(spec)&&d.binding)
+      top({className:'note-block',title:'本轮资产维修',items:[p('送修和维修结果会真实更新这件资产；取消流程不撤销已经登记的送修或结果。维修原件不会被模型结论代替。'),go('打开原资产及维修依据','asset-repair-source')]});
+    if(s.domain!=='people'&&!r.business_check&&closeout.archive_ready===true){
+      const repair=s.domain==='admin'&&adminRepair(spec);
+      archive(repair?'下载本轮维修材料包':'下载流程记录归档包');
+      bottom(repair
+        ?{className:'note-block section-gap',title:'本轮维修材料',items:[p('包含本流程、当前资产维修记录、本轮批准与独立结果原件。不包含其他资产、人事或财务全库，也不证明实际付款或维修质量。'),p('仅交给有权接收的人；记录更新后，请重新核对并下载。')]}
+        :{className:'note-block section-gap',title:'本流程记录归档',items:[p('保存本流程的材料、处理依据、异常与历史记录。它不包含各职能的完整业务档案，也不证明付款、签署或其他线下结果。'),p('仅交给有权接收的人；记录更新后，请重新核对并下载。')]});
     }
     if(s.domain==='people'){
-      if(!peoplePayroll(d.definition)&&Object.values(d.steps).some(step=>[step,...step.history].some(item=>item.result?.business?.domain==='people')))
-        sidebar.insertAdjacentHTML('afterbegin',peopleLifecycle(d.definition)?`<section class="note-block section-gap"><h3>当时核对资料</h3><p>查看各次核对留存的办理资料和直接原件，保留改选对象及重核前的旧资料。</p><p class="small">旧版本未留存的原件不会用今天的资料补填。</p>${btn('查看当时核对资料','lifecycle-history',r.id)}</section>`:`<section class="note-block section-gap"><h3>当时确认资料</h3><p>员工后续变更后，仍可查看这次办理留下的旧资料。</p><p class="small">与当前材料核对分开；旧记录缺少当时资料时不会自动补填。</p>${btn('查看当时确认资料','people-history',r.id)}</section>`);
-      sidebar.insertAdjacentHTML('afterbegin',`<section class="section-gap"><h3>本事项制度依据</h3>${r.policy_check?`${r.policy_check.problems.map(message=>`<p class="note-block">${esc(message)}</p>`).join('')}${r.policy_check.sources.map(source=>`<details><summary>${esc(source.citation.title)} · 第 ${esc(source.citation.revision)} 版${source.problems.length?'（待重新核对）':source.applicable?'':'（关联步骤本次不适用）'}</summary>${PeoplePolicyUI.citation(source.citation)}</details>`).join('')}${r.policy_check.requirements.map(item=>`<p class="small">${esc(item.policy_material)} → ${esc(item.label)}：${item.status==='missing'?'待补充':item.status==='unreadable'?'原件待核对':'已填写或上传，内容仍需人工核对'}</p>`).join('')}`:'<p class="small muted">尚未关联制度；当前只按流程模板检查。不能据此声称符合公司全部制度。</p>'}${d.status==='active'?btn('核对制度与材料关联','policies'):''}</section>`);
-      if(r.policy_check?.stale_steps.length)document.querySelector('.wf-case-intro .status').textContent='制度依据待重核';
-      if(d.status==='completed'&&!s.closeout?.unresolved_incident_count){
-        document.querySelector('#dialog-body > .form-footer').insertAdjacentHTML('beforeend',btn('下载人力流程材料包','case-archive'));
-        sidebar.insertAdjacentHTML('beforeend',peoplePayroll(d.definition)?'<section class="note-block section-gap"><h3>工资流程材料包</h3><p>保存本流程具名办理结果，以及所选工资批次的完整原生材料包，包含本批历史轮次与直接原件。</p><p>不包含其他员工完整档案或无关工资批次，不证明专业审批或工资已发。仅交给有权接收的人，来源变化后请重新核对并下载。</p></section>':peopleLifecycle(d.definition)?'<section class="note-block section-gap"><h3>人力流程材料包</h3><p>保存本流程的核对与重办记录、当前选择的办理资料及直接原件。历次核对时的留存原件从“当时核对资料”单独下载。</p><p>不包含完整员工私密档案、全部合同、工资、资产或账号资料；文件完整性不等于真实审批、签署或专业审核。</p><p>请只交给有权接收的人。当前资料变化后须重核，旧下载不会撤回。</p></section>':'<section class="note-block section-gap"><h3>人力流程材料包</h3><p>保存本流程材料、步骤结果及历史替换、直接引用的员工原件和制度依据。生成前会重新检查材料、制度和员工版本。</p><p>不包含员工全部历史档案，也不代替合同、账号、资产或工资的完整归档；文件完整性不等于真实审批或专业审核。</p><p>请只交给有权接收的人。资料变化后旧下载不会撤回，应重新核对再下载。</p></section>');
+      if(!peoplePayroll(spec)&&Object.values(d.steps).some(step=>[step,...(step.history||[])].some(item=>item.result?.business?.domain==='people')))
+        top(peopleLifecycle(spec)
+          ?{className:'note-block section-gap',title:'当时核对资料',items:[p('查看各次核对留存的办理资料和直接原件，保留改选对象及重核前的旧资料。'),small('旧版本未留存的原件不会用今天的资料补填。'),go('查看当时核对资料','lifecycle-history',r.id)]}
+          :{className:'note-block section-gap',title:'当时确认资料',items:[p('员工后续变更后，仍可查看这次办理留下的旧资料。'),small('与当前材料核对分开；旧记录缺少当时资料时不会自动补填。'),go('查看当时确认资料','people-history',r.id)]});
+      const check=r.policy_check;
+      top({className:'section-gap',title:'本事项制度依据',policy:check?{
+        problems:check.problems,
+        sources:check.sources.map(source=>({summary:`${source.citation.title} · 第 ${source.citation.revision} 版${source.problems.length?'（待重新核对）':source.applicable?'':'（关联步骤本次不适用）'}`,citation:source.citation})),
+        requirements:check.requirements.map(item=>`${item.policy_material} → ${item.label}：${item.status==='missing'?'待补充':item.status==='unreadable'?'原件待核对':'已填写或上传，内容仍需人工核对'}`)}:null,
+        items:d.status==='active'?[go('核对制度与材料关联','policies')]:[]});
+      if(check?.stale_steps.length)status='制度依据待重核';
+      if(d.status==='completed'&&!closeout.unresolved_incident_count){
+        archive('下载人力流程材料包');
+        bottom({className:'note-block section-gap',...(peoplePayroll(spec)
+          ?{title:'工资流程材料包',items:[p('保存本流程具名办理结果，以及所选工资批次的完整原生材料包，包含本批历史轮次与直接原件。'),p('不包含其他员工完整档案或无关工资批次，不证明专业审批或工资已发。仅交给有权接收的人，来源变化后请重新核对并下载。')]}
+          :peopleLifecycle(spec)
+          ?{title:'人力流程材料包',items:[p('保存本流程的核对与重办记录、当前选择的办理资料及直接原件。历次核对时的留存原件从“当时核对资料”单独下载。'),p('不包含完整员工私密档案、全部合同、工资、资产或账号资料；文件完整性不等于真实审批、签署或专业审核。'),p('请只交给有权接收的人。当前资料变化后须重核，旧下载不会撤回。')]}
+          :{title:'人力流程材料包',items:[p('保存本流程材料、步骤结果及历史替换、直接引用的员工原件和制度依据。生成前会重新检查材料、制度和员工版本。'),p('不包含员工全部历史档案，也不代替合同、账号、资产或工资的完整归档；文件完整性不等于真实审批或专业审核。'),p('请只交给有权接收的人。资料变化后旧下载不会撤回，应重新核对再下载。')]})});
       }
     }
-    if(s.domain==='admin'&&Object.values(d.steps).some(step=>[step,...step.history].some(item=>item.result?.business?.asset_snapshot||['admin.loan','admin.return'].includes(item.result?.business?.action))))
-      sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block section-gap"><h3>资产当时办理资料</h3><p>归还或再次领用后，仍可查看这次办理留下的旧资料。</p><p class="small">与当前资产核对分开；没有保存的旧资料不会自动补造。</p>${btn('查看当时办理资料','asset-history',r.id)}</section>`);
-    if(d.binding)sidebar.insertAdjacentHTML('afterbegin',`<h3>办理对象</h3><p>${esc(d.binding.label)} · ${esc(d.binding.code)}${adminRenewal(d.definition)?' · 第 '+esc(d.binding.period_no)+' 轮':''}</p>${d.status==='active'?btn('重新核对关联台账','binding'):''}`);
+    if(s.domain==='admin'&&Object.values(d.steps).some(step=>[step,...(step.history||[])].some(item=>item.result?.business?.asset_snapshot||['admin.loan','admin.return'].includes(item.result?.business?.action))))
+      top({className:'note-block section-gap',title:'资产当时办理资料',items:[p('归还或再次领用后，仍可查看这次办理留下的旧资料。'),small('与当前资产核对分开；没有保存的旧资料不会自动补造。'),go('查看当时办理资料','asset-history',r.id)]});
+    if(d.binding)top({title:'办理对象',items:[p(`${d.binding.label} · ${d.binding.code}${adminRenewal(spec)?' · 第 '+d.binding.period_no+' 轮':''}`),...(d.status==='active'?[go('重新核对关联台账','binding')]:[])]});
     if(r.business_check){
       const b=r.business_check.subject;
-      if(s.domain!=='people'&&r.business_check.closed_current&&!s.closeout?.unresolved_incident_count){
-        const documentCase=s.domain==='legal'&&legalDocument(d.definition),reviewCase=s.domain==='legal'&&legalReview(d.definition);
-        document.querySelector('#dialog-body > .form-footer').insertAdjacentHTML('beforeend',btn(reviewCase?'下载审查资料包':documentCase?'下载文稿交接资料':adminInventory(d.definition)?'下载本次盘点材料包':adminPurchase(d.definition)?'下载采购流程材料包':adminMeeting(d.definition)?'下载会议流程材料包':adminRenewal(d.definition)?'下载续期流程材料包':'下载完整归档包','case-archive'));
-        sidebar.insertAdjacentHTML('beforeend',`<section class="note-block section-gap"><h3>${reviewCase?'合同审查资料':documentCase?'文稿交接资料':adminInventory(d.definition)?'本次盘点流程材料':'交接前下载归档包'}</h3><p>${reviewCase?'包含四步核对记录、当前合同、明确分开的历史关联合同和直接原件。只记录审查与本人定稿，不代替签署、履约或专业法律意见；这不是备份恢复包。':documentCase?'包含本流程的五步核对记录、当前文稿与已签文件，以及明确区分的历史关联文稿和直接原件。文稿完成不代表履约办结，不证明签名真实性或法律判断；这不是备份恢复包。':adminInventory(d.definition)?'包含本流程核对及重办记录、本次盘点批次的逐件实物记录、各次差异决定和直接原件。不包含所有历史关联批次的完整材料、全部资产生命周期、人事或财务全库；不代替当前库存核对、实物交接或本人批准。':adminPurchase(d.definition)?'包含本次核对与重办历史、当前及曾关联采购的直接原件、付款退款和合同约定依据。资产与耗材只附本采购的入库、退货或更正来源，不包含后续保管责任、全部库存或员工档案。银行原CSV可能含同文件其他流水；不证明原件真伪、批准权限或专业审核。':adminMeeting(d.definition)?'包含本流程的核对及重办历史、当前会议材料包和曾关联会议的直接原件。不是公司完整档案，也不证明参会人签收或专业批准。':adminRenewal(d.definition)?'包含所选周期、曾关联周期的直接凭据和本流程核对历史，保留旧结果用于比较。不会把下一轮资料混入本轮，也不包含全部员工账号或公司档案；不证明服务商签收、付款或专业批准。':s.domain==='legal'?'包含本流程、合同原文、履约原件和历史关联合同；不代替签署或法律判断。':s.domain==='admin'?'包含本流程与文件档案原件；需用印时还包含关联用印申请、授权和实际用印依据。不代替真实用印或档案实物交接。':'包含本流程、关联财务记录和原件。银行原文件可能含其他流水。'}请只交给有权接收的人。</p><p>重新办理后，旧下载文件仍会保留；再次交接前请回到这里核对并重新下载。</p></section>`);
+      const pendingStep=()=>spec.steps.find(step=>r.business_check.stale_steps.includes(step.key)||d.steps[step.key].status==='pending');
+      const nextLine=done=>{const step=pendingStep();return next(step&&r.business_check.stages[step.key]?.problems?.[0],step?.title,done);};
+      if(s.domain!=='people'&&r.business_check.closed_current&&!closeout.unresolved_incident_count){
+        const documentCase=s.domain==='legal'&&legalDocument(spec),reviewCase=s.domain==='legal'&&legalReview(spec);
+        archive(reviewCase?'下载审查资料包':documentCase?'下载文稿交接资料':adminInventory(spec)?'下载本次盘点材料包':adminPurchase(spec)?'下载采购流程材料包':adminMeeting(spec)?'下载会议流程材料包':adminRenewal(spec)?'下载续期流程材料包':'下载完整归档包');
+        bottom({className:'note-block section-gap',title:reviewCase?'合同审查资料':documentCase?'文稿交接资料':adminInventory(spec)?'本次盘点流程材料':'交接前下载归档包',items:[
+          p((reviewCase?'包含四步核对记录、当前合同、明确分开的历史关联合同和直接原件。只记录审查与本人定稿，不代替签署、履约或专业法律意见；这不是备份恢复包。':documentCase?'包含本流程的五步核对记录、当前文稿与已签文件，以及明确区分的历史关联文稿和直接原件。文稿完成不代表履约办结，不证明签名真实性或法律判断；这不是备份恢复包。':adminInventory(spec)?'包含本流程核对及重办记录、本次盘点批次的逐件实物记录、各次差异决定和直接原件。不包含所有历史关联批次的完整材料、全部资产生命周期、人事或财务全库；不代替当前库存核对、实物交接或本人批准。':adminPurchase(spec)?'包含本次核对与重办历史、当前及曾关联采购的直接原件、付款退款和合同约定依据。资产与耗材只附本采购的入库、退货或更正来源，不包含后续保管责任、全部库存或员工档案。银行原CSV可能含同文件其他流水；不证明原件真伪、批准权限或专业审核。':adminMeeting(spec)?'包含本流程的核对及重办历史、当前会议材料包和曾关联会议的直接原件。不是公司完整档案，也不证明参会人签收或专业批准。':adminRenewal(spec)?'包含所选周期、曾关联周期的直接凭据和本流程核对历史，保留旧结果用于比较。不会把下一轮资料混入本轮，也不包含全部员工账号或公司档案；不证明服务商签收、付款或专业批准。':s.domain==='legal'?'包含本流程、合同原文、履约原件和历史关联合同；不代替签署或法律判断。':s.domain==='admin'?'包含本流程与文件档案原件；需用印时还包含关联用印申请、授权和实际用印依据。不代替真实用印或档案实物交接。':'包含本流程、关联财务记录和原件。银行原文件可能含其他流水。')+'请只交给有权接收的人。'),
+          p('重新办理后，旧下载文件仍会保留；再次交接前请回到这里核对并重新下载。')]});
       }
-      if(s.domain==='legal'&&legalReview(d.definition)){
-        const next=d.definition.steps.find(step=>r.business_check.stale_steps.includes(step.key)||d.steps[step.key].status==='pending');
-        const problem=next&&r.business_check.stages[next.key]?.problems?.[0];
-        sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block" aria-label="合同审查核对状态"><h3>合同审查与定稿</h3>${b?`<p>${esc(b.label)} · ${esc(b.code)}</p><p>本人定稿：${b.finalized?'已保存':'待定稿'}</p>`:'<p>合同暂不能核对，请保留历史并检查当前合同与原件。</p>'}<p class="small">先在原合同处理意见、修订和定稿，再返回核对。签署与履约另行办理。</p>${next?`<p><strong>下一步：</strong>${esc(problem||next.title)}</p>`:'<p>四步已记录，请按当前合同与核对依据交接。</p>'}${btn('打开原合同','legal-source')}</section>`);
-      }
-      else if(s.domain==='legal'&&legalDocument(d.definition)){
-        const next=d.definition.steps.find(step=>r.business_check.stale_steps.includes(step.key)||d.steps[step.key].status==='pending');
-        const problem=next&&r.business_check.stages[next.key]?.problems?.[0];
-        sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block" aria-label="合同文稿核对状态"><h3>合同文稿办理</h3>${b?`<p>${esc(b.label)} · ${esc(b.code)}</p><p>本人定稿：${b.finalized?'已保存':'待定稿'}<br>线下签署：${b.signed?'已登记':'待登记'}<br>文件对应：${b.matched?'已核对':'待核对'}</p>`:'<p>文稿暂不能核对，请保留历史并检查原合同与原件。</p>'}<p class="small">文稿完成不代表履约办结。先在原合同处理文稿或签署资料，再返回刷新核对。</p>${next?`<p><strong>下一步：</strong>${esc(problem||next.title)}</p>`:'<p>五步已记录，请对照当前文稿与已签文件核对后交接。</p>'}${btn('打开原合同文稿','legal-source')}</section>`);
-      }
-      else if(s.domain==='legal')sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>合同实际履约</h3>${b?`<p>${esc(statuses[b.status]||'待核对')} · 共 ${esc(b.total)} 项</p><p>待办理 ${esc(b.pending)} 项 · 已完成 ${esc(b.completed)} 项 · 已登记解除 ${esc(b.waived)} 项</p>`:'<p>关联合同暂不可用，请检查原记录或重新关联。</p>'}${btn('打开合同履约清单','legal-source')}</section>`);
-      else if(s.domain==='admin'&&adminMeeting(d.definition))sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>原会议与决议办理</h3>${b?`<p>${esc(b.label)} · ${esc(b.code)}</p><p>${esc({draft:'纪要待确认',confirmed:'决议跟进中',archived:'会议已归档'}[b.status]||'待核对')}${b.minutes_revision?' · 纪要第 '+esc(b.minutes_revision)+' 版':''}</p><p>共 ${esc(b.decisions)} 项决议，${esc(b.accepted)} 项已验收。</p>`:'<p>原会议暂不能核对，请保留历史并检查资料。</p>'}<p class="small">先在原会议办理，再返回刷新核对；旧轮进展和旧结果不能代替本轮。</p>${btn('打开原会议办理','admin-meeting-source')}</section>`);
-      else if(s.domain==='admin'&&adminRenewal(d.definition))sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>所选续期周期</h3>${b?`<p>${esc(b.label)} · 第 ${esc(b.period_no)} 轮</p><p>原期限：${esc(b.old_term.valid_from)} 至 ${esc(b.old_term.valid_until)}<br>原周期费用：${esc(b.old_term.fee)} 元</p><p>${esc({preparing:'准备材料中',ready:'待本人决定','awaiting-result':'待登记实际结果',closed:'该轮已办结'}[b.status]||'待核对')} · ${b.decision==='renew'?'本人决定续办':b.decision==='stop'?'本人决定停用':'尚未决定'}</p>`:'<p>所选周期暂不能核对，请保留历史并检查原台账。</p>'}<p class="small">先在原台账办理，再返回刷新核对。后续新一轮不会代替本流程所选周期。</p>${btn('打开原期限台账','admin-renewal-source')}</section>`);
-      else if(s.domain==='admin'&&adminPurchase(d.definition)){
-        const next=d.definition.steps.find(step=>r.business_check.stale_steps.includes(step.key)||d.steps[step.key].status==='pending');
-        const problem=next&&r.business_check.stages[next.key]?.problems?.[0];
-        sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>实际采购办理</h3>${b?`<p>${esc(b.label)} · ${esc(b.code)}</p><p>${esc({requested:'需求已登记，待选用报价及本人批准',approved:'已批准，待登记实际订单',ordered:'已登记订单，待到货验收',receiving:'分批验收办理中',received:'到货验收已结束',archived:'采购台账已归档'}[b.status]||'待核对')}</p>`:'<p>原采购暂不能核对，请保留历史并检查台账与原件。</p>'}<p class="small">验收结束不等于财务结清。先在采购台账办理，再返回刷新核对；这里不会重复批准、下单、入库或付款。</p>${next?`<p><strong>下一步：</strong>${esc(problem||next.title)}</p>`:'<p>八阶段已记录，请按当前依据核对结案。</p>'}${btn('打开采购台账','admin-purchase-source')}${r.business_check.closed_current?'<p class="small section-gap">可在下方下载采购流程材料包。资料变化后须重新核对，旧下载不会自动撤回；材料包不能独立导入恢复。</p>':''}</section>`);
-      }
-      else if(s.domain==='admin'&&adminDocument(d.definition))sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>实际文件与用印台账</h3>${b?`<p>文件：${esc(b.label)} · ${esc(b.code)} · ${esc({draft:'待归档',archived:'已归档',superseded:'旧版已封存'}[b.status]||'待核对')}</p>${b.seal?`<p>用印：${esc(b.seal.code)} · ${esc({requested:'待批准',approved:'待登记实际用印',completed:'待编号归档',archived:'已归档'}[b.seal.status]||'待核对')}</p>`:'<p>无需用印路径</p>'}`:'<p>关联资料暂不可用，请检查原台账。</p>'}${btn('打开文件档案','admin-document-source')}${b?.seal?btn('打开用印申请','admin-seal-source'):''}</section>`);
-      else if(s.domain==='finance')sidebar.insertAdjacentHTML('afterbegin',`<section class="note-block"><h3>实际财务结果</h3>${b?(b.kind==='handover'?`<p>${esc(b.state_label)}<br>已交付 ${esc(b.rounds)} 次</p>`:`<p>已结金额：${esc(b.net)} 元<br>待结金额：${b.remaining===null?'尚未核准':esc(b.remaining)+' 元'}</p>`):'<p>关联记录暂不可用，请检查资料恢复情况或重新关联。</p>'}${btn(d.binding.kind==='handover'?'查看月度交接':d.binding.kind==='reimbursement'?'打开费用报销':'打开往来台账','finance-source')}</section>`);
-      if(!d.definition.materials.length){
-        const edit=sidebar.querySelector('[data-wf="materials"]');
-        if(edit){const description=edit.previousElementSibling;if(description?.tagName==='P')description.textContent='原件随关联业务留存，请打开原业务查看与补充。';edit.remove();}
-      }
+      if(s.domain==='legal'&&legalReview(spec))
+        top({className:'note-block',aria:'合同审查核对状态',title:'合同审查与定稿',items:[...(b?[p(`${b.label} · ${b.code}`),p(`本人定稿：${b.finalized?'已保存':'待定稿'}`)]:[p('合同暂不能核对，请保留历史并检查当前合同与原件。')]),small('先在原合同处理意见、修订和定稿，再返回核对。签署与履约另行办理。'),nextLine('四步已记录，请按当前合同与核对依据交接。'),go('打开原合同','legal-source')]});
+      else if(s.domain==='legal'&&legalDocument(spec))
+        top({className:'note-block',aria:'合同文稿核对状态',title:'合同文稿办理',items:[...(b?[p(`${b.label} · ${b.code}`),p(`本人定稿：${b.finalized?'已保存':'待定稿'}\n线下签署：${b.signed?'已登记':'待登记'}\n文件对应：${b.matched?'已核对':'待核对'}`)]:[p('文稿暂不能核对，请保留历史并检查原合同与原件。')]),small('文稿完成不代表履约办结。先在原合同处理文稿或签署资料，再返回刷新核对。'),nextLine('五步已记录，请对照当前文稿与已签文件核对后交接。'),go('打开原合同文稿','legal-source')]});
+      else if(s.domain==='legal')
+        top({className:'note-block',title:'合同实际履约',items:[...(b?[p(`${statuses[b.status]||'待核对'} · 共 ${b.total} 项`),p(`待办理 ${b.pending} 项 · 已完成 ${b.completed} 项 · 已登记解除 ${b.waived} 项`)]:[p('关联合同暂不可用，请检查原记录或重新关联。')]),go('打开合同履约清单','legal-source')]});
+      else if(s.domain==='admin'&&adminMeeting(spec))
+        top({className:'note-block',title:'原会议与决议办理',items:[...(b?[p(`${b.label} · ${b.code}`),p(`${{draft:'纪要待确认',confirmed:'决议跟进中',archived:'会议已归档'}[b.status]||'待核对'}${b.minutes_revision?' · 纪要第 '+b.minutes_revision+' 版':''}`),p(`共 ${b.decisions} 项决议，${b.accepted} 项已验收。`)]:[p('原会议暂不能核对，请保留历史并检查资料。')]),small('先在原会议办理，再返回刷新核对；旧轮进展和旧结果不能代替本轮。'),go('打开原会议办理','admin-meeting-source')]});
+      else if(s.domain==='admin'&&adminRenewal(spec))
+        top({className:'note-block',title:'所选续期周期',items:[...(b?[p(`${b.label} · 第 ${b.period_no} 轮`),p(`原期限：${b.old_term.valid_from} 至 ${b.old_term.valid_until}\n原周期费用：${b.old_term.fee} 元`),p(`${{preparing:'准备材料中',ready:'待本人决定','awaiting-result':'待登记实际结果',closed:'该轮已办结'}[b.status]||'待核对'} · ${b.decision==='renew'?'本人决定续办':b.decision==='stop'?'本人决定停用':'尚未决定'}`)]:[p('所选周期暂不能核对，请保留历史并检查原台账。')]),small('先在原台账办理，再返回刷新核对。后续新一轮不会代替本流程所选周期。'),go('打开原期限台账','admin-renewal-source')]});
+      else if(s.domain==='admin'&&adminPurchase(spec))
+        top({className:'note-block',title:'实际采购办理',items:[...(b?[p(`${b.label} · ${b.code}`),p({requested:'需求已登记，待选用报价及本人批准',approved:'已批准，待登记实际订单',ordered:'已登记订单，待到货验收',receiving:'分批验收办理中',received:'到货验收已结束',archived:'采购台账已归档'}[b.status]||'待核对')]:[p('原采购暂不能核对，请保留历史并检查台账与原件。')]),small('验收结束不等于财务结清。先在采购台账办理，再返回刷新核对；这里不会重复批准、下单、入库或付款。'),nextLine('八阶段已记录，请按当前依据核对结案。'),go('打开采购台账','admin-purchase-source'),...(r.business_check.closed_current?[{text:'可在下方下载采购流程材料包。资料变化后须重新核对，旧下载不会自动撤回；材料包不能独立导入恢复。',small:true,gap:true}]:[])]});
+      else if(s.domain==='admin'&&adminDocument(spec))
+        top({className:'note-block',title:'实际文件与用印台账',items:[...(b?[p(`文件：${b.label} · ${b.code} · ${{draft:'待归档',archived:'已归档',superseded:'旧版已封存'}[b.status]||'待核对'}`),p(b.seal?`用印：${b.seal.code} · ${{requested:'待批准',approved:'待登记实际用印',completed:'待编号归档',archived:'已归档'}[b.seal.status]||'待核对'}`:'无需用印路径')]:[p('关联资料暂不可用，请检查原台账。')]),go('打开文件档案','admin-document-source'),...(b?.seal?[go('打开用印申请','admin-seal-source')]:[])]});
+      else if(s.domain==='finance')
+        top({className:'note-block',title:'实际财务结果',items:[b?p(b.kind==='handover'?`${b.state_label}\n已交付 ${b.rounds} 次`:`已结金额：${b.net} 元\n待结金额：${b.remaining===null?'尚未核准':b.remaining+' 元'}`):p('关联记录暂不可用，请检查资料恢复情况或重新关联。'),go(d.binding.kind==='handover'?'查看月度交接':d.binding.kind==='reimbursement'?'打开费用报销':'打开往来台账','finance-source')]});
+      if(!spec.materials.length&&materialsButton){materialsEmpty='原件随关联业务留存，请打开原业务查看与补充。';materialsButton=null;}
     }
-    document.querySelectorAll('.wf-material').forEach((node,i)=>{
-      const field=d.definition.materials[i];if(field.kind!=='file')return;
+    const materials=spec.materials.map(field=>{
+      if(field.kind!=='file')return {key:field.key,label:field.label,value:d.materials[field.key]||'尚未填写'};
       const file=r.attachments[field.key];
-      node.innerHTML=`<strong>${esc(field.label)}</strong>${file?(file.error?`<p class="error">${esc(file.error)}</p>`:`<p>${esc(file.filename)} · ${(file.size/1024).toFixed(1)} KB</p><a href="${base()}/cases/${encodeURIComponent(r.id)}/attachments/${encodeURIComponent(file.id)}" download>下载核对原件</a>`):'<p>尚未上传</p>'}${d.status==='active'?btn(file?'替换原件':'上传原件','upload',field.key):''}`;
+      return {key:field.key,label:field.label,file:file?(file.error?{error:file.error}:{name:file.filename,size:(file.size/1024).toFixed(1)+' KB',href:`${base()}/cases/${encodeURIComponent(r.id)}/attachments/${encodeURIComponent(file.id)}`}):null,
+        button:d.status==='active'?act(file?'替换原件':'上传原件','upload',field.key):null};
     });
-    document.querySelectorAll('.wf-timeline > li').forEach((node,i)=>{
-      const step=d.definition.steps[i],result=d.steps[step.key].result;
-      if((step.action||'record')!=='record'){
-        if(!r.business_check)node.querySelector('h3').insertAdjacentHTML('afterend',`<p class="small">更新台账：${esc(businessNames[step.action]||'核对办理')}</p>`);
-        const button=node.querySelector('[data-wf="step"]');if(button)button.textContent=r.business_check?'核对实际结果':'核对并更新台账';
-      }
+    const steps=spec.steps.map(step=>{
+      const done=d.steps[step.key],blocked=r.step_checks?.[step.key]||[],active=d.status==='active',pending=done.status==='pending';
+      const applicable=r.applicability?.[step.key]||'active',inactive=applicable==='inactive',undecided=applicable==='undecided';
+      const needsValue=conditionTerms(step.when).some(term=>spec.materials.find(m=>m.key===term.material)?.kind!=='choice');
+      const business=(step.action||'record')!=='record',result=done.result;
+      let label=inactive?'本次不适用':undecided?(needsValue?'待补条件材料':'待选择办理情况'):stepStates[done.status],handled=!pending||inactive,stale=null,evidence=null;
+      let buttons=active&&applicable==='active'?(pending
+        ?[...((r.ready_steps||[]).includes(step.key)?[act(business?(r.business_check?'核对实际结果':'核对并更新台账'):'记录本步完成','step',step.key,true)]:[]),...(step.optional&&!blocked.some(message=>message.startsWith('请先'))?[act('说明不适用','skip',step.key)]:[]),act('调整期限','deadline',step.key)]
+        :[act('退回重新办理','reopen-step',step.key)]):null;
       if(result?.business?.observational){
-        const stale=r.business_check?.stale_steps.includes(step.key);
-        node.querySelector('.status').textContent=stale?'结果已变化，待重核':'已核对实际结果';
-        if(stale){node.classList.remove('wf-handled');node.insertAdjacentHTML('beforeend','<p class="note-block">当前业务结果与此前核对不同，请退回本步重新办理。原业务及历史记录不会撤销。</p>');}
+        const changed=r.business_check?.stale_steps.includes(step.key);
+        label=changed?'结果已变化，待重核':'已核对实际结果';
+        if(changed){handled=false;stale='当前业务结果与此前核对不同，请退回本步重新办理。原业务及历史记录不会撤销。';}
       }else if(result?.business){
-        node.querySelector('.status').textContent='台账已更新';
-        node.querySelector('[data-wf="reopen-step"]')?.remove();
-        node.insertAdjacentHTML('beforeend',`<p class="wf-evidence">已更新关联台账 · ${esc(result.business.status==='active'&&s.domain==='people'?'在职':statuses[result.business.status]||'已保存')}。纠正请另建事项，不会自动撤销既有结果。</p>`);
+        label='台账已更新';buttons=buttons&&buttons.filter(item=>item.wf!=='reopen-step');
+        evidence=`已更新关联台账 · ${result.business.status==='active'&&s.domain==='people'?'在职':statuses[result.business.status]||'已保存'}。纠正请另建事项，不会自动撤销既有结果。`;
       }
+      return {key:step.key,title:step.title,status:label,handled,instructions:step.instructions,
+        ledger:business&&!r.business_check?'更新台账：'+(businessNames[step.action]||'核对办理'):null,
+        condition:step.when?conditionText(step.when,spec.materials)+'。':null,inactive,due:done.due,optional:!!step.optional,
+        blockers:pending&&!inactive?blocked:[],
+        result:result?{note:result.note,meta:`${result.actor} · ${workflowRecordDate(result.at)}`,evidence:(done.evidence||[]).map(item=>item.description)}:null,
+        buttons,history:(done.history||[]).map(h=>({reason:h.reason,at:workflowRecordDate(h.at),note:h.result?.note||'无'})),stale,evidence};
     });
-    sidebar.insertAdjacentHTML('beforeend','<section id="wf-feedback" class="section-gap"><h3>流程改版反馈</h3><p class="small muted">正在读取这条办理的反馈…</p></section>');
-    document.querySelector('#dialog-body > .form-footer').insertAdjacentHTML('beforeend',btn('反馈流程模板','feedback-new'));
+    footer.push(act('反馈流程模板','feedback-new'));
+    const blockers=Array.isArray(closeout.blockers)?closeout.blockers:[];
+    return {
+      caseId:r.id,
+      intro:{status,template:`${spec.name} · 第 ${d.template_revision} 版`,next:nextMessage(r,s.closeout),progress},
+      closeout:closeout.available===false?null:{
+        summary:closeout.archive_ready?'结案记录当前可核对，可以下载归档包。':'尚未满足归档条件，请先处理以下事项。',
+        unresolved:closeout.unresolved_incident_count?`未解决异常：${closeout.unresolved_incident_count} 条。请在“异常与恢复”中核对并记录处理结果。`:null,
+        blockers,
+        footnote:`${closeout.archive_supported?(closeout.archive_ready?'可下载本流程对应的归档包。':'结案后仍需再次核对业务结果，才可下载归档包。'):'当前模板没有专用材料包，可导出流程记录。'}${closeout.open_feedback_count?` 另有 ${closeout.open_feedback_count} 条流程改版反馈待处理。`:''} 本检查不会替你结案或执行线下业务。`},
+      incidents:s.incidentsUnavailable?null:incidentPanel(s.incidents||[]),
+      steps,materials,materialsEmpty,materialsButton,
+      history:(d.history||[]).slice(-15).reverse().map(h=>({label:actionNames[h.action]||({'materials.updated':'材料已更新','deadline.changed':'期限已调整'}[h.action])||'办理记录',note:h.note||h.reason||'',at:workflowRecordDate(h.at)})),
+      sidebarTop,sidebarBottom,footer,feedback:s.caseFeedback||{state:'loading'}};
   }
+  // Feedback is read after the page is up; the page is mounted again with the result only
+  // while this detail (owner and mount) is still the one on screen.
   async function loadCaseFeedback(owner) {
-    const caseId=s.case.id,domain=s.domain,target=$('#wf-feedback');if(!target)return;
+    const record=s.case,domain=s.domain,mount=s.caseMount;if(!record||!mount)return;
+    let feedback;
     try {
-      const rows=await workflowJSON(owner,'/api/workflows/'+domain+'/feedback?case_id='+encodeURIComponent(caseId));
-      if(!detailIsCurrent(owner)||!target.isConnected||target!==$('#wf-feedback')||s.case?.id!==caseId||s.domain!==domain)return;
+      const rows=await workflowJSON(owner,'/api/workflows/'+domain+'/feedback?case_id='+encodeURIComponent(record.id));
       const labels={open:'待处理',resolved:'已随新版处理',dismissed:'已说明不采纳'};
-      target.innerHTML='<h3>流程改版反馈</h3>'+(rows.length?rows.map(row=>`<div class="wf-feedback-item"><p>${esc(row.data.note)}</p><p class="small muted">${labels[row.data.status]||'待核对'} · 第 ${row.data.template_revision} 版 · ${esc(workflowRecordDate(row.data.created_at))}</p>${row.data.status==='open'?btn('处理反馈','feedback-manage',row.id):btn('重新打开','feedback-reopen',row.id)}</div>`).join(''):'<p class="small muted">还没有反馈。发现步骤或材料不合适，可在下方提出改版建议。</p>');
-    } catch(error) {if(detailIsCurrent(owner)&&target.isConnected&&target===$('#wf-feedback')&&s.case?.id===caseId&&s.domain===domain)target.innerHTML='<h3>流程改版反馈</h3><p class="small muted">暂时无法读取反馈，请稍后重新打开这条办理记录。</p>';}
+      feedback={state:'ready',rows:rows.map(row=>({id:row.id,note:row.data.note,meta:`${labels[row.data.status]||'待核对'} · 第 ${row.data.template_revision} 版 · ${workflowRecordDate(row.data.created_at)}`,
+        button:row.data.status==='open'?act('处理反馈','feedback-manage',row.id):act('重新打开','feedback-reopen',row.id)}))};
+    } catch(error) {feedback={state:'error'};}
+    if(!detailIsCurrent(owner)||s.case!==record||s.domain!==domain||s.caseMount!==mount)return;
+    s.caseFeedback=feedback;mountDialog('workflow-case',caseView());
   }
   function feedbackActionForm(action,owner=null) {
     const openDialog=(title,html)=>owner?openDetail(owner,title,html):showDialog(title,html);
@@ -482,7 +530,6 @@ const WorkflowUI = (() => {
     const read=path=>owner?workflowJSON(owner,path):api(path);
     const r=await read(path);
     if(owner&&!detailIsCurrent(owner))return false;
-    const d=r.data;
     let closeout;
     try{closeout=await read(path+'/closeout');}
     catch(e){closeout={available:false,mutated:false,requires_human_confirmation:true,blockers:['结案检查暂时无法读取，请刷新后重试。']};}
@@ -491,21 +538,11 @@ const WorkflowUI = (() => {
     try{incidents=await read(path+'/incidents');}
     catch(e){incidents=[];incidentsUnavailable=true;}
     if(owner&&!detailIsCurrent(owner))return false;
-    s.case=r;s.incidents=incidents;s.closeout=closeout;
-    const openDialog=(title,html)=>owner?openDetail(owner,title,html):showDialog(title,html);
-    const blockers=Array.isArray(closeout.blockers)?closeout.blockers:[];
-    const closeoutPanel=closeout.available===false
-      ?'<section class="note-block section-gap" aria-label="结案与归档检查"><h3>结案与归档检查</h3><p>暂时无法读取检查结果，请刷新后再决定是否结案或导出。</p></section>'
-      :`<section class="note-block section-gap" aria-label="结案与归档检查"><h3>结案与归档检查 <span class="status">只读</span></h3><p>${closeout.archive_ready?'结案记录当前可核对，可以下载归档包。':'尚未满足归档条件，请先处理以下事项。'}</p>${closeout.unresolved_incident_count?`<p>未解决异常：${esc(closeout.unresolved_incident_count)} 条。请在“异常与恢复”中核对并记录处理结果。</p>`:''}${blockers.length?`<ul class="wf-blockers">${blockers.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:'<p>步骤、必填材料、结果依据和关联记录均可核对。</p>'}<p class="small muted">${closeout.archive_supported?(closeout.archive_ready?'可下载本流程对应的归档包。':'结案后仍需再次核对业务结果，才可下载归档包。'):'当前模板没有专用材料包，可导出流程记录。'}${closeout.open_feedback_count?` 另有 ${esc(closeout.open_feedback_count)} 条流程改版反馈待处理。`:''} 本检查不会替你结案或执行线下业务。</p></section>`;
-    openDialog(d.title,`<div class="wf-case-intro"><p><span class="status">${caseStates[d.status]}</span> ${esc(d.definition.name)} · 第 ${d.template_revision} 版</p><p class="wf-next">${esc(nextMessage(r,closeout))}</p><p class="small muted">已处理 ${r.progress.handled} / ${r.progress.total} 步。记录完成表示你已核对线下结果，不代表系统代为办理。</p></div>${closeoutPanel}${incidentsUnavailable?'<section class="note-block section-gap" aria-label="异常与恢复"><h3>异常记录未读取</h3><p>请检查连接后重新打开这条办理记录。</p></section>':incidentPanel(s.incidents)}<div class="wf-case-grid"><section><h3>办理步骤</h3><ol class="wf-timeline">${d.definition.steps.map(step=>{
-      const done=d.steps[step.key], blocked=r.step_checks[step.key],active=d.status==='active',pending=done.status==='pending';
-      const applicable=r.applicability?.[step.key]||'active',inactive=applicable==='inactive',undecided=applicable==='undecided';
-      const condition=step.when?`<p class="small muted">${esc(conditionText(step.when,d.definition.materials))}。</p>`:'';
-      const needsValue=conditionTerms(step.when).some(term=>d.definition.materials.find(m=>m.key===term.material)?.kind!=='choice');
-      const label=inactive?'本次不适用':undecided?(needsValue?'待补条件材料':'待选择办理情况'):stepStates[done.status];
-      const controls=active&&applicable==='active'?`<div class="detail-actions">${pending?(r.ready_steps.includes(step.key)?btn('记录本步完成','step',step.key,true):'')+(step.optional&&!blocked.some(message=>message.startsWith('请先'))?btn('说明不适用','skip',step.key):'')+btn('调整期限','deadline',step.key):btn('退回重新办理','reopen-step',step.key)}</div>`:'';
-      return `<li class="${pending&&!inactive?'':'wf-handled'}"><div class="wf-step-heading"><h3>${esc(step.title)}</h3><span class="status">${esc(label)}</span></div><p>${esc(step.instructions)}</p>${condition}${inactive?'<p class="small muted">按本次条件，无需办理这一步。</p>':`<p class="small muted">办理期限：<time>${esc(done.due)}</time>${step.optional?' · 选办':''}</p>`}${pending&&!inactive&&blocked.length?`<ul class="wf-blockers">${blocked.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}${done.result?`<p class="small">办理说明：${esc(done.result.note)}</p><p class="small muted">${esc(done.result.actor)} · ${esc(workflowRecordDate(done.result.at))}</p>${done.evidence.map(e=>`<p class="wf-evidence">${esc(e.description)}</p>`).join('')}`:''}${controls}${done.history.length?`<details><summary>查看此前办理记录（${done.history.length}）</summary>${done.history.map(h=>`<p class="small">${esc(h.reason)} · ${esc(workflowRecordDate(h.at))}</p><p class="small muted">此前说明：${esc(h.result?.note||'无')}</p>`).join('')}</details>`:''}</li>`;
-    }).join('')}</ol></section><aside class="wf-materials"><h3>办理材料</h3>${d.definition.materials.map(m=>`<div class="wf-material"><strong>${esc(m.label)}</strong><p>${esc(d.materials[m.key]||'尚未填写')}</p></div>`).join('')||'<p>此流程未预设材料。</p>'}${d.status==='active'?btn('补充或修改材料','materials'):''}<p class="small muted section-gap">材料发生变化，相关步骤和后续确认会退回待办理，并保留此前记录。</p><h3 class="section-gap">办理记录</h3><ul class="wf-history">${d.history.slice(-15).reverse().map(h=>`<li>${esc(actionNames[h.action]||({'materials.updated':'材料已更新','deadline.changed':'期限已调整'}[h.action])||'办理记录')}<small>${esc(h.note||h.reason||'')} · ${esc(workflowRecordDate(h.at))}</small></li>`).join('')||'<li>尚未记录办理动作</li>'}</ul></aside></div><div class="form-footer">${d.status==='active'?btn('检查并结案','case-action','close',true)+btn('暂停办理','case-action','pause')+btn('取消办理','case-action','cancel'):d.status==='paused'?btn('恢复办理','case-action','resume',true)+btn('取消办理','case-action','cancel'):btn('重新打开办理','case-action','reopen')}${btn('导出本次记录','case-export')}</div>`);
+    s.case=r;s.incidents=incidents;s.incidentsUnavailable=incidentsUnavailable;s.closeout=closeout;s.caseFeedback={state:'loading'};s.caseMount=null;
+    if(owner){if(!openDetail(owner,r.data.title,''))return false;}
+    else showDialog(r.data.title,'');
+    if(!mountDialog('workflow-case',caseView()))return false;
+    s.caseMount={};return true;
   }
   function caseActionBase(action,step=null) {
     const d=s.case.data, title=step?d.definition.steps.find(t=>t.key===step).title:d.title;
@@ -518,15 +555,15 @@ const WorkflowUI = (() => {
   }
   function incidentPanel(incidents) {
     const canHandle=['active','paused'].includes(s.case.data.status);
-    const rows=incidents.map(row=>{
+    return {canHandle,rows:incidents.map(row=>{
       const d=row.data;
       const step=d.step?s.case.data.definition.steps.find(item=>item.key===d.step)?.title||d.step:'未指定步骤';
-      const buttons=canHandle?incidentActions(d).map(action=>btn(incidentActionLabels[action],'incident-action',row.id,false,action)).join(''):'';
-      const prior=d.case_version!==s.case.version&&d.status!=='resolved'?'<p class="small">这条异常登记后，办理记录已有更新。请核对当前材料后继续处理原异常，无需重复登记。</p>':'';
-      const result=d.status==='resolved'&&d.resolution?`<p class="small">处理结果：${esc(d.resolution.note||'')}</p>${(d.resolution.evidence||[]).map(item=>`<p class="wf-evidence">${esc(item.description)}</p>`).join('')}`:'';
-      return `<article class="record"><div class="record-main"><p class="record-title"><span class="status">${esc(incidentStates[d.status]||'待核对')}</span> ${esc(incidentKinds[d.kind]||d.kind)} · ${esc(step)}</p><p>${esc(d.note)}</p><p class="small muted">${esc(workflowRecordDate(d.created_at))} · ${esc(d.created_by)} · 重试 ${d.attempts.length}/${d.attempt_limit}${d.assignee?' · 接管人 '+esc(d.assignee):''}</p>${prior}${result}</div><div class="actions">${buttons}</div></article>`;
-    }).join('');
-    return `<section class="note-block section-gap" aria-label="异常与恢复"><div class="panel-heading"><h3>异常与恢复</h3>${canHandle?btn('登记异常','incident-new','',true):''}</div><p class="small muted">异常只记录失败、阻塞和人工接管；重试是人工确认后的请求，不会自动付款、签约或操作外部台账。每条异常最多 3 次重试，解决必须留下结果依据。未解决异常会阻止结案。</p>${!canHandle?'<p>办理已结案或取消。需要继续处理原异常时，请先重新打开办理记录。</p>':''}${rows||'<p class="small muted">当前流程尚未登记异常。</p>'}</section>`;
+      return {id:row.id,status:incidentStates[d.status]||'待核对',title:`${incidentKinds[d.kind]||d.kind} · ${step}`,note:d.note,
+        meta:`${workflowRecordDate(d.created_at)} · ${d.created_by} · 重试 ${d.attempts.length}/${d.attempt_limit}${d.assignee?' · 接管人 '+d.assignee:''}`,
+        prior:d.case_version!==s.case.version&&d.status!=='resolved'?'这条异常登记后，办理记录已有更新。请核对当前材料后继续处理原异常，无需重复登记。':null,
+        result:d.status==='resolved'&&d.resolution?{note:d.resolution.note||'',evidence:(d.resolution.evidence||[]).map(item=>item.description)}:null,
+        buttons:canHandle?incidentActions(d).map(action=>act(incidentActionLabels[action],'incident-action',row.id,false,action)):[]};
+    })};
   }
   function incidentActionForm(row,requestedAction=null) {
     if(!['active','paused'].includes(s.case.data.status)){notice('请先重新打开办理记录，再核对并处理原异常。',true);return;}
@@ -774,7 +811,8 @@ const WorkflowUI = (() => {
   });
   document.addEventListener('close',event=>{
     if(event.target?.id!=='detail'||event.target.open||typeof window==='undefined')return;
-    ['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case'].forEach(page=>window.ErpReact?.unmount(page));
+    ['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case','workflow-case'].forEach(page=>window.ErpReact?.unmount(page));
+    s.caseMount=null;
   },true);
   document.addEventListener('submit',async event=>{
     const form=event.target;
@@ -881,7 +919,7 @@ const WorkflowUI = (() => {
     s.case=null;s.template=null;
     try{
       await showCaseBase(id,owner);if(!detailIsCurrent(owner)||s.case?.id!==id)return;
-      enhanceCase();await loadCaseFeedback(owner);
+      await loadCaseFeedback(owner);
       if(detailIsCurrent(owner)&&s.case?.id===id&&typeof window!=='undefined')window.AgentContextUI?.workflowCaseRendered?.(owner.domain,id,s.case.version);
     }catch(error){failedDetail(owner,'办理记录未读取','case',id);}
   }

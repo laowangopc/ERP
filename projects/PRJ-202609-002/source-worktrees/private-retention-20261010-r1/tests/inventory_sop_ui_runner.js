@@ -23,12 +23,14 @@ const context={console,state,esc:escape,confirmCheck:'<input name="confirmed" ty
   AssetUI:{openFromReminder:async id=>opens.push(id)},notice(){},showLogin(){},heading(){},
   openDialog(dialogTitle,html){dialogs.push({title:dialogTitle,html});form.html=html;}}
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.inventoryHelpers={s,enhanceCase,caseAction,matchingSubjects,subjectSelect};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.inventoryHelpers={s,caseView,caseAction,matchingSubjects,subjectSelect};\n'+anchor),context);
 const helper=context.inventoryHelpers;
+// 办理详情 is the React page 'workflow-case': serialize its view the way the page renders it.
+const paintCase=()=>{const v=require('./workflow_case_view.js').serialize(helper.caseView());sidebar.html=v.sidebar;footer.html=v.footer;intro.textContent=v.intro;};
 const spec={code:'B-11-INVENTORY',materials:[],steps:['scope','counts','differences','closure'].map(key=>({
   key,title:'合成盘点核对 '+key,action:'admin.asset_inventory_'+key}))};
 const steps=Object.fromEntries(spec.steps.map(step=>[step.key,{status:'pending',result:null,history:[]}]))
-helper.s.domain='admin';helper.s.case={id:'synthetic-inventory-case',version:1,progress:{handled:0,total:4},attachments:{},
+helper.s.domain='admin';helper.s.case={id:'synthetic-inventory-case',version:1,progress:{handled:0,total:4},ready_steps:[],missing_materials:[],attachments:{},
   business_check:{stale_steps:[],stages:{},closed_current:false,subject:{label:'合成盘点 <svg>',code:'INV-SYNTH',status:'closed'}},
   data:{status:'active',definition:spec,steps,binding:{id:'batch/a?x=1',kind:'asset_inventory',label:'合成盘点 <svg>',code:'INV-SYNTH'}}};
 helper.s.closeout={archive_ready:false,unresolved_incident_count:0};
@@ -42,7 +44,7 @@ async function sourceClick(){
       helper.s.case.data.status='completed';helper.s.case.business_check.closed_current=true;
       helper.s.case.progress.handled=4;helper.s.closeout.archive_ready=true;
     }
-    helper.enhanceCase();
+    paintCase();
     assert(sidebar.html.includes('本次资产盘点'));assert(sidebar.html.includes('data-wf="inventory-source"'));
     assert(!sidebar.html.includes('实际文件与用印台账'));assert(!sidebar.html.includes('无需用印路径'));
     assert(!sidebar.html.includes('实际财务结果'));assert(!sidebar.html.includes('data-wf="admin-document-source"'));
@@ -69,13 +71,13 @@ async function sourceClick(){
   }else if(scenario.startsWith('document-')){
     spec.code='B-14-LINKED';helper.s.case.data.binding.kind='document_archive';
     if(scenario==='document-closed'){helper.s.case.data.status='completed';helper.s.case.business_check.closed_current=true;}
-    helper.enhanceCase();assert(sidebar.html.includes('实际文件与用印台账'));
+    paintCase();assert(sidebar.html.includes('实际文件与用印台账'));
     assert(sidebar.html.includes('data-wf="admin-document-source"'));assert(!sidebar.html.includes('本次资产盘点'));
     if(scenario==='document-closed')assert(sidebar.html.includes('需用印时'));
   }else if(scenario==='finance-active'){
     helper.s.domain='finance';spec.code='F-SYNTH';helper.s.case.data.binding.kind='reimbursement';
     helper.s.case.business_check.subject={kind:'reimbursement',net:'20.00',remaining:'10.00'};
-    helper.enhanceCase();assert(sidebar.html.includes('实际财务结果'));
+    paintCase();assert(sidebar.html.includes('实际财务结果'));
     assert(sidebar.html.includes('打开费用报销'));assert(!sidebar.html.includes('本次资产盘点'));
   }else if(scenario==='selector'){
     const rows=[{id:'open',kind:'asset_inventory',status:'open',evidence_backed:true},
