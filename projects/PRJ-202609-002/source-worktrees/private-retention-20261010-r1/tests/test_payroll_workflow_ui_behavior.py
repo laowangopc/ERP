@@ -19,7 +19,10 @@ const ctx={console,confirmCheck:'owner-checkbox',testCheck:'synthetic',realData:
  state:{page:'workflows',csrf:'synthetic',navigationGeneration:0},esc:v=>String(v??''),
  $:selector=>nodes[selector]||null,
  document:{addEventListener(){},querySelector(){return null;},querySelectorAll(){return[];}},
- openDialog:(text,html)=>{title.textContent=text;primary.textContent='记录本步完成';},notice(){}};
+ openDialog:(text,html)=>{title.textContent=text;primary.textContent='记录本步完成';},notice(){},
+ // The step form is the React page 'workflow-case-form': read the submit label, note limit and first note from its description.
+ window:{ErpReact:{has:page=>page==='workflow-case-form',unmount(){},mount:(page,host,props)=>{primary.textContent=props.submit;
+   note.maxLength=props.fields.find(f=>f.name==='note').maxLength;box.textContent=(props.notes.find(n=>n.block)||{}).text||'';}}}};
 vm.createContext(ctx);
 vm.runInContext(source.replace(anchor,'  globalThis.h10={s,caseAction,matchingSubjects,subjectSelect};\n'+anchor),ctx);
 const h=ctx.h10;h.s.domain='people';

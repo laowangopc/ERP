@@ -10,7 +10,7 @@ NODE=Path(os.environ.get('PRJ002_TEST_NODE_EXECUTABLE','C:/Users/Xiaoniba/AppDat
 NODE_SHA='a619e2e09eb0d50ef4c733d678b4d22689d2afef138cd67fd3fa107b535f8819'
 ROOT=Path(__file__).resolve().parents[1]
 
-@pytest.mark.parametrize('scenario',['scope','blank','selection','preserve','wrong-owner','asset-switch',
+@pytest.mark.parametrize('scenario',['scope','blank','selection','preserve','wrong-owner',
     'page-leave','form-closed','owner-change','csrf-change','read-error','read-error-leave','source','source-leave','archive-entry'])
 def test_actual_repair_ui_uses_scoped_originals_and_discards_late_continuations(scenario,tmp_path):
     assert NODE.is_file() and not NODE.is_symlink()

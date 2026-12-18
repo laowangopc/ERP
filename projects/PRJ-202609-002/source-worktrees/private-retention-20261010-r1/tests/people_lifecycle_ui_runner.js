@@ -23,7 +23,12 @@ const context={console,state,esc:escape,realData:false,confirmCheck:'<input name
   EmploymentUI:{openFromReminder:async id=>opens.push({kind:'employment',id})},
   LaborContractUI:{open:async id=>opens.push({kind:'labor',id})},
   refresh:async()=>{},notice(){},showLogin(){},heading(){},
-  openDialog(dialogTitle,html){dialogs.push({title:dialogTitle,html});form.html=html;}}
+  openDialog(dialogTitle,html){dialogs.push({title:dialogTitle,html});form.html=html;},
+  // Case forms are the React page 'workflow-case-form': render its description to the page's markup
+  // and expose the dialog title, first note and submit label where the assertions read them.
+  window:{ErpReact:{has:page=>page==='workflow-case-form',unmount(){},mount(page,host,props){
+    const last=dialogs[dialogs.length-1];last.html=form.html=require('./workflow_case_view.js').serializeForm(props);
+    title.textContent=last.title;primary.textContent=props.submit||'';note.textContent=(props.notes.find(n=>n.block)||{}).text||'';}}}}
 vm.createContext(context);
 vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,caseView,caseAction,matchingSubjects,subjectSelect,newCaseProps,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
 const helper=context.lifeHelpers;

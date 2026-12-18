@@ -21,3 +21,37 @@ function serialize(view){
   };
 }
 module.exports={serialize,escape,button};
+// Serializes a 'workflow-case-form' description (web/workflows.js caseForm()) to the markup the
+// React page WorkflowCaseForm renders: form id and data-*, notes, fields, checks and buttons.
+const attrs=data=>Object.entries(data||{}).map(([k,v])=>` data-${k}="${escape(v)}"`).join('');
+function field(f){
+  const req=f.required?' required':'';
+  if(f.kind==='textarea')return `<label>${escape(f.label)}<textarea name="${f.name}" aria-label="${escape(f.label)}"${req}${f.minLength?` minlength="${f.minLength}"`:''}${f.maxLength?` maxlength="${f.maxLength}"`:''}${f.placeholder?` placeholder="${escape(f.placeholder)}"`:''}></textarea></label>`;
+  if(f.kind==='input')return `<label>${escape(f.label)}<input name="${f.name}" aria-label="${escape(f.label)}" type="${f.type}" value="${escape(f.value??'')}"${req}></label>`;
+  if(f.kind==='select'){
+    const chosen=f.value??(f.placeholder===undefined?f.options[0]?.value:'');
+    return `<label>${escape(f.label)}<select name="${f.name}"${req}>${f.placeholder!==undefined?`<option value="">${escape(f.placeholder)}</option>`:''}${f.options.map(o=>`<option value="${escape(o.value)}"${o.value===chosen?' selected':''}>${escape(o.label)}</option>`).join('')}</select></label>`;
+  }
+  if(f.kind==='file')return `<label>${escape(f.label)}<input type="file" name="${f.name}"${req} accept="${escape(f.accept||'')}"></label>`;
+  if(f.kind==='note')return `<p class="${f.block?'note-block':'small muted'}">${escape(f.text)}</p>`;
+  if(f.kind==='materials')return `<div class="field-grid">${f.materials.map(m=>m.kind==='file'?`<p class="note-block">${escape(m.label)}：建立记录后上传原件。</p>`:`<label>${escape((f.inputs[m.key]||m).label)}<input name="m-${escape(m.key)}" value="${escape((f.values||{})[m.key]??'')}"></label>`).join('')}</div>`;
+  throw new Error('unknown field '+f.kind);
+}
+function serializeForm(p){
+  const inner=p.notes.map(n=>`<p${n.block?' class="note-block"':''}>${escape(n.text)}</p>`).join('')+p.fields.map(field).join('')+
+    (p.testCheck?'<label class="check"><input type="checkbox" name="synthetic" required>我确认这里只填写测试资料，不含真实人员或合同信息。</label>':'')+
+    (p.confirm!==false?`<label class="check"><input type="checkbox" name="confirmed" required>${escape(p.confirm===true?'我已核对以上内容，确认记录本次操作。':p.confirm)}</label>`:'')+
+    `<div class="form-footer">${p.submit?`<button class="primary">${escape(p.submit)}</button>`:''}${p.actions.map(button).join('')}</div>`;
+  if(!p.id)return `<div>${inner}</div>`;
+  const doc=p.documentCheck;
+  return `<form id="${p.id}"${attrs(p.data)}${doc?attrs({'doc-domain':doc.domain,'doc-case':doc.caseId,'doc-case-version':doc.version,...(doc.fingerprint?{'doc-fingerprint':doc.fingerprint}:{})}):''}>${inner}</form>`;
+}
+module.exports.serializeForm=serializeForm;
+// The dataset a browser would expose for that form (data-* camelCased), for fake form objects.
+function formDataset(p){
+  const doc=p.documentCheck,camel=k=>k.replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),out={};
+  for(const [k,v] of Object.entries(p.data||{}))out[camel(k)]=String(v);
+  if(doc){out.docDomain=doc.domain;out.docCase=doc.caseId;out.docCaseVersion=doc.version;if(doc.fingerprint)out.docFingerprint=doc.fingerprint;}
+  return out;
+}
+module.exports.formDataset=formDataset;

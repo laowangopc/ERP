@@ -33,7 +33,11 @@ function openDialog(title,html){
     fields:{action:selected?.value??null,note:'SYN-本人核对本次处理',evidence:'SYN-实际人工核对依据',confirmed:true},
     querySelectorAll:()=>[],choices,html};
 }
-const context={console,esc,state,openDialog,notice:(message,error)=>notices.push({message,error}),heading(){},
+// Case forms are the React page 'workflow-case-form'; this fake renders its description to the
+// same markup (tests/workflow_case_view.js) and hands it to the form double above.
+const caseFormMarkup=require(require('node:path').resolve(source,'../../tests/workflow_case_view.js')).serializeForm;
+const window={ErpReact:{has:page=>page==='workflow-case-form',mount:(page,host,props)=>openDialog('',caseFormMarkup(props)),unmount(){}}};
+const context={console,esc,state,openDialog,window,notice:(message,error)=>notices.push({message,error}),heading(){},
   $:selector=>selector==='#detail'?dialog:selector==='#workspace'?workspace:selector==='#dialog-body'?body:
     selector==='#wf-incident-action'?currentForm:selector==='#content'?{innerHTML:''}:null,
   document:{addEventListener:(event,handler)=>(handlers[event]??=[]).push(handler),querySelector:()=>null,querySelectorAll:()=>[]},

@@ -184,15 +184,16 @@ const WorkflowUI = (() => {
     return `<label>办理对象<select name="subject_id" aria-label="办理对象" required><option value="">${esc(choice.placeholder)}</option>${choice.options.map(o=>`<option value="${esc(o.value)}" ${o.value===selected?'selected':''}>${esc(o.label)}</option>`).join('')}</select></label>`;
   }
   const codeLabel = row => row.code || row.id;
-  function bindDocumentForm(form) {
-    if(form&&s.domain==='legal'&&s.case&&legalEvidence(s.case.data.definition))form._documentContext={domain:s.domain,case_id:s.case.id,version:s.case.version,fingerprint:s.case.business_check?.fingerprint};
-  }
+
   function documentFormIsCurrent(form) {
-    const owner=form._documentContext||(form.dataset?.docTemplate?{domain:form.dataset.docDomain,template_id:form.dataset.docTemplate,template_version:form.dataset.docVersion}:null);
+    const data=form.dataset||{};
+    // React forms carry the template (new case) or case version and source fingerprint they were opened on.
+    const owner=data.docTemplate?{domain:data.docDomain,template_id:data.docTemplate,template_version:data.docVersion}
+      :data.docCase?{domain:data.docDomain,case_id:data.docCase,version:data.docCaseVersion,fingerprint:data.docFingerprint||undefined}:null;
     if(!owner)return true;
     if(state.page!=='workflows'||s.domain!==owner.domain)return false;
     if(owner.template_id)return s.template?.id===owner.template_id&&String(s.template.version)===String(owner.template_version);
-    return s.case?.id===owner.case_id&&s.case.version===owner.version&&s.case.business_check?.fingerprint===owner.fingerprint;
+    return s.case?.id===owner.case_id&&String(s.case.version)===String(owner.version)&&s.case.business_check?.fingerprint===owner.fingerprint;
   }
   async function bindingForm(owner=startDetail()) {
     const row=s.case,domain=s.domain,version=row.version,spec=row.data.definition;
@@ -200,31 +201,30 @@ const WorkflowUI = (() => {
     if(!detailIsCurrent(owner)||state.page!=='workflows'||s.domain!==domain||s.case?.id!==row.id||s.case.version!==version)return;
     const document=s.domain==='legal'&&legalDocument(spec),review=s.domain==='legal'&&legalReview(spec),binding=row.data.binding;
     const selected=binding?(peopleLifecycle(spec)||peoplePayroll(spec)?binding.selection:review?'review:'+binding.id:document?documentSelection(binding):adminRenewal(spec)?renewalSelection(binding):binding.id):'';
-    const openDialog=(title,html)=>openDetail(owner,title,html);
-    openDialog(review?'重新选择审查合同':document?'重新选择文稿':'重新核对关联台账',`<form id="wf-binding">${subjectSelect(matchingSubjects(rows,spec),selected,spec)}<p class="note-block">${review?'改选合同后需重新完成四步审查核对，原合同与旧核对记录继续保留；不会替你定稿或签署。':document?'改选文稿后需重新完成五步核对，原合同与旧核对记录继续保留；不会替你定稿、签署、付款或办结履约。':adminRenewal(spec)?'明确选择本次要核对的周期。改选后须重新逐步核对，旧周期和旧核对记录继续保留；不会撤销原台账实际办理结果。':'关联对象或资料有变化时，已记录的人工确认需重新办理。已更新台账的步骤不能通过此操作撤销。'}</p>${textArea('重新核对原因','reason','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">确认关联当前记录</button>${btn('返回办理记录','back')}</div></form>`);
-    bindDocumentForm($('#wf-binding'));
+    const choice=subjectChoices(matchingSubjects(rows,spec),selected,spec);
+    caseForm(review?'重新选择审查合同':document?'重新选择文稿':'重新核对关联台账',{id:'wf-binding',
+      fields:[{kind:'select',name:'subject_id',label:'办理对象',required:true,placeholder:choice.placeholder,options:choice.options,value:selected},
+        {kind:'note',block:true,text:review?'改选合同后需重新完成四步审查核对，原合同与旧核对记录继续保留；不会替你定稿或签署。':document?'改选文稿后需重新完成五步核对，原合同与旧核对记录继续保留；不会替你定稿、签署、付款或办结履约。':adminRenewal(spec)?'明确选择本次要核对的周期。改选后须重新逐步核对，旧周期和旧核对记录继续保留；不会撤销原台账实际办理结果。':'关联对象或资料有变化时，已记录的人工确认需重新办理。已更新台账的步骤不能通过此操作撤销。'},
+        area('reason','重新核对原因',1000)],submit:'确认关联当前记录',actions:[backButton],documentCheck:caseDocument()},owner);
   }
   function newCaseNote(spec){
     return lifecycleReadOnlyCopy(spec)|| (s.domain==='legal'?(legalReview(spec)?'本流程按四步核对合同内容、审阅意见、修订和本人定稿；不会替你定稿或签署。签署与履约另行办理。':legalDocument(spec)?'本流程按五步核对文稿、本人定稿、实际签署登记、已签文件与交接资料；不会替你定稿、签署、付款或办结履约。':'本流程核对合同台账与履约原件，不代替签署、付款或续约。'):s.domain==='finance'?'本流程核对所选财务事项的实际结果，不代替批准、付款、签收或结清。':adminDocument(spec)?'选择专用文件档案。需要用印时另选用印申请；批准、盖章、归档仍在原台账办理。':adminMeeting(spec)?'选择有原件留存的会议。先在原会议完成确认、跟进、验收和归档，再逐步返回核对；本流程不会重复执行这些动作。':adminRenewal(spec)?'选择期限台账的具体办理周期，先在原台账办理，再逐步返回核对。本流程不付款、不通知服务商，也不会用新一轮覆盖旧轮核对记录。':adminPurchase(spec)?'选择已登记需求明细的采购。批准、实际下单、验收入库、付款和归档仍在对应台账办理；这里只核对已发生的结果，不重复执行。':adminInventory(spec)?'选择本次盘点批次。实物核对和本人差异决定仍在原台账办理；这里只逐步核对已有记录和原件，不修改原资产。':'本流程会更新所选对象。确认每一步前请核对办理凭据。');
   }
-  // Everything the React new-case form needs, read for one template. Throws when a read fails.
-  async function newCaseProps(t,owner=null){
-    const spec=t.data.definition,domain=s.domain;
-    const writable=m=>m&&m.kind!=='file';
-    const needsSubject=spec.steps.some(step=>(step.action||'record')!=='record');
+  // 办理材料 choices that come from other records: in-service employees for 领用 inputs, the seal
+  // requests of a document archive, and the approval originals of the asset under repair. Used by
+  // the new-case and materials forms; values preselects what the case already holds.
+  async function materialChoices(spec,owner=null,values={}){
+    const domain=s.domain,writable=m=>m&&m.kind!=='file';
     const loanKeys=[...new Set(spec.steps.filter(step=>step.action==='admin.loan').map(step=>step.action_input))].filter(key=>writable(spec.materials.find(m=>m.key===key)));
     const sealed=adminDocument(spec)&&writable(spec.materials.find(m=>m.key==='seal_id'));
-    const [rows,people,seals]=await Promise.all([needsSubject?api(subjectsPath(domain,spec)):null,loanKeys.length?api('/api/workflows/'+domain+'/eligible-people'):null,sealed?api('/api/admin/seals'):null]);
-    if(owner&&!detailIsCurrent(owner)||s.domain!==domain||s.template?.id!==t.id)return null;
+    const [people,seals]=await Promise.all([loanKeys.length?api('/api/workflows/'+domain+'/eligible-people'):null,sealed?api('/api/admin/seals'):null]);
+    if(owner&&!detailIsCurrent(owner)||s.domain!==domain)return null;
     const inputs={};
-    loanKeys.forEach(key=>{inputs[key]={label:spec.materials.find(m=>m.key===key).label,placeholder:'请选择在职员工',options:people.map(r=>({value:r.id,label:r.label+' · '+r.code}))};});
-    if(sealed)inputs.seal_id={label:'关联用印申请（需用印时选择）',placeholder:'先建立专用用印申请，再选择',options:seals.filter(r=>r.data?.seal_schema===1&&!['rejected','cancelled','revoked'].includes(r.data.status)).map(r=>({value:r.id,label:[r.data.title,r.data.code,r.data.document_version,r.data.status].join(' · ')}))};
+    loanKeys.forEach(key=>{inputs[key]={label:spec.materials.find(m=>m.key===key).label,placeholder:'请选择在职员工',selected:values[key]||'',options:people.map(r=>({value:r.id,label:r.label+' · '+r.code}))};});
+    if(sealed)inputs.seal_id={label:'关联用印申请（需用印时选择）',placeholder:'先建立专用用印申请，再选择',selected:values.seal_id||'',options:seals.filter(r=>r.data?.seal_schema===1&&!['rejected','cancelled','revoked'].includes(r.data.status)).map(r=>({value:r.id,label:[r.data.title,r.data.code,r.data.document_version,r.data.status].join(' · ')}))};
     const repair=adminRepair(spec)&&writable(spec.materials.find(m=>m.key==='approval_original'));
-    return {
-      templates:s.templates.filter(row=>row.data.status==='active').map(row=>({value:row.id,label:row.data.definition.name+' · 第 '+row.data.revision+' 版'})),
-      templateId:t.id,materials:spec.materials,inputs,testCheck:!realData,
-      subject:needsSubject?subjectChoices(matchingSubjects(rows,spec),'',spec):null,note:needsSubject?newCaseNote(spec):null,
-      repairOriginals:repair?{key:'approval_original',label:spec.materials.find(m=>m.key==='approval_original').label||'送修批准原件'}:null,
+    return {inputs,
+      repairOriginals:repair?{key:'approval_original',label:spec.materials.find(m=>m.key==='approval_original').label||'送修批准原件',selected:values.approval_original||''}:null,
       // Called by the React form for each chosen asset. A stale reply resolves to null; a failed
       // read never shows the raw error.
       loadRepairOriginals:repair?async id=>{
@@ -235,45 +235,21 @@ const WorkflowUI = (() => {
         if(!current())return null;
         if(!Array.isArray(loaded.originals)||loaded.asset?.id!==id)throw new Error('资产原件未读取完整，请回原资产核对后重新选择。');
         return loaded.originals.filter(file=>!file.error).map(file=>({value:file.id,label:file.filename}));
-      }:undefined,
+      }:undefined};
+  }
+  // Everything the React new-case form needs, read for one template. Throws when a read fails.
+  async function newCaseProps(t,owner=null){
+    const spec=t.data.definition,domain=s.domain;
+    const needsSubject=spec.steps.some(step=>(step.action||'record')!=='record');
+    const [rows,choices]=await Promise.all([needsSubject?api(subjectsPath(domain,spec)):null,materialChoices(spec,owner)]);
+    if(!choices||owner&&!detailIsCurrent(owner)||s.domain!==domain||s.template?.id!==t.id)return null;
+    return {
+      templates:s.templates.filter(row=>row.data.status==='active').map(row=>({value:row.id,label:row.data.definition.name+' · 第 '+row.data.revision+' 版'})),
+      templateId:t.id,materials:spec.materials,...choices,testCheck:!realData,
+      subject:needsSubject?subjectChoices(matchingSubjects(rows,spec),'',spec):null,note:needsSubject?newCaseNote(spec):null,
       documentCheck:s.domain==='legal'&&legalEvidence(spec)?{domain:s.domain,templateId:t.id,templateVersion:String(t.version)}:null,
       onTemplate:value=>{newCase(value).catch(error=>notice(error.message,true));},
     };
-  }
-  async function adminSealInputs(form,spec,values={},owner=null){
-    if(!adminDocument(spec)||!form?.isConnected)return;
-    const records=await api('/api/admin/seals');if(!form.isConnected||owner&&!detailIsCurrent(owner))return;
-    const current=form.elements.namedItem('m-seal_id');if(!current)return;
-    const options=records.filter(r=>r.data?.seal_schema===1&&!['rejected','cancelled','revoked'].includes(r.data.status));
-    current.closest('label').outerHTML=`<label>关联用印申请（需用印时选择）<select name="m-seal_id" aria-label="关联用印申请"><option value="">先建立专用用印申请，再选择</option>${options.map(r=>`<option value="${esc(r.id)}" ${r.id===values.seal_id?'selected':''}>${esc(r.data.title)} · ${esc(r.data.code)} · ${esc(r.data.document_version)} · ${esc(r.data.status)}</option>`).join('')}</select></label>`;
-  }
-  async function employeeInputs(form,spec,values={},owner=null) {
-    const keys=[...new Set(spec.steps.filter(step=>step.action==='admin.loan').map(step=>step.action_input))];
-    if(!keys.length)return;
-    const rows=await api('/api/workflows/'+(owner?.domain||s.domain)+'/eligible-people');if(!form.isConnected||owner&&!detailIsCurrent(owner))return;
-    keys.forEach(key=>{
-      const input=form.elements.namedItem('m-'+key),field=spec.materials.find(m=>m.key===key);if(!input||!field)return;
-      input.closest('label').outerHTML=`<label>${esc(field.label)}<select name="m-${esc(key)}" aria-label="${esc(field.label)}"><option value="">请选择在职员工</option>${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===values[key]?'selected':''}>${esc(r.label)} · ${esc(r.code)}</option>`).join('')}</select></label>`;
-    });
-  }
-  async function assetRepairInputs(form,spec,values={},owner=null){
-    if(!adminRepair(spec)||!form?.isConnected)return;
-    form._assetRepairOwner=owner;
-    const generation=form._assetRepairGeneration=(form._assetRepairGeneration||0)+1;
-    const identifier=form.elements.namedItem('subject_id')?.value||s.case?.data.binding?.id;
-    const input=form.elements.namedItem('m-approval_original');if(!input)return;
-    const label=spec.materials.find(field=>field.key==='approval_original')?.label||'送修批准原件';
-    const render=rows=>{
-      const current=form.elements.namedItem('m-approval_original');if(!current)return;
-      current.closest('label').outerHTML=`<label>${esc(label)}<select name="m-approval_original" aria-label="${esc(label)}"><option value="">${identifier?'请选择本资产批准原件':'先选择要维修的资产'}</option>${rows.filter(file=>!file.error).map(file=>`<option value="${esc(file.id)}" ${file.id===values.approval_original?'selected':''}>${esc(file.filename)}</option>`).join('')}</select></label>`;
-    };
-    if(!identifier){render([]);return;}
-    render([]);
-    const loaded=await api('/api/admin/assets/'+encodeURIComponent(identifier));
-    if(!form.isConnected||state.page!=='workflows'||s.domain!=='admin'||generation!==form._assetRepairGeneration||owner&&!detailIsCurrent(owner)
-        ||(form.elements.namedItem('subject_id')?.value||s.case?.data.binding?.id)!==identifier)return;
-    if(!Array.isArray(loaded.originals)||loaded.asset?.id!==identifier)throw new Error('资产原件未读取完整，请回原资产核对后重新选择。');
-    render(loaded.originals);
   }
   async function confirmedHistoryResponse(id, archive=false, original=null, owner=null) {
     let response;
@@ -517,13 +493,64 @@ const WorkflowUI = (() => {
     if(!detailIsCurrent(owner)||s.case!==record||s.domain!==domain||s.caseMount!==mount)return;
     s.caseFeedback=feedback;mountDialog('workflow-case',caseView());
   }
+  // The case forms (step actions, deadline, upload, materials, incidents, feedback) are the React
+  // page 'workflow-case-form' (frontend/src/pages/WorkflowCaseForm.tsx). The host describes each
+  // form: id and data-* (read by the submit listener below), notes, fields and buttons.
+  const note=(text,block=true)=>({text,block});
+  const area=(name,label,maxLength,extra={})=>({kind:'textarea',name,label,required:true,minLength:2,maxLength,...extra});
+  // Legal evidence cases bind the form to the case version and source fingerprint it was opened on.
+  const caseDocument=()=>s.domain==='legal'&&s.case&&legalEvidence(s.case.data.definition)?{domain:s.domain,caseId:s.case.id,version:String(s.case.version),fingerprint:s.case.business_check?.fingerprint||null}:null;
+  function caseForm(title,props,owner=null){
+    if(owner){if(!openDetail(owner,title,''))return false;}
+    else showDialog(title,'');
+    return mountDialog('workflow-case-form',{fields:[],notes:[],actions:[],confirm:true,testCheck:false,documentCheck:null,...props});
+  }
+  const backButton=act('返回办理记录','back');
   function feedbackActionForm(action,owner=null) {
-    const openDialog=(title,html)=>owner?openDetail(owner,title,html):showDialog(title,html);
     const item=s.feedback,d=item.data;
     const revisions=s.templates.filter(t=>t.data.definition.code===d.template_code&&t.data.revision>d.template_revision&&['active','retired'].includes(t.data.status));
-    const options=action==='resolve'?`<label>已启用或曾启用的新版<select name="resolution_template_id" required><option value="">请选择已核对的新版</option>${revisions.map(t=>`<option value="${esc(t.id)}">${esc(t.data.definition.name)} · 第 ${t.data.revision} 版${t.data.status==='retired'?'（现已停用）':''}</option>`).join('')}</select></label>`:'';
     const labels={resolve:'标记已随新版处理',dismiss:'说明不采纳',reopen:'重新打开反馈'};
-    openDialog(labels[action],`<form id="wf-feedback-action" data-action="${action}"><p>${esc(d.note)}</p>${options}${textArea('处理说明','note','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">${labels[action]}</button></div></form>`);
+    caseForm(labels[action],{id:'wf-feedback-action',data:{action},notes:[note(d.note,false)],
+      fields:[...(action==='resolve'?[{kind:'select',name:'resolution_template_id',label:'已启用或曾启用的新版',required:true,placeholder:'请选择已核对的新版',
+        options:revisions.map(t=>({value:t.id,label:`${t.data.definition.name} · 第 ${t.data.revision} 版${t.data.status==='retired'?'（现已停用）':''}`}))}]:[]),
+        area('note','处理说明',1000)],submit:labels[action]},owner);
+  }
+  function feedbackManageView(owner) {
+    const d=s.feedback.data;
+    const revisions=s.templates.filter(t=>t.data.definition.code===d.template_code&&t.data.revision>d.template_revision&&['active','retired'].includes(t.data.status));
+    caseForm('处理流程反馈',{id:null,confirm:false,notes:[note(d.note,false),note(`这条建议来自“${d.template_name}”第 ${d.template_revision} 版。${revisions.length?'选择已启用或曾启用的新版后，可登记改版处理。':'如需采纳，请先建立并启用新版，再返回处理。'}原办理仍按提交时版本继续。`)],
+      actions:[...(revisions.length?[act('已随新版处理','feedback-resolve')]:[]),act('不采纳并说明','feedback-dismiss')]},owner);
+  }
+  function feedbackCreateForm() {
+    caseForm('反馈流程模板',{id:'wf-feedback-create',notes:[note('反馈会保留在当前流程版本，不会自动修改已在办的事项。请写明实际遇到的问题，不要填写密码。')],
+      fields:[{kind:'select',name:'category',label:'建议类型',options:[['missing_step','缺少步骤'],['material','材料要求'],['wording','说明不清楚'],['deadline','办理期限'],['other','其他']].map(([value,label])=>({value,label}))},
+        area('note','实际问题与建议',1000,{minLength:5})],testCheck:!realData,submit:'保存改版反馈',actions:[backButton]});
+  }
+  function uploadForm(key) {
+    caseForm('上传办理原件',{id:'wf-upload',data:{material:key},notes:[note(s.case.data.definition.materials.find(m=>m.key===key).label,false)],
+      fields:[{kind:'file',name:'file',label:'选择原件',required:true,accept:'.txt,.pdf,.png,.jpg,.jpeg,.docx'},
+        {kind:'note',text:'每份不超过 8 MB，支持文本、普通文档、图片和 PDF。替换后保留旧原件，并重新检查相关步骤；已更新台账的结果不会被撤销。'},
+        area('reason','上传或替换原因',1000)],submit:'保存原件并检查',actions:[backButton],documentCheck:caseDocument()});
+  }
+  function deadlineForm(step) {
+    caseForm('调整办理期限',{id:'wf-deadline',data:{step},fields:[{kind:'input',name:'due',label:'新的办理期限',type:'date',required:true,value:s.case.data.steps[step].due},area('reason','调整原因',1000)],
+      submit:'保存办理期限',documentCheck:caseDocument()});
+  }
+  async function materialsForm(owner=startDetail()) {
+    const record=s.case,spec=record.data.definition;
+    if(!openDetail(owner,'补充或修改材料','<p role="status">正在读取材料选项，请稍候。</p>'))return;
+    let choices;
+    try{choices=await materialChoices(spec,owner,record.data.materials);}
+    catch(error){if(detailIsCurrent(owner)){$('#dialog-body').innerHTML='<p role="status">材料选项未读取，请检查连接后重新打开补充材料。</p>';notice('材料选项未读取，请检查连接后重新打开补充材料。',true);}return;}
+    if(!choices||!detailIsCurrent(owner)||s.case!==record)return;
+    mountDialog('workflow-case-form',{id:'wf-materials',notes:[note('变更材料会使相关步骤及后续确认失效，请核对后重新办理。')],
+      fields:[{kind:'materials',materials:spec.materials,values:record.data.materials,subjectId:record.data.binding?.id||'',...choices},area('reason','补充或修改原因',1000)],
+      actions:[backButton],confirm:true,testCheck:false,submit:'保存材料并重新检查',documentCheck:caseDocument()});
+  }
+  const incidentActionLabels={retry:'登记重试请求',takeover:'转人工接管',resolve:'标记已解决',reopen:'重新打开异常'};
+  function incidentActions(data){
+    const options=data.status==='resolved'?['reopen']:data.status==='human_takeover'?['retry','resolve']:['retry','takeover','resolve'];
+    return options.filter(action=>action!=='retry'||data.attempts.length<data.attempt_limit);
   }
   async function showCaseBase(id,owner=null) {
     const path='/api/workflows/'+(owner?.domain||s.domain)+'/cases/'+encodeURIComponent(id);
@@ -544,15 +571,7 @@ const WorkflowUI = (() => {
     if(!mountDialog('workflow-case',caseView()))return false;
     s.caseMount={};return true;
   }
-  function caseActionBase(action,step=null) {
-    const d=s.case.data, title=step?d.definition.steps.find(t=>t.key===step).title:d.title;
-    openDialog(actionNames[action],`<form id="wf-action" data-action="${action}" data-step="${esc(step||'')}"><p>${esc(title)}</p>${action==='reopen_step'?'<p class="note-block">本步和依赖它的后续步骤将退回待办理，此前结果保留在历史中。</p>':''}${action==='close'?'<p class="note-block">结案前会检查材料和每一步结果。原件及实际业务台账仍需另行核对。</p>':''}${textArea('本次说明或原因','note','','required minlength="2" maxlength="1000"')}${action==='complete_step'?textArea('办理结果依据（人工核对记录）','evidence','','required minlength="2" maxlength="2000" placeholder="记录实际核对的凭据编号、时间和结果；不要填写密码或把未办理事项写成已完成。"'):''}${confirmCheck}<div class="form-footer"><button class="primary">${actionNames[action]}</button>${btn('返回办理记录','back')}</div></form>`);
-  }
-  const incidentActionLabels={retry:'登记重试请求',takeover:'转人工接管',resolve:'标记已解决',reopen:'重新打开异常'};
-  function incidentActions(data){
-    const options=data.status==='resolved'?['reopen']:data.status==='human_takeover'?['retry','resolve']:['retry','takeover','resolve'];
-    return options.filter(action=>action!=='retry'||data.attempts.length<data.attempt_limit);
-  }
+
   function incidentPanel(incidents) {
     const canHandle=['active','paused'].includes(s.case.data.status);
     return {canHandle,rows:incidents.map(row=>{
@@ -570,13 +589,21 @@ const WorkflowUI = (() => {
     const d=row.data;
     const options=incidentActions(d);
     if(requestedAction&&!options.includes(requestedAction)){notice('处理动作已不适用，请重新打开原异常核对。',true);return;}
-    openDialog('处理异常',`<form id="wf-incident-action" data-incident="${esc(row.id)}" data-case-version="${esc(s.case.version)}"><p class="note-block">${esc(d.note)} · 当前状态：${esc(incidentStates[d.status]||d.status)}</p><p>请对照当前办理材料和处理结果核对原异常。保存只记录本次处理依据，原始异常与重试次数继续保留。</p><label>处理动作<select name="action" required><option value="">请选择处理动作</option>${options.map(action=>`<option value="${action}"${action===requestedAction?' selected':''}>${incidentActionLabels[action]}</option>`).join('')}</select></label>${textArea('处理说明','note','','required minlength="2" maxlength="2000"')}${textArea('结果依据（解决时必填）','evidence','','maxlength="2000" placeholder="仅记录人工核对依据；不要填写密码。"')}<label class="check"><input type="checkbox" name="confirmed" required>本人已对照当前办理记录和材料，核对本次处理结果。</label><div class="form-footer"><button class="primary">确认处理</button>${btn('返回办理记录','back')}</div></form>`);
+    caseForm('处理异常',{id:'wf-incident-action',data:{incident:row.id,'case-version':String(s.case.version)},
+      notes:[note(`${d.note} · 当前状态：${incidentStates[d.status]||d.status}`),note('请对照当前办理材料和处理结果核对原异常。保存只记录本次处理依据，原始异常与重试次数继续保留。',false)],
+      fields:[{kind:'select',name:'action',label:'处理动作',required:true,placeholder:'请选择处理动作',value:requestedAction||'',options:options.map(action=>({value:action,label:incidentActionLabels[action]}))},
+        area('note','处理说明',2000),{kind:'textarea',name:'evidence',label:'结果依据（解决时必填）',maxLength:2000,placeholder:'仅记录人工核对依据；不要填写密码。'}],
+      confirm:'本人已对照当前办理记录和材料，核对本次处理结果。',submit:'确认处理',actions:[backButton]});
   }
   function incidentCreateForm() {
     if(!['active','paused'].includes(s.case.data.status)){notice('请先重新打开办理记录，再登记异常。',true);return;}
     const d=s.case.data;
-    openDialog('登记流程异常',`<form id="wf-incident-create"><p class="note-block">登记失败或阻塞后，系统只保留审计记录。不会自动重试或执行外部业务动作。</p><label>异常类型<select name="kind"><option value="failure">执行失败</option><option value="blocked">流程阻塞</option><option value="manual_takeover">需要人工接管</option></select></label><label>关联步骤（可选）<select name="step"><option value="">不指定步骤</option>${d.definition.steps.map(step=>`<option value="${esc(step.key)}">${esc(step.title)}</option>`).join('')}</select></label>${textArea('异常说明','note','','required minlength="2" maxlength="2000"')}${confirmCheck}<div class="form-footer"><button class="primary">保存异常</button>${btn('返回办理记录','back')}</div></form>`);
+    caseForm('登记流程异常',{id:'wf-incident-create',notes:[note('登记失败或阻塞后，系统只保留审计记录。不会自动重试或执行外部业务动作。')],
+      fields:[{kind:'select',name:'kind',label:'异常类型',options:[['failure','执行失败'],['blocked','流程阻塞'],['manual_takeover','需要人工接管']].map(([value,label])=>({value,label}))},
+        {kind:'select',name:'step',label:'关联步骤（可选）',placeholder:'不指定步骤',options:d.definition.steps.map(step=>({value:step.key,label:step.title}))},
+        area('note','异常说明',2000)],submit:'保存异常',actions:[backButton]});
   }
+
   function writeError(message){const error=new Error(message);error.workflowPublic=true;return error;}
   async function workflowWrite(owner,path,options){
     let response,row;
@@ -652,17 +679,14 @@ const WorkflowUI = (() => {
         if(!row)throw new Error('异常记录已变化，请重新打开流程。');
         incidentActionForm(row,button.dataset.operation);
       }
-      if(action==='feedback-new')openDialog('反馈流程模板',`<form id="wf-feedback-create"><p class="note-block">反馈会保留在当前流程版本，不会自动修改已在办的事项。请写明实际遇到的问题，不要填写密码。</p><label>建议类型<select name="category"><option value="missing_step">缺少步骤</option><option value="material">材料要求</option><option value="wording">说明不清楚</option><option value="deadline">办理期限</option><option value="other">其他</option></select></label>${textArea('实际问题与建议','note','','required minlength="5" maxlength="1000"')}${testCheck}${confirmCheck}<div class="form-footer"><button class="primary">保存改版反馈</button>${btn('返回办理记录','back')}</div></form>`);
+      if(action==='feedback-new')feedbackCreateForm();
       if(action==='feedback-manage'){
         const origin=button.closest('#wf-feedback')?s.case?.id||null:null;
         pendingDetail(readOwner,'正在读取流程反馈');
         const feedback=await workflowJSON(readOwner,'/api/workflows/'+readOwner.domain+'/feedback/'+encodeURIComponent(value));
         if(!detailIsCurrent(readOwner))return;
         s.feedbackOrigin=origin;s.feedback=feedback;
-        const d=s.feedback.data;
-        const revisions=s.templates.filter(t=>t.data.definition.code===d.template_code&&t.data.revision>d.template_revision&&['active','retired'].includes(t.data.status));
-        const openDialog=(title,html)=>openDetail(readOwner,title,html);
-        openDialog('处理流程反馈',`<p>${esc(d.note)}</p><p class="note-block">这条建议来自“${esc(d.template_name)}”第 ${d.template_revision} 版。${revisions.length?'选择已启用或曾启用的新版后，可登记改版处理。':'如需采纳，请先建立并启用新版，再返回处理。'}原办理仍按提交时版本继续。</p><div class="form-footer">${revisions.length?btn('已随新版处理','feedback-resolve'):''}${btn('不采纳并说明','feedback-dismiss')}</div>`);
+        feedbackManageView(readOwner);
       }
       if(action==='feedback-resolve')feedbackActionForm('resolve');
       if(action==='feedback-dismiss')feedbackActionForm('dismiss');
@@ -729,9 +753,9 @@ const WorkflowUI = (() => {
       if(action==='reopen-step')caseAction('reopen_step',value);
       if(action==='case-action')caseAction(value);
       if(action==='binding')await bindingForm(readOwner);
-      if(action==='upload')openDialog('上传办理原件',`<form id="wf-upload" data-material="${esc(value)}"><p>${esc(s.case.data.definition.materials.find(m=>m.key===value).label)}</p><label>选择原件<input type="file" name="file" required accept=".txt,.pdf,.png,.jpg,.jpeg,.docx"></label><p class="small muted">每份不超过 8 MB，支持文本、普通文档、图片和 PDF。替换后保留旧原件，并重新检查相关步骤；已更新台账的结果不会被撤销。</p>${textArea('上传或替换原因','reason','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">保存原件并检查</button>${btn('返回办理记录','back')}</div></form>`);
-      if(action==='materials')openDialog('补充或修改材料',`<form id="wf-materials"><p class="note-block">变更材料会使相关步骤及后续确认失效，请核对后重新办理。</p><div class="field-grid">${materials(s.case.data.definition,s.case.data.materials)}</div>${textArea('补充或修改原因','reason','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">保存材料并重新检查</button>${btn('返回办理记录','back')}</div></form>`);
-      if(action==='deadline')openDialog('调整办理期限',`<form id="wf-deadline" data-step="${esc(value)}">${fieldInput('新的办理期限','due',s.case.data.steps[value].due,'type="date" required')}${textArea('调整原因','reason','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">保存办理期限</button></div></form>`);
+      if(action==='upload')uploadForm(value);
+      if(action==='materials')await materialsForm();
+      if(action==='deadline')deadlineForm(value);
       if(action==='case-export'){
         const id=s.case.id,domain=readOwner.domain;
         const row=await workflowJSON(readOwner,'/api/workflows/'+domain+'/cases/'+encodeURIComponent(id)+'/export');
@@ -798,8 +822,6 @@ const WorkflowUI = (() => {
         }catch(error){if(documentArchive||reviewArchive)throw new Error(documentError);throw error;
         }finally{if(button.isConnected)button.textContent=archiveLabel;}
       }
-      if(action==='materials'){await employeeInputs($('#wf-materials'),s.case.data.definition,s.case.data.materials);await adminSealInputs($('#wf-materials'),s.case.data.definition,s.case.data.materials);await assetRepairInputs($('#wf-materials'),s.case.data.definition,s.case.data.materials);}
-      if(['materials','upload','deadline'].includes(action))bindDocumentForm($('#wf-'+action));
     } catch(e){
       if(readOwner){
         if(!detailIsCurrent(readOwner))return;
@@ -811,7 +833,7 @@ const WorkflowUI = (() => {
   });
   document.addEventListener('close',event=>{
     if(event.target?.id!=='detail'||event.target.open||typeof window==='undefined')return;
-    ['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case','workflow-case'].forEach(page=>window.ErpReact?.unmount(page));
+    ['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case','workflow-case','workflow-case-form'].forEach(page=>window.ErpReact?.unmount(page));
     s.caseMount=null;
   },true);
   document.addEventListener('submit',async event=>{
@@ -925,28 +947,29 @@ const WorkflowUI = (() => {
   }
   function caseAction(action,step=null){
     if(action==='close'&&s.closeout?.unresolved_incident_count){notice('还有异常未解决。请在“异常与恢复”中核对当前记录、填写处理依据并确认解决后再结案。',true);return;}
-    caseActionBase(action,step);
-    if(action==='close')$('#wf-action .note-block').textContent='结案前会检查材料、原件完整性、步骤结果、未解决异常和关联台账。系统检查不能代替你核对文件内容。';
-    if(action==='cancel'&&Object.values(s.case.data.steps).some(step=>step.result?.business))$('#wf-action').insertAdjacentHTML('afterbegin','<p class="note-block">取消只会停止后续办理，不会撤销已经保存的员工或资产状态；历史结果继续保留。</p>');
-    if(action==='cancel'&&s.domain==='admin'&&adminRepair(s.case.data.definition))$('#wf-action > .note-block').textContent='取消只停止本流程，不撤销已登记的送修、维修结果或原保管责任。未完成维修请回原资产核对处理，历史依据继续保留。';
-    else if(action==='cancel'&&s.case.business_check)$('#wf-action > .note-block').textContent=adminInventory(s.case.data.definition)?'取消只停止本核对流程，不撤销实物记录、差异决定或盘点批次的实际结束；原资产与历史依据继续保留。':adminMeeting(s.case.data.definition)?'取消只停止本核对流程，不撤销纪要、实际决议结果或会议归档；历史依据继续保留。':adminRenewal(s.case.data.definition)?'取消只停止本核对流程，不撤销原台账的本人决定、实际续办或停用结果；所选周期及核对历史继续保留。':adminPurchase(s.case.data.definition)?'取消只停止本核对流程，不撤销采购批准、订单、验收、入库、付款或归档；原台账与历史依据继续保留。':s.domain==='admin'?'取消只停止本流程，不撤销原文件档案、用印结果或已发生的借还记录；历史依据继续保留。':'取消只停止本流程，不撤销原合同、报销、往来或已发生的业务结果；历史依据继续保留。';
-    const definition=s.case.data.definition.steps.find(s=>s.key===step);
+    const r=s.case,d=r.data,spec=d.definition,definition=spec.steps.find(t=>t.key===step);
+    let title=actionNames[action],submit=actionNames[action],noteLimit=1000;
+    const notes=[note(step?definition.title:d.title,false)];
+    if(action==='reopen_step')notes.push(note('本步和依赖它的后续步骤将退回待办理，此前结果保留在历史中。'));
+    if(action==='close')notes.push(note('结案前会检查材料、原件完整性、步骤结果、未解决异常和关联台账。系统检查不能代替你核对文件内容。'));
+    if(action==='cancel'&&Object.values(d.steps).some(item=>item.result?.business))
+      notes.unshift(note(s.domain==='admin'&&adminRepair(spec)?'取消只停止本流程，不撤销已登记的送修、维修结果或原保管责任。未完成维修请回原资产核对处理，历史依据继续保留。'
+        :!r.business_check?'取消只会停止后续办理，不会撤销已经保存的员工或资产状态；历史结果继续保留。'
+        :adminInventory(spec)?'取消只停止本核对流程，不撤销实物记录、差异决定或盘点批次的实际结束；原资产与历史依据继续保留。':adminMeeting(spec)?'取消只停止本核对流程，不撤销纪要、实际决议结果或会议归档；历史依据继续保留。':adminRenewal(spec)?'取消只停止本核对流程，不撤销原台账的本人决定、实际续办或停用结果；所选周期及核对历史继续保留。':adminPurchase(spec)?'取消只停止本核对流程，不撤销采购批准、订单、验收、入库、付款或归档；原台账与历史依据继续保留。':s.domain==='admin'?'取消只停止本流程，不撤销原文件档案、用印结果或已发生的借还记录；历史依据继续保留。':'取消只停止本流程，不撤销原合同、报销、往来或已发生的业务结果；历史依据继续保留。'));
     if(action==='complete_step'&&definition&&(definition.action||'record')!=='record'){
-      $('#dialog-title').textContent='核对并更新台账';
-      $('#wf-action').insertAdjacentHTML('afterbegin',`<p class="note-block">确认后将${esc(businessNames[definition.action])}，对象为“${esc(s.case.data.binding?.label||'未关联')}”。不会代办线下或外部操作，保存后的业务结果不能直接撤销。</p>`);
-      $('#wf-action button.primary').textContent='确认并更新台账';
-      if(peoplePayroll(s.case.data.definition)){
-        $('#dialog-title').textContent='核对并保存工资资料';
-        $('#wf-action button.primary').textContent='确认并保存本步';
-        $('#wf-action [name="note"]').maxLength=500;
+      const label=d.binding?.label;
+      let text=`确认后将${businessNames[definition.action]}，对象为“${label||'未关联'}”。不会代办线下或外部操作，保存后的业务结果不能直接撤销。`;
+      title='核对并更新台账';submit='确认并更新台账';
+      if(peoplePayroll(spec)){title='核对并保存工资资料';submit='确认并保存本步';noteLimit=500;}
+      else if(r.business_check){
+        title='核对实际业务结果';submit='确认已核对';
+        text=s.domain==='legal'&&legalReview(spec)?`请对照“${label}”的原文和已保存的审查结果，核对本步依据。确认后只保存核对记录，不会替你定稿或签署。`:s.domain==='legal'&&legalDocument(spec)?`请对照“${label}”的完整文稿、本人定稿与已签文件，核对本步实际结果。确认后只保存本次核对依据，不会替你定稿、签署、付款或办结履约。`:adminMeeting(spec)?`请对照“${label}”的本版纪要和本轮实际记录。确认后只保存核对依据，不代办纪要确认、结果验收或会议归档。`:adminRenewal(spec)?`请对照“${label}”第 ${d.binding.period_no} 轮的台账和实际原件。确认后只保存核对依据，不替你决定、不付款，也不会登记下一轮结果。`:adminPurchase(spec)?`请对照“${label}”的采购明细、实际办理结果和原件。确认后只保存核对依据，不重复批准、下单、验收、入库或付款。`:adminInventory(spec)?`请对照“${label}”本批盘点的范围、逐件实物记录、各次差异决定及对应原件，核对本步实际结果。确认后只保存本人核对记录，不修改原资产，也不代替实物盘点或批准。`:s.domain==='admin'?`请核对“${label}”的文件版本、原件和适用的用印台账。确认后只保存核对依据，不代办批准、线下盖章或编号归档。`:`请核对“${label}”的实际结果及原件。确认后保存本次核对依据，不代办签署、付款、履约或结清。`;
       }
-      if(s.case.business_check&&!peoplePayroll(s.case.data.definition)){
-        $('#dialog-title').textContent='核对实际业务结果';
-        $('#wf-action > .note-block').textContent=s.domain==='legal'&&legalReview(s.case.data.definition)?`请对照“${s.case.data.binding.label}”的原文和已保存的审查结果，核对本步依据。确认后只保存核对记录，不会替你定稿或签署。`:s.domain==='legal'&&legalDocument(s.case.data.definition)?`请对照“${s.case.data.binding.label}”的完整文稿、本人定稿与已签文件，核对本步实际结果。确认后只保存本次核对依据，不会替你定稿、签署、付款或办结履约。`:adminMeeting(s.case.data.definition)?`请对照“${s.case.data.binding.label}”的本版纪要和本轮实际记录。确认后只保存核对依据，不代办纪要确认、结果验收或会议归档。`:adminRenewal(s.case.data.definition)?`请对照“${s.case.data.binding.label}”第 ${s.case.data.binding.period_no} 轮的台账和实际原件。确认后只保存核对依据，不替你决定、不付款，也不会登记下一轮结果。`:adminPurchase(s.case.data.definition)?`请对照“${s.case.data.binding.label}”的采购明细、实际办理结果和原件。确认后只保存核对依据，不重复批准、下单、验收、入库或付款。`:adminInventory(s.case.data.definition)?`请对照“${s.case.data.binding.label}”本批盘点的范围、逐件实物记录、各次差异决定及对应原件，核对本步实际结果。确认后只保存本人核对记录，不修改原资产，也不代替实物盘点或批准。`:s.domain==='admin'?`请核对“${s.case.data.binding.label}”的文件版本、原件和适用的用印台账。确认后只保存核对依据，不代办批准、线下盖章或编号归档。`:`请核对“${s.case.data.binding.label}”的实际结果及原件。确认后保存本次核对依据，不代办签署、付款、履约或结清。`;
-        $('#wf-action button.primary').textContent='确认已核对';
-      }
+      notes.unshift(note(text));
     }
-    bindDocumentForm($('#wf-action'));
+    caseForm(title,{id:'wf-action',data:{action,step:step||''},notes,
+      fields:[area('note','本次说明或原因',noteLimit),...(action==='complete_step'?[area('evidence','办理结果依据（人工核对记录）',2000,{placeholder:'记录实际核对的凭据编号、时间和结果；不要填写密码或把未办理事项写成已完成。'})]:[])],
+      submit,actions:[backButton],documentCheck:caseDocument()});
   }
   document.addEventListener('input',event=>{const form=event.target.closest('form[id^="wf-"]');if(form&&!form._wfSubmitting)delete form._key;});
   async function enterWorkflow(domain){
