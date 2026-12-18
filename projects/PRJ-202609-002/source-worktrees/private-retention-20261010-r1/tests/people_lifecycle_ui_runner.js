@@ -11,7 +11,7 @@ const intro=region(),sidebar=region(),footer=region(),note=region(),primary=regi
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rows=['probation','assignment','labor'].map(k=>({id:k+':synthetic-native',kind:'people_lifecycle',lifecycle_kind:k,
   label:'合成员工 <svg>',code:'SYNTH',status_label:'待核对'}));
-const context={console,state,esc:escape,confirmCheck:'<input name="confirmed" type="checkbox">',testCheck:'',statuses:{},
+const context={console,state,esc:escape,realData:false,confirmCheck:'<input name="confirmed" type="checkbox">',testCheck:'',statuses:{},
   crypto:{randomUUID:()=> 'synthetic-command'},structuredClone,Blob,URL,setTimeout,
   $:selector=>({'#detail':detail,'#workspace':{hidden:false},'#wf-action':form,'#wf-create':form,'#dialog-title':title,
     '#wf-action > .note-block':note,'#wf-action .note-block':note,'#wf-action button.primary':primary}[selector]||null),
@@ -25,7 +25,7 @@ const context={console,state,esc:escape,confirmCheck:'<input name="confirmed" ty
   refresh:async()=>{},notice(){},showLogin(){},heading(){},
   openDialog(dialogTitle,html){dialogs.push({title:dialogTitle,html});form.html=html;}}
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,enhanceCase,caseAction,matchingSubjects,subjectSelect,enhanceNewCase,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,enhanceCase,caseAction,matchingSubjects,subjectSelect,newCaseProps,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
 const helper=context.lifeHelpers;
 const spec={code:'B-08-'+kind.toUpperCase(),materials:[],steps:['prepare','decision','effective','follow'].map(key=>({
   key,title:'合成人力核对 '+key,action:'people.lifecycle_'+key}))};
@@ -43,11 +43,13 @@ helper.s.closeout={archive_ready:false,unresolved_incident_count:0};
     const html=helper.subjectSelect(selected,'',spec);
     assert(html.includes('请选择本次人力办理事项'));assert(html.includes('合成员工 &lt;svg&gt;'));assert(!html.includes('<svg>'));assert(!html.includes('原生'));
   }else if(scenario==='create'){
-    await helper.enhanceNewCase();assert.deepEqual(reads,['/api/workflows/people/lifecycle-subjects']);
-    assert(form.html.includes(kind+':synthetic-native'));
-    for(const other of ['probation','assignment','labor'].filter(k=>k!==kind))assert(!form.html.includes('value="'+other+':'));
-    assert(form.html.includes('不批准转正'));assert(form.html.includes('不修改岗位'));assert(form.html.includes('不签署合同'));
-    assert(!form.html.includes('本流程会更新所选对象'));
+    // The new-case form is the React page workflow-new-case; the host hands it these props.
+    const result=await helper.newCaseProps(helper.s.template);assert.deepEqual(reads,['/api/workflows/people/lifecycle-subjects']);
+    const values=result.subject.options.map(option=>option.value);
+    assert(values.includes(kind+':synthetic-native'));
+    for(const other of ['probation','assignment','labor'].filter(k=>k!==kind))assert(!values.some(value=>value.startsWith(other+':')));
+    assert(result.note.includes('不批准转正'));assert(result.note.includes('不修改岗位'));assert(result.note.includes('不签署合同'));
+    assert(!result.note.includes('本流程会更新所选对象'));
   }else if(scenario==='sidebar'){
     helper.enhanceCase();assert(sidebar.html.includes('人力办理与原件'));
     assert(sidebar.html.includes('data-wf="people-lifecycle-source"'));assert(sidebar.html.includes('不批准转正'));

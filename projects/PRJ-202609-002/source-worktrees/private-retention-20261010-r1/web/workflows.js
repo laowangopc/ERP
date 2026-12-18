@@ -172,28 +172,26 @@ const WorkflowUI = (() => {
     openDialog(mode==='edit'?'修改流程草稿':'建立流程草稿','','workflows');
     mountDialog('workflow-template-editor',{mode,spec,actions,linked:['finance','legal'].includes(s.domain)||adminPurchase(spec)});
   }
-  function newCaseBase(id,owner=null) {
-    const openDialog=(title,html)=>owner?openDetail(owner,title,html):showDialog(title,html);
-    const active=s.templates.filter(t=>t.data.status==='active');
-    if(!active.length){s.tab='templates';paint();notice('请先核对并启用一个流程模板，再开始办理。');return;}
-    const t=active.find(t=>t.id===id)||active[0];s.template=t;
-    openDialog('新建办理',`<form id="wf-create"><label>适用模板<select id="wf-case-template">${active.map(a=>`<option value="${a.id}" ${a.id===t.id?'selected':''}>${esc(a.data.definition.name)} · 第 ${a.data.revision} 版</option>`).join('')}</select></label>${fieldInput('本次事项名称','title','','required minlength="2" maxlength="160" placeholder="例如：九月办公电脑采购"')}<p class="small muted">材料可以先留空，保存后会显示待补项。切换模板会重新开始填写。</p><div class="field-grid">${materials(t.data.definition)}</div>${testCheck}<div class="form-footer"><button class="primary">建立办理记录</button></div></form>`);
-    if(s.domain==='legal'&&legalEvidence(t.data.definition))$('#wf-create')._documentContext={domain:s.domain,template_id:t.id,template_version:t.version};
+  // One source for 办理对象 choices: the React new-case form gets them as data, the
+  // rebind and recurring forms as HTML (subjectSelect).
+  function subjectChoices(rows,selected='',spec=null) {
+    const person=s.domain==='people'&&(peoplePayroll(spec)||peopleLifecycle(spec));
+    const placeholder=s.domain==='people'&&peoplePayroll(spec)?'请选择本次工资资料批次':s.domain==='people'&&peopleLifecycle(spec)?'请选择本次人力办理事项':s.domain==='legal'?(spec&&legalReview(spec)?'请选择本次审查的合同':spec&&legalDocument(spec)?'请选择本次文稿对应的合同':'请选择已核对的履约合同'):s.domain==='finance'?'请选择对应财务事项':s.domain==='admin'&&spec&&adminInventory(spec)?'请选择本次资产盘点批次':s.domain==='admin'&&spec&&adminMeeting(spec)?'请选择有原件留存的会议':s.domain==='admin'&&spec&&adminRenewal(spec)?'请选择期限台账中的具体办理周期':s.domain==='admin'&&spec&&adminPurchase(spec)?'请选择已登记需求明细的采购':s.domain==='admin'&&rows.length&&rows.every(r=>r.kind==='document_archive')?'请选择专用文件档案':'请选择已有员工或行政记录';
+    return {placeholder,selected,options:rows.map(r=>({value:r.id,label:(r.label??'')+' · '+codeLabel(r)+' · '+(person?(r.status_label||'待核对'):r.status_label||(r.status==='active'&&s.domain==='people'?'在职':statuses[r.status]||'待核对'))}))};
   }
   function subjectSelect(rows,selected='',spec=null) {
-    if(s.domain==='people'&&peoplePayroll(spec))return `<label>办理对象<select name="subject_id" aria-label="办理对象" required><option value="">请选择本次工资资料批次</option>${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.label)} · ${esc(codeLabel(r))} · ${esc(r.status_label||'待核对')}</option>`).join('')}</select></label>`;
-    if(s.domain==='people'&&peopleLifecycle(spec))return `<label>办理对象<select name="subject_id" aria-label="办理对象" required><option value="">请选择本次人力办理事项</option>${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.label)} · ${esc(codeLabel(r))} · ${esc(r.status_label||'待核对')}</option>`).join('')}</select></label>`;
-    return `<label>办理对象<select name="subject_id" aria-label="办理对象" required><option value="">${s.domain==='legal'?(spec&&legalReview(spec)?'请选择本次审查的合同':spec&&legalDocument(spec)?'请选择本次文稿对应的合同':'请选择已核对的履约合同'):s.domain==='finance'?'请选择对应财务事项':s.domain==='admin'&&spec&&adminInventory(spec)?'请选择本次资产盘点批次':s.domain==='admin'&&spec&&adminMeeting(spec)?'请选择有原件留存的会议':s.domain==='admin'&&spec&&adminRenewal(spec)?'请选择期限台账中的具体办理周期':s.domain==='admin'&&spec&&adminPurchase(spec)?'请选择已登记需求明细的采购':s.domain==='admin'&&rows.length&&rows.every(r=>r.kind==='document_archive')?'请选择专用文件档案':'请选择已有员工或行政记录'}</option>${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.label)} · ${esc(codeLabel(r))} · ${esc(r.status_label||(r.status==='active'&&s.domain==='people'?'在职':statuses[r.status]||'待核对'))}</option>`).join('')}</select></label>`;
+    const choice=subjectChoices(rows,selected,spec);
+    return `<label>办理对象<select name="subject_id" aria-label="办理对象" required><option value="">${esc(choice.placeholder)}</option>${choice.options.map(o=>`<option value="${esc(o.value)}" ${o.value===selected?'selected':''}>${esc(o.label)}</option>`).join('')}</select></label>`;
   }
   const codeLabel = row => row.code || row.id;
   function bindDocumentForm(form) {
     if(form&&s.domain==='legal'&&s.case&&legalEvidence(s.case.data.definition))form._documentContext={domain:s.domain,case_id:s.case.id,version:s.case.version,fingerprint:s.case.business_check?.fingerprint};
   }
   function documentFormIsCurrent(form) {
-    const owner=form._documentContext;
+    const owner=form._documentContext||(form.dataset?.docTemplate?{domain:form.dataset.docDomain,template_id:form.dataset.docTemplate,template_version:form.dataset.docVersion}:null);
     if(!owner)return true;
     if(state.page!=='workflows'||s.domain!==owner.domain)return false;
-    if(owner.template_id)return s.template?.id===owner.template_id&&s.template.version===owner.template_version;
+    if(owner.template_id)return s.template?.id===owner.template_id&&String(s.template.version)===String(owner.template_version);
     return s.case?.id===owner.case_id&&s.case.version===owner.version&&s.case.business_check?.fingerprint===owner.fingerprint;
   }
   async function bindingForm(owner=startDetail()) {
@@ -206,13 +204,41 @@ const WorkflowUI = (() => {
     openDialog(review?'重新选择审查合同':document?'重新选择文稿':'重新核对关联台账',`<form id="wf-binding">${subjectSelect(matchingSubjects(rows,spec),selected,spec)}<p class="note-block">${review?'改选合同后需重新完成四步审查核对，原合同与旧核对记录继续保留；不会替你定稿或签署。':document?'改选文稿后需重新完成五步核对，原合同与旧核对记录继续保留；不会替你定稿、签署、付款或办结履约。':adminRenewal(spec)?'明确选择本次要核对的周期。改选后须重新逐步核对，旧周期和旧核对记录继续保留；不会撤销原台账实际办理结果。':'关联对象或资料有变化时，已记录的人工确认需重新办理。已更新台账的步骤不能通过此操作撤销。'}</p>${textArea('重新核对原因','reason','','required minlength="2" maxlength="1000"')}${confirmCheck}<div class="form-footer"><button class="primary">确认关联当前记录</button>${btn('返回办理记录','back')}</div></form>`);
     bindDocumentForm($('#wf-binding'));
   }
-  async function enhanceNewCase(owner=null) {
-    const spec=s.template.data.definition;
-    if(!spec.steps.some(step=>(step.action||'record')!=='record'))return;
-    const form=$('#wf-create'), domain=s.domain, id=s.template.id;
-    const rows=await api(subjectsPath(domain,spec));
-    if(!form?.isConnected||s.domain!==domain||s.template?.id!==id||owner&&!detailIsCurrent(owner))return;
-    form.insertAdjacentHTML('afterbegin',subjectSelect(matchingSubjects(rows,spec),'',spec)+`<p class="note-block">${lifecycleReadOnlyCopy(spec)|| (s.domain==='legal'?(legalReview(spec)?'本流程按四步核对合同内容、审阅意见、修订和本人定稿；不会替你定稿或签署。签署与履约另行办理。':legalDocument(spec)?'本流程按五步核对文稿、本人定稿、实际签署登记、已签文件与交接资料；不会替你定稿、签署、付款或办结履约。':'本流程核对合同台账与履约原件，不代替签署、付款或续约。'):s.domain==='finance'?'本流程核对所选财务事项的实际结果，不代替批准、付款、签收或结清。':adminDocument(spec)?'选择专用文件档案。需要用印时另选用印申请；批准、盖章、归档仍在原台账办理。':adminMeeting(spec)?'选择有原件留存的会议。先在原会议完成确认、跟进、验收和归档，再逐步返回核对；本流程不会重复执行这些动作。':adminRenewal(spec)?'选择期限台账的具体办理周期，先在原台账办理，再逐步返回核对。本流程不付款、不通知服务商，也不会用新一轮覆盖旧轮核对记录。':adminPurchase(spec)?'选择已登记需求明细的采购。批准、实际下单、验收入库、付款和归档仍在对应台账办理；这里只核对已发生的结果，不重复执行。':adminInventory(spec)?'选择本次盘点批次。实物核对和本人差异决定仍在原台账办理；这里只逐步核对已有记录和原件，不修改原资产。':'本流程会更新所选对象。确认每一步前请核对办理凭据。')}</p>`);
+  function newCaseNote(spec){
+    return lifecycleReadOnlyCopy(spec)|| (s.domain==='legal'?(legalReview(spec)?'本流程按四步核对合同内容、审阅意见、修订和本人定稿；不会替你定稿或签署。签署与履约另行办理。':legalDocument(spec)?'本流程按五步核对文稿、本人定稿、实际签署登记、已签文件与交接资料；不会替你定稿、签署、付款或办结履约。':'本流程核对合同台账与履约原件，不代替签署、付款或续约。'):s.domain==='finance'?'本流程核对所选财务事项的实际结果，不代替批准、付款、签收或结清。':adminDocument(spec)?'选择专用文件档案。需要用印时另选用印申请；批准、盖章、归档仍在原台账办理。':adminMeeting(spec)?'选择有原件留存的会议。先在原会议完成确认、跟进、验收和归档，再逐步返回核对；本流程不会重复执行这些动作。':adminRenewal(spec)?'选择期限台账的具体办理周期，先在原台账办理，再逐步返回核对。本流程不付款、不通知服务商，也不会用新一轮覆盖旧轮核对记录。':adminPurchase(spec)?'选择已登记需求明细的采购。批准、实际下单、验收入库、付款和归档仍在对应台账办理；这里只核对已发生的结果，不重复执行。':adminInventory(spec)?'选择本次盘点批次。实物核对和本人差异决定仍在原台账办理；这里只逐步核对已有记录和原件，不修改原资产。':'本流程会更新所选对象。确认每一步前请核对办理凭据。');
+  }
+  // Everything the React new-case form needs, read for one template. Throws when a read fails.
+  async function newCaseProps(t,owner=null){
+    const spec=t.data.definition,domain=s.domain;
+    const writable=m=>m&&m.kind!=='file';
+    const needsSubject=spec.steps.some(step=>(step.action||'record')!=='record');
+    const loanKeys=[...new Set(spec.steps.filter(step=>step.action==='admin.loan').map(step=>step.action_input))].filter(key=>writable(spec.materials.find(m=>m.key===key)));
+    const sealed=adminDocument(spec)&&writable(spec.materials.find(m=>m.key==='seal_id'));
+    const [rows,people,seals]=await Promise.all([needsSubject?api(subjectsPath(domain,spec)):null,loanKeys.length?api('/api/workflows/'+domain+'/eligible-people'):null,sealed?api('/api/admin/seals'):null]);
+    if(owner&&!detailIsCurrent(owner)||s.domain!==domain||s.template?.id!==t.id)return null;
+    const inputs={};
+    loanKeys.forEach(key=>{inputs[key]={label:spec.materials.find(m=>m.key===key).label,placeholder:'请选择在职员工',options:people.map(r=>({value:r.id,label:r.label+' · '+r.code}))};});
+    if(sealed)inputs.seal_id={label:'关联用印申请（需用印时选择）',placeholder:'先建立专用用印申请，再选择',options:seals.filter(r=>r.data?.seal_schema===1&&!['rejected','cancelled','revoked'].includes(r.data.status)).map(r=>({value:r.id,label:[r.data.title,r.data.code,r.data.document_version,r.data.status].join(' · ')}))};
+    const repair=adminRepair(spec)&&writable(spec.materials.find(m=>m.key==='approval_original'));
+    return {
+      templates:s.templates.filter(row=>row.data.status==='active').map(row=>({value:row.id,label:row.data.definition.name+' · 第 '+row.data.revision+' 版'})),
+      templateId:t.id,materials:spec.materials,inputs,testCheck:!realData,
+      subject:needsSubject?subjectChoices(matchingSubjects(rows,spec),'',spec):null,note:needsSubject?newCaseNote(spec):null,
+      repairOriginals:repair?{key:'approval_original',label:spec.materials.find(m=>m.key==='approval_original').label||'送修批准原件'}:null,
+      // Called by the React form for each chosen asset. A stale reply resolves to null; a failed
+      // read never shows the raw error.
+      loadRepairOriginals:repair?async id=>{
+        const current=()=>(!owner||detailIsCurrent(owner))&&state.page==='workflows'&&s.domain==='admin';
+        let loaded;
+        try{loaded=await api('/api/admin/assets/'+encodeURIComponent(id));}
+        catch(error){if(!current())return null;throw new Error('批准原件未读取，请检查连接并重新选择资产。');}
+        if(!current())return null;
+        if(!Array.isArray(loaded.originals)||loaded.asset?.id!==id)throw new Error('资产原件未读取完整，请回原资产核对后重新选择。');
+        return loaded.originals.filter(file=>!file.error).map(file=>({value:file.id,label:file.filename}));
+      }:undefined,
+      documentCheck:s.domain==='legal'&&legalEvidence(spec)?{domain:s.domain,templateId:t.id,templateVersion:String(t.version)}:null,
+      onTemplate:value=>{newCase(value).catch(error=>notice(error.message,true));},
+    };
   }
   async function adminSealInputs(form,spec,values={},owner=null){
     if(!adminDocument(spec)||!form?.isConnected)return;
@@ -249,16 +275,6 @@ const WorkflowUI = (() => {
     if(!Array.isArray(loaded.originals)||loaded.asset?.id!==identifier)throw new Error('资产原件未读取完整，请回原资产核对后重新选择。');
     render(loaded.originals);
   }
-  document.addEventListener('change',async event=>{
-    if(event.target.name!=='subject_id')return;
-    const form=event.target.closest('#wf-create');if(!form||!s.template||!adminRepair(s.template.data.definition))return;
-    const identifier=event.target.value||form.elements.namedItem('subject_id')?.value;
-    const generation=(form._assetRepairGeneration||0)+1,owner=form._assetRepairOwner;
-    try{await assetRepairInputs(form,s.template.data.definition,{},form._assetRepairOwner);}
-    catch(error){if(form.isConnected&&state.page==='workflows'&&s.domain==='admin'&&generation===form._assetRepairGeneration
-        &&form.elements.namedItem('subject_id')?.value===identifier&&(!owner||detailIsCurrent(owner)))
-      notice('批准原件未读取，请检查连接并重新选择资产。',true);}
-  });
   async function confirmedHistoryResponse(id, archive=false, original=null, owner=null) {
     let response;
     try{response=await fetch('/api/workflows/people/cases/'+encodeURIComponent(id)+'/confirmed-history'+(original?'/originals/'+encodeURIComponent(original):archive?'/archive':''),{cache:'no-store'});}
@@ -560,7 +576,6 @@ const WorkflowUI = (() => {
   document.addEventListener('change',async event=>{
     if(event.target.id==='wf-domain'){s.domain=event.target.value;s.case=null;s.template=null;render();}
     if(event.target.id==='wf-filter'){s.filter=event.target.value;paint();}
-    if(event.target.id==='wf-case-template'){try{await newCase(event.target.value);}catch(e){notice(e.message,true);}}
   });
   document.addEventListener('click',async event=>{
     const button=event.target.closest('button[data-wf]');if(!button)return;
@@ -759,7 +774,7 @@ const WorkflowUI = (() => {
   });
   document.addEventListener('close',event=>{
     if(event.target?.id!=='detail'||event.target.open||typeof window==='undefined')return;
-    ['workflow-template','workflow-template-editor','workflow-template-action'].forEach(page=>window.ErpReact?.unmount(page));
+    ['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case'].forEach(page=>window.ErpReact?.unmount(page));
   },true);
   document.addEventListener('submit',async event=>{
     const form=event.target;
@@ -842,17 +857,24 @@ const WorkflowUI = (() => {
     }
     bridge.mount('workflows',$('#content'),{domain:s.domain,tab:s.tab,filter:s.filter,cases:s.cases,templates:s.templates,templateReviews:s.templateReviews,catalog:s.catalog,metrics:s.metrics,recordDate:workflowRecordDate});
   }
-  async function newCase(id,owner=startDetail()){
-    if(!detailIsCurrent(owner))return;
-    newCaseBase(id,owner);const form=$('#wf-create');if(!form)return;
-    const spec=s.template.data.definition;
-    try{
-      await enhanceNewCase(owner);if(!detailIsCurrent(owner)||!form.isConnected||form!==$('#wf-create'))return;
-      await employeeInputs(form,spec,{},owner);if(!detailIsCurrent(owner)||!form.isConnected||form!==$('#wf-create'))return;
-      await adminSealInputs(form,spec,{},owner);
-      await assetRepairInputs(form,spec,{},owner);
-      return detailIsCurrent(owner)&&form.isConnected&&form===$('#wf-create')?form:null;
-    }catch(error){if(detailIsCurrent(owner))notice('办理对象未读取，请检查连接后重新打开新建办理。',true);}
+  // seed.subject preselects 办理对象 (meeting, renewal, purchase entries); seed.missing is
+  // the message when that subject cannot be chosen.
+  async function newCase(id,owner=startDetail(),seed={}){
+    if(!detailIsCurrent(owner))return false;
+    const active=s.templates.filter(t=>t.data.status==='active');
+    if(!active.length){s.tab='templates';paint();notice('请先核对并启用一个流程模板，再开始办理。');return false;}
+    const t=active.find(t=>t.id===id)||active[0];s.template=t;
+    if(!openDetail(owner,'新建办理','<p role="status">正在读取办理对象，请稍候。</p>'))return false;
+    let props;
+    try{props=await newCaseProps(t,owner);}
+    catch(error){if(detailIsCurrent(owner)){$('#dialog-body').innerHTML='<p role="status">办理对象未读取，请检查连接后重新打开新建办理。</p>';notice('办理对象未读取，请检查连接后重新打开新建办理。',true);}return false;}
+    if(!props||!detailIsCurrent(owner))return false;
+    const wanted=seed.subject!==undefined&&props.subject;
+    const available=wanted&&props.subject.options.some(o=>o.value===seed.subject);
+    if(available)props.subject.selected=seed.subject;
+    if(!mountDialog('workflow-new-case',props))return false;
+    if(wanted&&!available&&seed.missing)throw new Error(seed.missing);
+    return true;
   }
   async function showCase(id,owner=startDetail()){
     if(!pendingDetail(owner,'正在读取办理记录'))return;
@@ -923,7 +945,7 @@ const WorkflowUI = (() => {
       openDialog('相关会议核对流程',`<p>同一会议可能有多个办理记录，请选择本次需要核对的流程。</p>${cases.map(r=>`<article class="record"><div class="record-main"><p class="record-title">${esc(r.data.title)}</p><p>${esc(needsReview(r)?'会议结果待重核':caseStates[r.data.status])}</p></div>${btn('打开核对流程','case',r.id)}</article>`).join('')}`);return;
     }
     const active=s.templates.find(t=>t.data.status==='active'&&adminMeeting(t.data.definition));
-    if(active){const form=await newCase(active.id,owner);if(!form||!detailIsCurrent(owner))return;const select=$('#wf-create [name="subject_id"]');if(select)select.value=id;return;}
+    if(active){await newCase(active.id,owner,{subject:id});return;}
     openDialog('会议核对流程尚未建立',`<p>原会议记录继续保留。先查看会议全过程核对参考模板，核对并启用后，再建立本次办理；系统不会自动启用或完成流程。</p><div class="form-footer">${btn('查看会议参考模板','meeting-templates','',true)}</div>`);
   }
   async function openRenewal(id,cycleId){
@@ -936,7 +958,7 @@ const WorkflowUI = (() => {
       openDialog('该轮续期核对流程',`<p>所选周期有多个核对记录，请选择本次办理；这里不会混入其他周期。</p>${cases.map(r=>`<article class="record"><div class="record-main"><p class="record-title">${esc(r.data.title)}</p><p>第 ${esc(r.data.binding.period_no)} 轮 · ${esc(needsReview(r)?'续期结果待重核':caseStates[r.data.status])}</p></div>${btn('打开核对流程','case',r.id)}</article>`).join('')}`);return;
     }
     const active=s.templates.find(t=>t.data.status==='active'&&adminRenewal(t.data.definition));
-    if(active){const form=await newCase(active.id,owner);if(!form||!detailIsCurrent(owner))return;const select=$('#wf-create [name="subject_id"]');if(select){select.value=renewalSelection({id,cycle_id:cycleId});if(!select.value)throw new Error('所选周期暂不能选择，请检查原台账。');}return;}
+    if(active){await newCase(active.id,owner,{subject:renewalSelection({id,cycle_id:cycleId}),missing:'所选周期暂不能选择，请检查原台账。'});return;}
     openDialog('该轮续期核对流程尚未建立',`<p>原台账与该轮办理记录继续保留。先查看续期具体周期核对参考模板，核对并启用后再建立办理；系统不会自动启用或完成流程。</p><div class="form-footer">${btn('查看续期参考模板','renewal-templates','',true)}</div>`);
   }
   async function openPurchase(id){
@@ -948,7 +970,7 @@ const WorkflowUI = (() => {
       openDialog('相关采购核对流程',`<p>同一采购可能有多个核对记录，请选择本次办理；不会把其他采购的结果混入。</p>${cases.map(r=>`<article class="record"><div class="record-main"><p class="record-title">${esc(r.data.title)}</p><p>${esc(needsReview(r)?'采购结果待重核':caseStates[r.data.status])}</p></div>${btn('打开核对流程','case',r.id)}</article>`).join('')}`);return;
     }
     const active=s.templates.find(t=>t.data.status==='active'&&adminPurchase(t.data.definition));
-    if(active){const form=await newCase(active.id,owner);if(!form||!detailIsCurrent(owner))return;const select=$('#wf-create [name="subject_id"]');if(select){select.value=id;if(!select.value)throw new Error('该采购暂不能选择，请先补齐需求明细并检查原台账状态。');}return;}
+    if(active){await newCase(active.id,owner,{subject:id,missing:'该采购暂不能选择，请先补齐需求明细并检查原台账状态。'});return;}
     openDialog('采购核对流程尚未建立',`<p>原采购与依据继续保留。先查看采购全过程台账核对参考模板，核对并启用后，再建立本次办理；系统不会自动启用或完成流程。</p><div class="form-footer">${btn('查看采购参考模板','purchase-templates','',true)}</div>`);
   }
   async function openHandover(id,fromWorkflow=false,owner=startDetail()){

@@ -34,7 +34,7 @@ const context={console,esc:escape,state:{page:'workflows',csrf:'fixture-only'},s
     querySelector:selector=>({'.wf-case-intro > p:last-child':intro,'.wf-case-intro .status':status,'.wf-materials':sidebar,'#dialog-body > .form-footer':footer,'#content > p:last-child':scope}[selector]??null),querySelectorAll:()=>[]},
   openDialog:(title,body)=>{dialogTitle=title;html=body;sidebar.html='';footer.html='';note.textContent='';primary.textContent='';if(body.includes('id="wf-action"')){actionForm=new Region();actionForm.id='wf-action';actionForm.dataset={action:'complete_step',step:'review'};actionForm.values={note:'对照完整测试原件核对。',evidence:'本次测试原件与核对说明。',confirmed:'on'};}},
   api:async(url,body)=>{reads.push(url);if(body){writes.push({url,body});throw new Error('unexpected mocked business write');}
-    if(url.endsWith('/subjects')){if(scenario==='newcase-domain-change'||scenario==='rebind-domain-change')helper.s.domain='people';if(scenario==='newcase-template-change')helper.s.template={...template,id:'another-template'};if(scenario==='newcase-closed')form.isConnected=false;if(scenario==='rebind-navigation')helper.s.case={...helper.s.case,id:'another-case'};return subjects;}
+    if(url.endsWith('/subjects')){if(scenario==='newcase-domain-change'||scenario==='rebind-domain-change')helper.s.domain='people';if(scenario==='newcase-template-change')helper.s.template={...template,id:'another-template'};if(scenario==='newcase-closed')helper.s.detailGeneration++;if(scenario==='rebind-navigation')helper.s.case={...helper.s.case,id:'another-case'};return subjects;}
     if(url.endsWith('/closeout'))return{available:true,archive_supported:true,archive_ready:helper.s.case.business_check.closed_current,blockers:[],open_feedback_count:0};
     if(url.endsWith('/incidents'))return[];if(url.includes('/cases/'))return helper.s.case;
     throw new Error('Unexpected mocked read '+url);},
@@ -44,7 +44,7 @@ const source=fs.readFileSync(path.resolve(process.argv[3]),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,enhanceNewCase,newCaseBase,bindingForm,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,newCaseProps,startDetail,bindingForm,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
@@ -77,10 +77,10 @@ helper.s.template=reviewTemplate;helper.s.templates=[reviewTemplate];helper.s.ca
     const choice=helper.subjectSelect(rows,'',selected);assert(!choice.includes('<img'));
     if(kind==='contract_review'){assert(choice.includes('review:'+id));assert(choice.includes('审查'));assert(choice.includes('&lt;img'));assert(!choice.includes('履约合同'));}
   }else if(scenario.startsWith('newcase')){
-    helper.newCaseBase(reviewTemplate.id);const target=form;
-    await helper.enhanceNewCase();
-    if(scenario==='newcase'){assert(target.html.includes('review:'+id));assert(target.html.includes('四步'));assert(!target.html.includes('五步'));assert(target.html.includes('不会替你定稿'));assert(!target.html.includes('FULFILLMENT'));}
-    else assert.equal(target.html,'');
+    // The new-case form is the React page workflow-new-case; the host hands it these props.
+    helper.s.template=reviewTemplate;const result=await helper.newCaseProps(reviewTemplate,helper.startDetail());
+    if(scenario==='newcase'){const text=JSON.stringify(result);assert(result.subject.options.some(o=>o.value==='review:'+id));assert(result.note.includes('四步'));assert(!result.note.includes('五步'));assert(result.note.includes('不会替你定稿'));assert(!text.includes('FULFILLMENT'));assert.equal(result.documentCheck.templateId,reviewTemplate.id);}
+    else assert.equal(result,null);
   }else if(scenario==='rebind'||scenario==='rebind-domain-change'||scenario==='rebind-navigation'){
     await click('binding');
     if(scenario==='rebind'){assert(html.includes(`value="review:${id}" selected`));assert(!html.includes('FULFILLMENT'));assert(html.includes('四步'));assert(html.includes('旧核对记录继续保留'));assert(!html.includes('五步'));}

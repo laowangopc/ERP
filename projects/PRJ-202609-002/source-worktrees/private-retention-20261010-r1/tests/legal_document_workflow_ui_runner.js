@@ -34,7 +34,7 @@ const context={console,esc:escape,state:{page:'workflows',csrf:'fixture-only'},s
     querySelector:selector=>({'.wf-case-intro > p:last-child':intro,'.wf-case-intro .status':status,'.wf-materials':sidebar,'#dialog-body > .form-footer':footer,'#content > p:last-child':scope}[selector]??null),querySelectorAll:()=>[]},
   openDialog:(title,body)=>{dialogTitle=title;html=body;sidebar.html='';footer.html='';note.textContent='';primary.textContent='';if(body.includes('id="wf-action"')){actionForm=new Region();actionForm.id='wf-action';actionForm.dataset={action:'complete_step',step:'review'};actionForm.values={note:'对照完整测试原件核对。',evidence:'本次测试原件与核对说明。',confirmed:'on'};}},
   api:async(url,body)=>{reads.push(url);if(body){writes.push({url,body});throw new Error('unexpected mocked business write');}
-    if(url.endsWith('/subjects')){if(scenario==='newcase-domain-change'||scenario==='rebind-domain-change')helper.s.domain='people';if(scenario==='newcase-template-change')helper.s.template={...template,id:'another-template'};if(scenario==='newcase-closed')form.isConnected=false;if(scenario==='rebind-navigation')helper.s.case={...helper.s.case,id:'another-case'};return subjects;}
+    if(url.endsWith('/subjects')){if(scenario==='newcase-domain-change'||scenario==='rebind-domain-change')helper.s.domain='people';if(scenario==='newcase-template-change')helper.s.template={...template,id:'another-template'};if(scenario==='newcase-closed')helper.s.detailGeneration++;if(scenario==='rebind-navigation')helper.s.case={...helper.s.case,id:'another-case'};return subjects;}
     if(url.endsWith('/closeout'))return{available:true,archive_supported:true,archive_ready:helper.s.case.business_check.closed_current,blockers:[],open_feedback_count:0};
     if(url.endsWith('/incidents'))return[];if(url.includes('/cases/'))return helper.s.case;
     throw new Error('Unexpected mocked read '+url);},
@@ -44,7 +44,7 @@ const source=fs.readFileSync(path.join(__dirname,'../web/workflows.js'),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,enhanceNewCase,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,newCaseProps,startDetail,enhanceCase,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
@@ -55,7 +55,10 @@ async function show(){await helper.showCaseBase(helper.s.case.id);helper.enhance
     const rows=helper.matchingSubjects(subjects,definition);assert.equal(rows.length,1);assert.equal(rows[0].kind,scenario==='fulfillment-choice'?'contract':'contract_document');
     const choice=helper.subjectSelect(rows,'',definition);assert(!choice.includes('<img'));if(scenario!=='fulfillment-choice'){assert(choice.includes('文稿'));assert(choice.includes('document:'+id));assert(choice.includes('&lt;img'));}
   }else if(scenario.startsWith('newcase')){
-    await helper.enhanceNewCase();if(scenario==='newcase'){assert(form.html.includes('文稿'));assert(form.html.includes('五步'));assert(!form.html.includes('FULFILLMENT'));assert(form.html.includes('不会替你定稿'));}else assert.equal(form.html,'');
+    // The new-case form is the React page workflow-new-case; the host hands it these props.
+    const result=await helper.newCaseProps(helper.s.template,helper.startDetail());
+    if(scenario==='newcase'){const text=JSON.stringify(result);assert(text.includes('文稿'));assert(result.note.includes('五步'));assert(!text.includes('FULFILLMENT'));assert(result.note.includes('不会替你定稿'));}
+    else assert.equal(result,null);
   }else if(['open-checks','closed-doc','closed-stale-doc','escaped-doc-title','legacy-sidebar'].includes(scenario)){
     if(scenario==='legacy-sidebar')helper.s.case=caseRow(legacy);if(scenario==='closed-doc'||scenario==='closed-stale-doc')helper.s.case=caseRow(spec,'completed',true);
     if(scenario==='closed-stale-doc'){helper.s.case.business_check.closed_current=false;helper.s.case.business_check.stale_steps=['review'];}

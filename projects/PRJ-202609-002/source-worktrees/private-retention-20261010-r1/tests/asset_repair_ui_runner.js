@@ -28,7 +28,7 @@ const context={console,state,esc:escape,confirmCheck:'',testCheck:'',statuses:{a
   openDialog(){},showLogin(){},heading(){}
 };
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.repairHelpers={s,matchingSubjects,assetRepairInputs,startDetail,enhanceCase};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.repairHelpers={s,matchingSubjects,assetRepairInputs,startDetail,enhanceCase,newCaseProps};\n'+anchor),context);
 const helper=context.repairHelpers;
 const spec={code:'B-11-REPAIR',steps:[{action:'admin.asset_repair_start'}],materials:[{key:'approval_original',label:'送修批准原件'}]};
 helper.s.domain='admin';helper.s.template={data:{definition:spec}};
@@ -68,17 +68,20 @@ async function sourceClick(){
   }else if(scenario==='source'||scenario==='source-leave'){
     await sourceClick();assert.deepEqual(nativeOpens,scenario==='source'?['asset/a?x=1']:[]);
   }else if(scenario==='read-error'||scenario==='read-error-leave'){
+    // The new-case form is the React page workflow-new-case: it reloads the approval originals
+    // through the host's loadRepairOriginals for each chosen asset.
+    const saved=response;response=[];helper.s.template={id:'repair-template',data:{definition:spec}};
+    const props=await helper.newCaseProps(helper.s.template,helper.startDetail());response=saved;
+    assert(props.repairOriginals&&props.loadRepairOriginals,'Use the actual repair selection consumer.');
     deferred=true;
-    const actual=handlers.change.find(callback=>callback.toString().includes('form._assetRepairOwner'));
-    assert(actual,'Use the actual repair selection consumer, not another change listener.');
-    const waiting=actual({target:eventTarget});
+    const waiting=props.loadRepairOriginals('asset/a?x=1').then(rows=>({rows}),error=>({error}));
     await Promise.resolve();
     if(scenario==='read-error-leave')state.page='people';
     rejecter(new Error('INTERNAL_STACK_API_KEY_NOT_FOR_DISPLAY'));
-    await waiting;
-    assert(!html.includes('proof-a'));assert(!JSON.stringify(notices).includes('INTERNAL_STACK'));
-    if(scenario==='read-error')assert(notices.some(n=>n.text.includes('重新选择资产')));
-    else assert.equal(notices.length,0,'Leaving a page must not show a stale approval read failure.');
+    const outcome=await waiting;
+    assert(!JSON.stringify(notices).includes('INTERNAL_STACK'));
+    if(scenario==='read-error'){assert(outcome.error?.message.includes('重新选择资产'));assert(!outcome.error.message.includes('INTERNAL_STACK'));}
+    else assert.deepEqual(outcome,{rows:null},'Leaving a page must not report a stale approval read failure.');
   }else{
     deferred=true;
     const owner=helper.startDetail(),waiting=helper.assetRepairInputs(form,spec,{},owner);
