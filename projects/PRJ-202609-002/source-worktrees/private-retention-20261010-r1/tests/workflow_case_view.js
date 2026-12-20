@@ -55,3 +55,24 @@ function formDataset(p){
   return out;
 }
 module.exports.formDataset=formDataset;
+// 'workflow-history', 'workflow-entry' and 'workflow-handover' (WorkflowHistory/Entry/Handover.tsx).
+function serializeHistory(p){
+  const card=c=>`<li><h3>${escape(c.title)}</h3><p>${escape(c.meta)} · <time>${escape(c.at)}</time></p>${c.previous?`<p class="small muted">${escape(c.previous)}</p>`:''}<p class="wf-evidence">${escape(c.note)}</p><details><summary>${escape(c.summary)}</summary>`+
+    c.facts.map(f=>`<p>${escape(f)}</p>`).join('')+(c.factsNote?`<p class="small">${escape(c.factsNote)}</p>`:'')+
+    c.sections.map(x=>`<section><h4>${escape(x.heading)}</h4><dl class="summary">${x.rows.map(([l,v])=>`<dt>${escape(l)}</dt><dd>${escape(v)}</dd>`).join('')}</dl></section>`).join('')+
+    c.remarks.map(r=>`<p class="small">${escape(r)}</p>`).join('')+c.materials.map(m=>`<p class="small"><strong>${escape(m.label)}：</strong>${escape(m.value)}</p>`).join('')+
+    (c.originalsHeading?`<h4>${escape(c.originalsHeading)}</h4>`:'')+
+    (c.originals.length||c.originalsEmpty===null?`<ul>${c.originals.map(o=>`<li><button type="button" data-wf="${escape(o.wf)}" data-case="${escape(o.caseId)}" data-value="${escape(o.id)}" data-filename="${escape(o.filename)}">下载 ${escape(o.label)}</button></li>`).join('')}</ul>`:`<p class="small muted">${escape(c.originalsEmpty)}</p>`)+'</details></li>';
+  return `<section class="wf-case-intro"><p class="eyebrow">${escape(p.eyebrow)}</p><p>${escape(p.lead)}</p><p class="small">${escape(p.small)}</p></section>${p.missing?`<p class="note-block">${escape(p.missing)}</p>`:''}<ol class="wf-timeline">${p.cards.map(card).join('')}</ol><p class="small muted section-gap">${escape(p.footnote)}</p><div class="form-footer">${p.footer.map(button).join('')}</div>`;
+}
+function serializeEntry(p){
+  return `<p>${escape(p.lead)}</p>${p.records.map(r=>`<article class="record"><div class="record-main"><p class="record-title">${escape(r.title)}</p><p>${escape(r.status)}</p></div>${button(r.button)}</article>`).join('')}${p.footer.length?`<div class="form-footer">${p.footer.map(button).join('')}</div>`:''}`;
+}
+function serializeHandover(p){
+  const link=p.link.state==='loading'?'<p role="status">正在检查财务入口…</p>':p.link.state==='message'?`<p>${escape(p.link.text)}</p>`:`<a class="link-button" target="_blank" rel="noopener noreferrer" href="${escape(p.link.href)}">打开财务交接页 ↗</a>`;
+  return `<p class="eyebrow">${escape(p.eyebrow)}</p><h3>${escape(p.recipient)}</h3>${p.problems.map(m=>`<p class="note-block" role="status">${escape(m)}</p>`).join('')}<div id="handover-native-link">${link}</div>`+
+    `<ol class="wf-timeline">${p.rounds.map(r=>`<li><h3>第 ${r.number} 次交付</h3><p>交付：${escape(r.sent)}</p><p>签收：${escape(r.receive)}</p><p>最终接收：${escape(r.accept)}</p></li>`).join('')||`<li>${escape(p.roundsEmpty)}</li>`}</ol>`+
+    (p.issues.map(i=>`<section class="note-block"><p>${escape(i.question)}</p><p>${escape(i.status)}</p></section>`).join('')||`<p>${escape(p.issuesEmpty)}</p>`)+
+    `<ol class="wf-history">${p.history.map(h=>`<li>${escape(h.text)}<small>${escape(h.meta)}</small></li>`).join('')}</ol><div class="form-footer">${p.footer.map(button).join('')}</div>`;
+}
+Object.assign(module.exports,{serializeHistory,serializeEntry,serializeHandover});

@@ -4,6 +4,9 @@ import { WorkflowTemplateAction, WorkflowTemplateEditor, WorkflowTemplateView } 
 import { WorkflowNewCase } from './pages/WorkflowNewCase';
 import { WorkflowCase } from './pages/WorkflowCase';
 import { WorkflowCaseForm } from './pages/WorkflowCaseForm';
+import { WorkflowEntry } from './pages/WorkflowEntry';
+import { WorkflowHandover } from './pages/WorkflowHandover';
+import { WorkflowHistory } from './pages/WorkflowHistory';
 import { AccessRoles } from './pages/AccessRoles';
 import { BudgetForm } from './pages/BudgetForm';
 import { EmployeeAdvanceSourceForm } from './pages/EmployeeAdvanceSourceForm';
@@ -61,6 +64,9 @@ window.ErpReact = createBridge({
   'workflow-case': WorkflowCase,
   // The forms opened from 办理详情 (step, deadline, upload, materials, binding, incidents, feedback).
   'workflow-case-form': WorkflowCaseForm,
+  'workflow-history': WorkflowHistory,
+  'workflow-entry': WorkflowEntry,
+  'workflow-handover': WorkflowHandover,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
   'office-business-budget-form': BudgetForm,
   // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.
