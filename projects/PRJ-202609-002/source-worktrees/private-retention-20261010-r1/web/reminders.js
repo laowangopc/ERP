@@ -1,4 +1,7 @@
 'use strict';
+// 提醒 is drawn by React pages (frontend/src/pages/Reminders.tsx): 'reminders' in #content,
+// 'reminder-detail' and 'reminder-form' in #dialog-body. This module reads, decides every
+// text and sends every action; buttons keep data-rem/data-id for the listeners below.
 const ReminderUI = (() => {
   const domains={finance:'财务',legal:'法务',people:'人力',admin:'行政'};
   const statuses={open:'待跟进',scheduled:'未到期',snoozed:'稍后提醒',suspended:'办理已暂停',closed:'提醒已关闭',source_missing:'原记录待核对'};
@@ -9,6 +12,18 @@ const ReminderUI = (() => {
   const historyNames={source_changed:'办理期限或步骤已变更',notified:'已加入站内提醒',triggered:'已触发主动跟进',status_changed:'提醒状态已更新',source_missing:'原办理记录已不可用',snooze_elapsed:'已到约定提醒日期',...actions};
   const s={domain:'admin',filter:'open',caseId:null,rows:[],row:null,generation:0};
   const base=()=>'/api/reminders/'+s.domain;
+  const react=()=>typeof window==='undefined'?undefined:window.ErpReact;
+  function mount(page,host,props){
+    if(!host)return false;
+    if(!react()?.has(page)){host.innerHTML='<p role="status">页面资源未能加载，请刷新后重试。</p>';return false;}
+    react().mount(page,host,props);return true;
+  }
+  const descriptions={
+    people:'招聘、考勤与请假、工资资料核对、入离职、试用期、任职变更和劳动合同的待办会显示在这里。已读不代表办结；不会发送短信或邮件。',
+    legal:'服务运行时每 30 秒检查流程、合同履约安排及解除/争议/例外决定的跟进日期；按各项约定提醒。已读不代表履约完成，不发送短信或邮件。',
+    admin:'服务运行时每 30 秒检查采购当前下一步、流程、订阅与员工账号、续期、会议逐项决议、用印与借还、资产、耗材及报修服务请求，按北京时间计算日期。采购无需先建流程，到货提前 3 天提醒；已读或稍后提醒不代表批准、付款或归档。不发送短信或邮件。',
+    finance:'服务运行时每 30 秒检查流程、月度交接、报销、往来分期及约定跟进日期。交接待签收、补件或依据变化时继续提醒；计划付款和分期提前 3 天提醒。已读不代表办结，不发送短信或邮件。'};
+  const rem=(label,action,id='',primary=false)=>({label,rem:action,id:String(id??''),primary});
   const button=(label,action,id='',primary=false)=>`<button type="button" data-rem="${action}" data-id="${esc(id)}"${primary?' class="primary"':''}>${esc(label)}</button>`;
   async function render(refresh=false){
     const generation=++s.generation,domain=s.domain;
@@ -19,24 +34,30 @@ const ReminderUI = (() => {
       s.rows=rows;
       const list=rows.filter(r=>(!s.caseId||(r.data.source_type==='workflow'&&r.data.case_id===s.caseId))&&(s.filter==='all'||r.data.status===s.filter||(s.filter==='open'&&r.data.status==='source_missing')));
       const warning=!worker.running||worker.failed_domains.includes(domain);
-      $('#content').innerHTML=`<section class="wf-controls"><label>提醒所属职能<select id="rem-domain">${Object.entries(domains).map(([key,name])=>`<option value="${key}"${key===domain?' selected':''}>${name}</option>`).join('')}</select></label><label>显示提醒<select id="rem-filter"><option value="all"${s.filter==='all'?' selected':''}>全部记录</option>${Object.entries(statuses).map(([key,name])=>`<option value="${key}"${key===s.filter?' selected':''}>${name}</option>`).join('')}</select></label></section>${warning?'<p class="note-block" role="status">自动检查暂未就绪，请点击“检查更新”核对提醒；已有记录仍保留。</p>':''}<section class="panel"><div class="panel-heading"><h2>${esc(domains[domain])}流程提醒</h2><span class="small muted">${(s.caseId?list:rows).filter(r=>r.data.unread).length} 条未读</span></div><p class="small muted">服务运行时每 30 秒检查一次，按北京时间计算日期。目前跟踪“流程办理”中的步骤，不发送短信或邮件。</p>${list.length?list.map(r=>{const d=r.data;return `<article class="record rem-record ${d.level==='escalated'&&d.status==='open'?'rem-urgent':''}"><div class="record-main"><p class="record-title">${esc(d.title)}${d.unread?' <span class="status">未读</span>':''}</p><p class="small muted">${esc(d.case_title)}</p><div class="record-meta"><span class="status">${statusName(d)}</span><span>${d.status==='open'?levels[d.level]:''}</span><span>办理期限 <time class="data">${esc(d.due)}</time></span>${d.trigger_reason?`<span>触发：${esc(triggers[d.trigger_reason]||'需要重新核对')}</span>`:''}${d.snoozed_until?`<span>再次提醒 ${esc(d.snoozed_until)}</span>`:''}</div></div>${button('查看跟进','detail',r.id)}</article>`;}).join(''):'<div class="empty"><h3>当前没有这类提醒</h3><p>当前待办到提醒日期后会出现在这里。可切换“全部记录”查看未到期或已关闭事项。</p></div>'}</section>`;
-      $('#rem-domain').setAttribute('aria-label','提醒所属职能');
-      $('#rem-filter').setAttribute('aria-label','显示提醒');
-      if(s.caseId)$('#content').insertAdjacentHTML('afterbegin','<p class="note-block">正在查看关联流程的提醒；未到期和已关闭的记录也会显示。<button type="button" data-rem="all-cases">查看本职能全部提醒</button></p>');
-      $('#content .panel-heading h2').textContent=domains[domain]+'办理提醒';
-      if(domain==='people')$('#content .panel > p.small').textContent='招聘、考勤与请假、工资资料核对、入离职、试用期、任职变更和劳动合同的待办会显示在这里。已读不代表办结；不会发送短信或邮件。';
-      if(domain==='legal')$('#content .panel > p.small').textContent='服务运行时每 30 秒检查流程、合同履约安排及解除/争议/例外决定的跟进日期；按各项约定提醒。已读不代表履约完成，不发送短信或邮件。';
-      if(domain==='admin')$('#content .panel > p.small').textContent='服务运行时每 30 秒检查采购当前下一步、流程、订阅与员工账号、续期、会议逐项决议、用印与借还、资产、耗材及报修服务请求，按北京时间计算日期。采购无需先建流程，到货提前 3 天提醒；已读或稍后提醒不代表批准、付款或归档。不发送短信或邮件。';
-      if(domain==='finance')$('#content .panel > p.small').textContent='服务运行时每 30 秒检查流程、月度交接、报销、往来分期及约定跟进日期。交接待签收、补件或依据变化时继续提醒；计划付款和分期提前 3 天提醒。已读不代表办结，不发送短信或邮件。';
+      mount('reminders',$('#content'),{domain,filter:s.filter,caseOnly:!!s.caseId,warning,
+        domains:Object.entries(domains).map(([value,label])=>({value,label})),
+        filters:[{value:'all',label:'全部记录'},...Object.entries(statuses).map(([value,label])=>({value,label}))],
+        title:domains[domain]+'办理提醒',unread:(s.caseId?list:rows).filter(r=>r.data.unread).length,
+        description:descriptions[domain]||'服务运行时每 30 秒检查一次，按北京时间计算日期。目前跟踪“流程办理”中的步骤，不发送短信或邮件。',
+        rows:list.map(r=>{const d=r.data;return {id:r.id,title:String(d.title??''),unread:!!d.unread,caseTitle:String(d.case_title??''),status:statusName(d)||'',
+          level:d.status==='open'?levels[d.level]||'':'',due:String(d.due??''),trigger:d.trigger_reason?triggers[d.trigger_reason]||'需要重新核对':null,
+          snoozed:d.snoozed_until?String(d.snoozed_until):null,urgent:d.level==='escalated'&&d.status==='open'};})});
     }catch(error){if(generation===s.generation&&state.page==='reminders')notice(error.message,true);}
   }
   function detail(row){
     s.row=row;const d=row.data,editable=!['closed','suspended','source_missing'].includes(d.status);
-    openDialog(d.title,`<p class="eyebrow">${esc(domains[s.domain])} · ${statusName(d)}</p><h3>${esc(d.case_title)}</h3><p>办理期限：<time class="data">${esc(d.due)}</time>${d.snoozed_until?' · 再次提醒：'+esc(d.snoozed_until):''}</p>${d.trigger_reason?`<p class="note-block">这次提醒是因为：${esc(triggers[d.trigger_reason]||'需要重新核对')}。下一步：${esc(d.next_action||'打开办理记录并核对当前步骤。')}</p>`:''}<p class="note-block">稍后提醒只调整跟进时间，不会更改办理期限，也不会把业务标成完成。</p><div class="actions">${button('打开办理记录','source','',true)}${editable?button('记录跟进','followup')+(d.status==='open'&&d.unread?button('标为已读','read'):'')+button('稍后提醒','snooze')+(d.status==='snoozed'?button('恢复提醒','resume'):''):''}</div><h3 class="section-gap">跟进记录</h3><ol class="wf-history">${[...d.history].reverse().map(h=>`<li>${esc(historyNames[h.action]||'记录已更新')}${h.note?'：'+esc(h.note):''}${h.until?' · '+esc(h.until):''}${h.reason?`：${esc(triggers[h.reason]||'需要重新核对')}`:''}<small>${esc(new Date(h.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))} · ${h.actor==='system'?'工作台自动检查':esc(h.actor)}</small></li>`).join('')||'<li>尚无跟进记录。</li>'}</ol>`);
+    openDialog(d.title,'');
+    mount('reminder-detail',$('#dialog-body'),{eyebrow:domains[s.domain]+' · '+(statusName(d)||''),caseTitle:String(d.case_title??''),due:String(d.due??''),
+      snoozed:d.snoozed_until?String(d.snoozed_until):null,
+      reason:d.trigger_reason?`这次提醒是因为：${triggers[d.trigger_reason]||'需要重新核对'}。下一步：${d.next_action||'打开办理记录并核对当前步骤。'}`:null,
+      actions:[rem('打开办理记录','source','',true),...(editable?[rem('记录跟进','followup'),...(d.status==='open'&&d.unread?[rem('标为已读','read')]:[]),rem('稍后提醒','snooze'),...(d.status==='snoozed'?[rem('恢复提醒','resume')]:[])]:[])],
+      history:[...d.history].reverse().map(h=>({text:(historyNames[h.action]||'记录已更新')+(h.note?'：'+h.note:'')+(h.until?' · '+h.until:'')+(h.reason?'：'+(triggers[h.reason]||'需要重新核对'):''),
+        meta:new Date(h.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' · '+(h.actor==='system'?'工作台自动检查':h.actor)}))});
   }
   function form(action){
     const d=s.row.data;
-    openDialog(actions[action],`<form id="rem-action" data-action="${action}"><p>${esc(d.case_title)} · ${esc(d.title)}</p>${action==='snooze'?'<p class="note-block">原办理期限保持不变；到所选日期时，会再次加入待跟进提醒。</p><label>再次提醒日期<input name="until" type="date" required></label>':''}<label>跟进说明<textarea name="note" aria-label="跟进说明" minlength="2" maxlength="1000" required></textarea></label><div class="form-footer"><button class="primary">${actions[action]}</button></div></form>`);
+    openDialog(actions[action],'');
+    mount('reminder-form',$('#dialog-body'),{action,lead:d.case_title+' · '+d.title,snooze:action==='snooze',submit:actions[action]});
   }
   async function save(action,note='',until=null,key=null){
     const result=await api(base()+'/'+s.row.id+'/action'+(['workflow_period','employee','recruitment','time_request','leave_balance','payroll','labor_contract','legal_resolution','asset','stock','seal','meeting','renewal','document','service_request','purchase','obligation','reimbursement','handover','contract'].includes(s.row.data.source_type)?'?source='+s.row.data.source_type:''),{...command(s.row),...(key?{key}:{}),action,note,until});
@@ -54,6 +75,7 @@ const ReminderUI = (() => {
       else form(action);
     }catch(error){notice(error.message,true);}finally{if(b.isConnected)b.disabled=false;}
   });
+  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open)['reminder-detail','reminder-form'].forEach(page=>react()?.unmount(page));},true);
   document.addEventListener('change',event=>{
     if(event.target.id==='rem-domain'){s.domain=event.target.value;s.caseId=null;render();}
     if(event.target.id==='rem-filter'){s.filter=event.target.value;render();}

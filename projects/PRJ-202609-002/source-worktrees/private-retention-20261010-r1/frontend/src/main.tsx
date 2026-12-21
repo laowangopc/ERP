@@ -7,6 +7,7 @@ import { WorkflowCaseForm } from './pages/WorkflowCaseForm';
 import { WorkflowEntry } from './pages/WorkflowEntry';
 import { WorkflowHandover } from './pages/WorkflowHandover';
 import { WorkflowHistory } from './pages/WorkflowHistory';
+import { ReminderDetail, ReminderForm, Reminders } from './pages/Reminders';
 import { PolicyFields, WorkflowPolicyLinks } from './pages/WorkflowPolicyLinks';
 import { RecurringForm, RecurringPeriod, RecurringSchedule, WorkflowRecurring } from './pages/WorkflowRecurring';
 import { AccessRoles } from './pages/AccessRoles';
@@ -75,6 +76,9 @@ window.ErpReact = createBridge({
   'workflow-recurring-form': RecurringForm,
   'workflow-policy-links': WorkflowPolicyLinks,
   'workflow-policy-fields': PolicyFields,
+  'reminders': Reminders,
+  'reminder-detail': ReminderDetail,
+  'reminder-form': ReminderForm,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
   'office-business-budget-form': BudgetForm,
   // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.

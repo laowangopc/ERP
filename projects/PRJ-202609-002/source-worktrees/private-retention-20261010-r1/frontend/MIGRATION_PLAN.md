@@ -1,0 +1,31 @@
+# 经典页面迁移到 React：总计划
+
+目标：`web/*.js` 中仍直接拼 HTML 的页面全部改由 React 页面（`frontend/src/pages`）绘制。
+接口、业务规则和权限不变。
+
+## 做法（每个模块相同）
+
+- 宿主模块（`web/*.js`）保留：读取、过期结果拦截、全部文字与判断、写入及重试。
+  页面只负责排版。
+- 按钮保留原有 `data-*` 属性，表单保留原有 id 和字段名，原来的委托点击/提交监听不变。
+- 通过 `window.ErpReact.mount(page, host, props)` 挂载。列表挂到 `#content`，弹窗页挂到
+  `#dialog-body`；弹窗关闭或换内容时卸载。
+- 每个模块：Vitest 页面测试 + 原有 Python/Node 测试（测试替身用
+  `tests/workflow_case_view.js` 里的序列化函数）+ 本地浏览器实测。
+- 只剩“正在读取 / 读取失败”这类一行状态提示时可保留 HTML。
+
+## 进度
+
+已完成：流程审批全部（`workflows.js`、`workflow_recurring.js`、`people_policy_workflow.js`），
+以及早先已迁移的业务工作台、人力工作台等页面。
+
+| 批次 | 模块 | 状态 |
+| --- | --- | --- |
+| A 提醒与办公流程 | reminders（已完成）, office_workflows | 进行中 |
+| B 法务与行政台账 | legal, legal_library, legal_resolution, labor_contracts, seals, documents, renewals, meetings | 待办 |
+| C 财务 | finance_planning, finance_forecast, finance_forecast_agent, finance_accounts, bank, cashbook, obligations, payroll, payroll_agent, reimbursements, subscription_billing, purchases, office_money, office_receipts, office_procurement | 待办 |
+| D 人力 | recruitment, recruitment_agent, private_candidates, private_people, employment, employee_materials, offboarding_settlement, offboarding_expenses, leave_balances, time_policy, time_requests, people_policies | 待办 |
+| E 行政与办公 | assets, stock, service_requests, office, office_work_items, office_attribution, office_review, office_agents, office_contracts, office_sheets, office_inventory, office_business, office_people | 待办 |
+| F 平台外壳（最后） | agent_context, agent_request, harness, erp, erp_attribution, shell, app | 待办 |
+
+每完成一个模块，在此表更新状态并注明提交。

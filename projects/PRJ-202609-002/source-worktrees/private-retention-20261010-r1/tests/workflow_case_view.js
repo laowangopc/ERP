@@ -117,3 +117,18 @@ function serializePolicy(page,p){
     `<form id="hr-links-save"><textarea name="reason" required></textarea><input type="checkbox" name="confirmed" required><button class="primary">确认保存制度关联</button>${hrButton({label:'返回办理记录',action:'back'})}</form>`;
 }
 module.exports.serializePolicy=serializePolicy;
+// 提醒 pages (frontend/src/pages/Reminders.tsx), driven by web/reminders.js.
+const remButton=b=>`<button type="button" data-rem="${escape(b.rem)}" data-id="${escape(b.id||'')}"${b.primary?' class="primary"':''}>${escape(b.label)}</button>`;
+function serializeReminder(page,p){
+  if(page==='reminders')
+    return (p.caseOnly?'<p class="note-block">正在查看关联流程的提醒。'+remButton({label:'查看本职能全部提醒',rem:'all-cases'})+'</p>':'')+
+      `<select id="rem-domain">${p.domains.map(d=>`<option value="${d.value}"${d.value===p.domain?' selected':''}>${escape(d.label)}</option>`).join('')}</select><select id="rem-filter">${p.filters.map(f=>`<option value="${f.value}"${f.value===p.filter?' selected':''}>${escape(f.label)}</option>`).join('')}</select>`+
+      (p.warning?'<p class="note-block" role="status">自动检查暂未就绪</p>':'')+`<section class="panel"><h2>${escape(p.title)}</h2><span>${p.unread} 条未读</span><p class="small muted">${escape(p.description)}</p>`+
+      (p.rows.map(r=>`<article class="record rem-record"><p class="record-title">${escape(r.title)}${r.unread?' <span class="status">未读</span>':''}</p><p>${escape(r.caseTitle)}</p><span class="status">${escape(r.status)}</span><span>${escape(r.level)}</span><time>${escape(r.due)}</time>${r.trigger?`<span>触发：${escape(r.trigger)}</span>`:''}${remButton({label:'查看跟进',rem:'detail',id:r.id})}</article>`).join('')||'<div class="empty"><h3>当前没有这类提醒</h3></div>')+'</section>';
+  if(page==='reminder-detail')
+    return `<p class="eyebrow">${escape(p.eyebrow)}</p><h3>${escape(p.caseTitle)}</h3><p>办理期限：<time>${escape(p.due)}</time></p>${p.reason?`<p class="note-block">${escape(p.reason)}</p>`:''}<div class="actions">${p.actions.map(remButton).join('')}</div><ol class="wf-history">${p.history.map(h=>`<li>${escape(h.text)}<small>${escape(h.meta)}</small></li>`).join('')||'<li>尚无跟进记录。</li>'}</ol>`;
+  if(page==='reminder-form')
+    return `<form id="rem-action" data-action="${escape(p.action)}"><p>${escape(p.lead)}</p>${p.snooze?'<input name="until" type="date" required>':''}<textarea name="note" required></textarea><button class="primary">${escape(p.submit)}</button></form>`;
+  throw new Error('unknown reminder page '+page);
+}
+module.exports.serializeReminder=serializeReminder;
