@@ -106,3 +106,14 @@ function serializeRecurring(page,p){
   throw new Error('unknown recurring page '+page);
 }
 module.exports.serializeRecurring=serializeRecurring;
+// 制度关联 pages (frontend/src/pages/WorkflowPolicyLinks.tsx), driven by web/people_policy_workflow.js.
+const hrButton=b=>`<button type="button" data-hrlinks="${escape(b.action)}" data-value="${escape(b.value||'')}">${escape(b.label)}</button>`;
+const hrSelect=(label,name,options)=>`<label>${escape(label)}<select name="${name}" required><option value="">请选择</option>${options.map(o=>`<option value="${escape(o.value)}">${escape(o.label)}</option>`).join('')}</select></label>`;
+function serializePolicy(page,p){
+  if(page==='workflow-policy-fields')
+    return hrSelect('原文条目','clause',p.clauses)+p.clauses.map(c=>`<p class="note-block">${escape(c.text)}</p>`).join('')+hrSelect('适用办理步骤','step',p.steps)+'<div id="hr-links-mapping"></div>';
+  return `<h3>本次准备保存的关联</h3><div>${p.links.map((l,i)=>`<section class="note-block"><p>${escape(l.title)}</p><p class="small">${escape(l.materials)}</p>${hrButton({label:'从本次关联中移除',action:'remove',value:String(i)})}</section>`).join('')||'<p>尚未选择关联。</p>'}</div>`+
+    `<div id="hr-links-recovery" role="status"></div><form id="hr-links-add">${hrSelect('选择当前制度','policy_id',p.policies)}<div id="hr-links-fields"></div><button>加入本次关联（尚未保存）</button></form>`+
+    `<form id="hr-links-save"><textarea name="reason" required></textarea><input type="checkbox" name="confirmed" required><button class="primary">确认保存制度关联</button>${hrButton({label:'返回办理记录',action:'back'})}</form>`;
+}
+module.exports.serializePolicy=serializePolicy;

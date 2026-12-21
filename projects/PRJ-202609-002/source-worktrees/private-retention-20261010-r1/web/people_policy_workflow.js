@@ -1,11 +1,18 @@
 'use strict';
 // Manual, case-scoped mappings. No step or HR record is completed here.
+// The dialog is the React page 'workflow-policy-links' and, once a policy's original has been
+// read, 'workflow-policy-fields' inside #hr-links-fields (frontend/src/pages/WorkflowPolicyLinks.tsx).
+// This module still reads, guards, adds/removes the pending links and sends the save.
 const PeoplePolicyWorkflowUI=(()=>{
   let editor=null;
   const current=ctx=>editor===ctx&&ctx.bridge.isCurrent();
   const button=(label,action,value='')=>`<button type="button" data-hrlinks="${action}" data-value="${esc(value)}">${esc(label)}</button>`;
-  const select=(label,name,options)=>`<label>${esc(label)}<select name="${name}" required><option value="">请选择</option>${options}</select></label>`;
-  const option=(value,label)=>`<option value="${esc(value)}">${esc(label)}</option>`;
+  const react=()=>typeof window==='undefined'?undefined:window.ErpReact;
+  function mount(page,host,props){
+    if(!host)return false;
+    if(!react()?.has(page)){host.innerHTML='<p role="status">页面资源未能加载，请刷新后重试。</p>';return false;}
+    react().mount(page,host,props);return true;
+  }
   const inputLink=link=>({policy_id:link.policy_id,policy_version:link.policy_version,clause:link.clause,step:link.step,material_map:link.material_map});
 
   async function open(row,bridge){
@@ -30,25 +37,26 @@ const PeoplePolicyWorkflowUI=(()=>{
   function paint(s){
     if(!current(s)||s.status!=='idle')return;
     s.selection++;s.selected=null;
-    s.bridge.openDialog('核对本事项的制度与材料',`<p>请对照制度原文，选择适用步骤及对应材料。系统只检查你登记的要求，不判断制度是否适用于员工个案。材料不合适时，请先改版流程。</p><h3>本次准备保存的关联</h3><div>${s.links.map((link,index)=>`<section class="note-block"><p>${esc(link.citation?.title||'制度')} · 第 ${esc(link.citation?.revision||'待核对')} 版 · 第 ${esc(link.clause)} 条 → ${esc(s.row.data.definition.steps.find(item=>item.key===link.step)?.title||'待核对步骤')}</p><p class="small">${Object.entries(link.material_map).map(([name,key])=>esc(name)+' → '+esc(s.row.data.definition.materials.find(item=>item.key===key)?.label||'待核对材料')).join('；')||'此条未列材料。'}</p>${button('从本次关联中移除','remove',String(index))}</section>`).join('')||'<p>尚未选择关联。移除全部关联后仍需说明原因并确认保存。</p>'}</div><div id="hr-links-recovery" role="status"></div><form id="hr-links-add">${select('选择当前制度','policy_id',s.rows.map(row=>option(row.id,row.data.title+' · 第 '+row.data.revision+' 版')).join(''))}<div id="hr-links-fields"></div><div class="form-footer"><button>加入本次关联（尚未保存）</button></div></form><form id="hr-links-save" class="section-gap"><p class="note-block">保存将替换本事项的全部制度关联，并使已记录的可回退步骤重新核对。已更新实际业务台账的步骤不能直接退回；改动需另建纠正事项。尚未保存的选择关闭窗口后不会生效。</p><label>关联或调整原因<textarea name="reason" minlength="2" maxlength="1000" required></textarea></label>${confirmCheck}<div class="form-footer"><button class="primary">确认保存制度关联</button>${button('返回办理记录','back')}</div></form>`);
+    const steps=s.row.data.definition.steps,fields=s.row.data.definition.materials;
+    if(!s.bridge.openDialog('核对本事项的制度与材料',''))return;
+    mount('workflow-policy-links',$('#dialog-body'),{
+      policies:s.rows.map(row=>({value:row.id,label:row.data.title+' · 第 '+row.data.revision+' 版'})),
+      links:s.links.map(link=>({title:`${link.citation?.title||'制度'} · 第 ${link.citation?.revision||'待核对'} 版 · 第 ${link.clause} 条 → ${steps.find(item=>item.key===link.step)?.title||'待核对步骤'}`,
+        materials:Object.entries(link.material_map).map(([name,key])=>name+' → '+(fields.find(item=>item.key===key)?.label||'待核对材料')).join('；')||'此条未列材料。'}))});
   }
   function paintFields(s){
-    const row=s.selected,target=$('#hr-links-fields');if(!target||!row)return;
-    target.innerHTML=select('原文条目','clause',row.data.clauses.map((clause,index)=>option(String(index+1),'第 '+(index+1)+' 条 · '+clause.heading)).join(''))+select('适用办理步骤','step',s.row.data.definition.steps.map(step=>option(step.key,step.title)).join(''))+'<div id="hr-links-mapping"></div>';
-  }
-  function paintMapping(s){
-    const form=$('#hr-links-add'),target=$('#hr-links-mapping');if(!form||!target||!s.selected)return;
-    const clause=s.selected.data.clauses[Number(form.elements.clause.value)-1],step=s.row.data.definition.steps.find(item=>item.key===form.elements.step.value);
-    if(!clause||!step){target.innerHTML='<p class="small muted">请先选择制度条目和办理步骤。</p>';return;}
-    const fields=s.row.data.definition.materials.filter(field=>step.materials.includes(field.key));
-    target.innerHTML=`<p class="note-block">${esc(clause.text)}</p>${clause.materials.map((name,index)=>select('“'+name+'”对应的流程材料','map-'+index,fields.map(field=>option(field.key,field.label)).join(''))).join('')}${clause.materials.length&&!fields.length?'<p class="note-block">本步骤未设置材料项目。请先改版流程模板，不要把其他项目当作这项材料。</p>':''}`;
+    const row=s.selected;if(!row)return;
+    const definition=s.row.data.definition;
+    mount('workflow-policy-fields',$('#hr-links-fields'),{
+      clauses:row.data.clauses.map((clause,index)=>({value:String(index+1),label:'第 '+(index+1)+' 条 · '+clause.heading,text:clause.text,materials:clause.materials})),
+      steps:definition.steps.map(step=>({value:step.key,label:step.title,fields:definition.materials.filter(field=>step.materials.includes(field.key)).map(field=>({value:field.key,label:field.label}))}))});
   }
   document.addEventListener('change',async event=>{
     const s=editor,form=event.target.closest('#hr-links-add');
     if(s&&current(s)&&s.status==='idle'&&form?.isConnected&&form===$('#hr-links-add')){
       try{
         if(event.target.name==='policy_id'){
-          const generation=++s.selection,id=event.target.value;s.selected=null;$('#hr-links-fields').innerHTML='';if(!id)return;
+          const generation=++s.selection,id=event.target.value;s.selected=null;react()?.unmount('workflow-policy-fields');if(!id)return;
           const selected=()=>current(s)&&s.status==='idle'&&generation===s.selection&&form.isConnected&&form===$('#hr-links-add')&&form.elements.policy_id.value===id;
           try{
             const result=await api('/api/people/policies/'+encodeURIComponent(id)+'/sources',undefined,{},selected);
@@ -56,7 +64,7 @@ const PeoplePolicyWorkflowUI=(()=>{
             if(!result.source_check?.ready||result.record?.id!==id)throw new Error('original unavailable');
             s.selected=result.record;paintFields(s);
           }catch(error){if(selected()){notice('制度原件未读取或尚未核对完整，请重新选择制度读取原文；不要据此添加关联。',true);}}
-        }else if(['clause','step'].includes(event.target.name))paintMapping(s);
+        }
       }catch(error){if(current(s))notice('制度材料选项未读取，请重新选择并核对原文。',true);}
     }
   });

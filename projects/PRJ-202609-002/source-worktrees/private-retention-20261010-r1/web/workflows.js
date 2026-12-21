@@ -80,7 +80,7 @@ const WorkflowUI = (() => {
   const viewIsCurrent = (generation,domain,csrf) => generation===s.generation && state.page==='workflows' && s.domain===domain && state.csrf===csrf && !$('#workspace')?.hidden;
   function clearReviewReadError(){if(s.reviewReadError){s.reviewReadError=false;notice('');}}
   // React pages shown in #dialog-body; any new dialog content (or closing) unmounts them first.
-  const dialogPages=['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case','workflow-case','workflow-case-form','workflow-history','workflow-entry','workflow-handover'];
+  const dialogPages=['workflow-template','workflow-template-editor','workflow-template-action','workflow-new-case','workflow-case','workflow-case-form','workflow-history','workflow-entry','workflow-handover','workflow-policy-fields','workflow-policy-links'];
   const unmountDialogPages=()=>{if(typeof window!=='undefined')dialogPages.forEach(page=>window.ErpReact?.unmount(page));};
   const showDialog=(...args)=>{unmountDialogPages();return openDialog(...args);};
   function startDetail(){
