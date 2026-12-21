@@ -10,6 +10,8 @@ import { WorkflowHistory } from './pages/WorkflowHistory';
 import { LegalCommand, LegalDocumentForm, LegalPreview, LegalRecord, LegalSource } from './pages/Legal';
 import { LegalLibrary, LegalLibraryDecision, LegalLibraryDetail, LegalLibraryEditor } from './pages/LegalLibrary';
 import { LegalResolutionDetail, LegalResolutionForm, LegalResolutions } from './pages/LegalResolution';
+import { LaborContractEnd, LaborContractLink, LaborContracts } from './pages/LaborContracts';
+import { SealCommand, SealCreate, SealDetail, Seals } from './pages/Seals';
 import { OfficeFlowCase, OfficeFlowConversation, OfficeFlowForm, OfficeFlowReports, OfficeFlowSource, OfficeWorkflows } from './pages/OfficeWorkflows';
 import { ReminderDetail, ReminderForm, Reminders } from './pages/Reminders';
 import { PolicyFields, WorkflowPolicyLinks } from './pages/WorkflowPolicyLinks';
@@ -104,6 +106,15 @@ window.ErpReact = createBridge({
   'legal-resolutions': LegalResolutions,
   'legal-resolution-detail': LegalResolutionDetail,
   'legal-resolution-form': LegalResolutionForm,
+  // 劳动合同 (web/labor_contracts.js).
+  'labor-contracts': LaborContracts,
+  'labor-contract-link': LaborContractLink,
+  'labor-contract-end': LaborContractEnd,
+  // 用印与文件档案 (web/seals.js).
+  'seals': Seals,
+  'seal-create': SealCreate,
+  'seal-detail': SealDetail,
+  'seal-command': SealCommand,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
   'office-business-budget-form': BudgetForm,
   // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.

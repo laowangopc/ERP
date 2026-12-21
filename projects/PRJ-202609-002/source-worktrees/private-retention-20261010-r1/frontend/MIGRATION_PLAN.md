@@ -22,7 +22,7 @@
 | 批次 | 模块 | 状态 |
 | --- | --- | --- |
 | A 提醒与办公流程 | reminders（471ddac）, office_workflows（aa40be6） | 已完成 |
-| B 法务与行政台账 | **legal、legal_library、legal_resolution（已完成）**, labor_contracts, seals, documents, renewals, meetings | 进行中 |
+| B 法务与行政台账 | **legal、legal_library、legal_resolution、labor_contracts、seals（已完成）**, documents, renewals, meetings | 进行中 |
 | C 财务 | finance_planning, finance_forecast, finance_forecast_agent, finance_accounts, bank, cashbook, obligations, payroll, payroll_agent, reimbursements, subscription_billing, purchases, office_money, office_receipts, office_procurement | 待办 |
 | D 人力 | recruitment, recruitment_agent, private_candidates, private_people, employment, employee_materials, offboarding_settlement, offboarding_expenses, leave_balances, time_policy, time_requests, people_policies | 待办 |
 | E 行政与办公 | assets, stock, service_requests, office, office_work_items, office_attribution, office_review, office_agents, office_contracts, office_sheets, office_inventory, office_business, office_people | 待办 |
