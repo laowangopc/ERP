@@ -11,7 +11,7 @@ const OpenSeal = ({ id, label }: { id: string; label: string }) => <button type=
 /** One input; the host decides type, value and limits. */
 export interface SealField {
   label: string; name: string; value: string; type?: string; span?: boolean;
-  min?: string; max?: string; minLength?: number; maxLength?: number; placeholder?: string; pattern?: string; required?: boolean;
+  min?: string; max?: string; minLength?: number; maxLength?: number; placeholder?: string; step?: string; pattern?: string; required?: boolean;
 }
 export function Field({ label, name, value, type = 'text', span, required = true, ...rest }: SealField) {
   return <label className={span ? 'span-all' : undefined}>{label}<input name={name} type={type} defaultValue={value} required={required} {...rest} /></label>;

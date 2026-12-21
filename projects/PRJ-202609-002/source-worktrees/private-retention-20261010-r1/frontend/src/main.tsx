@@ -12,6 +12,8 @@ import { LegalLibrary, LegalLibraryDecision, LegalLibraryDetail, LegalLibraryEdi
 import { LegalResolutionDetail, LegalResolutionForm, LegalResolutions } from './pages/LegalResolution';
 import { LaborContractEnd, LaborContractLink, LaborContracts } from './pages/LaborContracts';
 import { SealCommand, SealCreate, SealDetail, Seals } from './pages/Seals';
+import { RenewalCommand, RenewalCreate, RenewalDetail, Renewals } from './pages/Renewals';
+import { BillingForm, BillingPreview, BillingUnlink } from './pages/SubscriptionBilling';
 import { DocumentCommand, DocumentCreate, DocumentDetail, Documents } from './pages/DocumentArchive';
 import { OfficeFlowCase, OfficeFlowConversation, OfficeFlowForm, OfficeFlowReports, OfficeFlowSource, OfficeWorkflows } from './pages/OfficeWorkflows';
 import { ReminderDetail, ReminderForm, Reminders } from './pages/Reminders';
@@ -121,6 +123,14 @@ window.ErpReact = createBridge({
   'document-create': DocumentCreate,
   'document-detail': DocumentDetail,
   'document-command': DocumentCommand,
+  // 续期与办公订阅 (web/renewals.js), 订阅账单 (web/subscription_billing.js).
+  'renewals': Renewals,
+  'renewal-create': RenewalCreate,
+  'renewal-detail': RenewalDetail,
+  'renewal-command': RenewalCommand,
+  'subscription-billing-form': BillingForm,
+  'subscription-billing-preview': BillingPreview,
+  'subscription-billing-unlink': BillingUnlink,
   // 预算表单, opened by office_business_forms.js inside the classic #detail dialog.
   'office-business-budget-form': BudgetForm,
   // 员工借款来源办理 (报销核销、工资抵扣、采用旧借款), opened through OfficeBusinessUI.openAdvanceSource.

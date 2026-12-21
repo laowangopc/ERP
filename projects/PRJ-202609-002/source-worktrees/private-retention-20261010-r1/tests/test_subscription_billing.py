@@ -192,7 +192,8 @@ def test_options_only_offer_confirmed_matching_payables(client):
 def test_interface_has_owner_bound_preview_and_separate_fee_payment_labels():
     web=Path(__file__).parents[1]/'web'
     source=(web/'subscription_billing.js').read_text(encoding='utf-8')
-    assert '账单与付款' in source and '本期约定费用' in source and '实际净付款' in source
+    page=(web.parent/'frontend/src/pages/SubscriptionBilling.tsx').read_text(encoding='utf-8')
+    assert '账单与付款' in page and '本期约定费用' in source and '实际净付款' in source
     assert 'source_fingerprint' in source and 'isConnected' in source
     assert '_billingOwner' in source and 'billing-preview' in source
     assert 'subscription_billing.js' in (web/'index.html').read_text(encoding='utf-8')

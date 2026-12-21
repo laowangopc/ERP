@@ -22,8 +22,8 @@
 | 批次 | 模块 | 状态 |
 | --- | --- | --- |
 | A 提醒与办公流程 | reminders（471ddac）, office_workflows（aa40be6） | 已完成 |
-| B 法务与行政台账 | **legal、legal_library、legal_resolution、labor_contracts、seals、documents（已完成）**, renewals, meetings | 进行中 |
-| C 财务 | finance_planning, finance_forecast, finance_forecast_agent, finance_accounts, bank, cashbook, obligations, payroll, payroll_agent, reimbursements, subscription_billing, purchases, office_money, office_receipts, office_procurement | 待办 |
+| B 法务与行政台账 | **legal、legal_library、legal_resolution、labor_contracts、seals、documents、renewals（已完成）**, meetings | 进行中 |
+| C 财务 | finance_planning, finance_forecast, finance_forecast_agent, finance_accounts, bank, cashbook, obligations, payroll, payroll_agent, reimbursements, **subscription_billing（已完成，随 renewals 一起）**, purchases, office_money, office_receipts, office_procurement | 待办 |
 | D 人力 | recruitment, recruitment_agent, private_candidates, private_people, employment, employee_materials, offboarding_settlement, offboarding_expenses, leave_balances, time_policy, time_requests, people_policies | 待办 |
 | E 行政与办公 | assets, stock, service_requests, office, office_work_items, office_attribution, office_review, office_agents, office_contracts, office_sheets, office_inventory, office_business, office_people | 待办 |
 | F 平台外壳（最后） | agent_context, agent_request, harness, erp, erp_attribution, shell, app | 待办 |
@@ -43,3 +43,6 @@
 - 文件档案（`documents.js`）的表单上下文按表单 id 保存，提交时再带上被提交的表单元素，
   原来“表单仍在页面且是当前表单”的检查不变；页面文件命名为 `DocumentArchive.tsx`，
   避免与已有的 `Documents.test.tsx`（制度与模板）混淆。
+- 续期与订阅（`renewals.js`）和订阅账单（`subscription_billing.js`）一起迁移：账单区原本是事后插入续期详情的
+  HTML，现在由详情页接收一个 `load` Promise，账单核对完再补上，不重绘整页。账单表单里的核对结果
+  是单独挂载在 `[data-billing-preview]` 空节点上的页面，字段仍属于外层表单。
