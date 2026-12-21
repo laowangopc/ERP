@@ -17,7 +17,8 @@ if(['blocked-reference','history-corrupt'].includes(scenario))linked.base_contra
 if(scenario==='history-corrupt'){linked.history=[null];linked.history_valid=false;}
 let html='',dialogTitle='',uuid=0,resolvePending=null;
 const mutations=[],notices=[],handlers={},reads=[];
-const context={console,esc:escape,state:{selected:null,page:'legal',records:{legal:[record]}},realData:false,testCheck:'<input name="synthetic">',today:()=> '2026-09-14',input:()=>'',summary:()=>'',statuses:{draft:'待核对',active:'已确认',completed:'已办结',archived:'已归档',superseded:'历史版本'},title:()=> '测试补充协议',confirmCheck:'<input name="confirmed" type="checkbox">',crypto:{randomUUID:()=>`synthetic-ui-key-${++uuid}`},refresh:async()=>{},$:()=>({insertAdjacentHTML(){}}),openDialog:(title,body)=>{dialogTitle=title;html=body;},notice:(text,error)=>notices.push({text,error}),document:{addEventListener:(name,fn)=>(handlers[name]??=[]).push(fn)},mutate:async(url,body)=>mutations.push({url,body}),api:async(url,body)=>{
+const legalView=require('./legal_view.js');
+const context={window:{ErpReact:legalView.bridge(body=>{html=body;})},console,esc:escape,state:{selected:null,page:'legal',records:{legal:[record]}},realData:false,testCheck:'<input name="synthetic">',today:()=> '2026-09-14',input:()=>'',summary:()=>'',statuses:{draft:'待核对',active:'已确认',completed:'已办结',archived:'已归档',superseded:'历史版本'},title:()=> '测试补充协议',confirmCheck:'<input name="confirmed" type="checkbox">',crypto:{randomUUID:()=>`synthetic-ui-key-${++uuid}`},refresh:async()=>{},$:()=>({insertAdjacentHTML(){}}),openDialog:(title,body)=>{dialogTitle=title;html=body;},notice:(text,error)=>notices.push({text,error}),document:{addEventListener:(name,fn)=>(handlers[name]??=[]).push(fn)},mutate:async(url,body)=>mutations.push({url,body}),api:async(url,body)=>{
   if(body){
     mutations.push({url,body});
     if(scenario==='retry-key'&&mutations.length===1)throw new Error('internal diagnostic must not be displayed');

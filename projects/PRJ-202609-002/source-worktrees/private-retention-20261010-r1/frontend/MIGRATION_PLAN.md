@@ -21,8 +21,8 @@
 
 | 批次 | 模块 | 状态 |
 | --- | --- | --- |
-| A 提醒与办公流程 | reminders（471ddac）, office_workflows（本次提交） | 已完成 |
-| B 法务与行政台账 | legal, legal_library, legal_resolution, labor_contracts, seals, documents, renewals, meetings | 待办 |
+| A 提醒与办公流程 | reminders（471ddac）, office_workflows（aa40be6） | 已完成 |
+| B 法务与行政台账 | **legal（已完成）**, legal_library, legal_resolution, labor_contracts, seals, documents, renewals, meetings | 进行中 |
 | C 财务 | finance_planning, finance_forecast, finance_forecast_agent, finance_accounts, bank, cashbook, obligations, payroll, payroll_agent, reimbursements, subscription_billing, purchases, office_money, office_receipts, office_procurement | 待办 |
 | D 人力 | recruitment, recruitment_agent, private_candidates, private_people, employment, employee_materials, offboarding_settlement, offboarding_expenses, leave_balances, time_policy, time_requests, people_policies | 待办 |
 | E 行政与办公 | assets, stock, service_requests, office, office_work_items, office_attribution, office_review, office_agents, office_contracts, office_sheets, office_inventory, office_business, office_people | 待办 |
@@ -35,3 +35,5 @@
 - React 在 `mount` 返回后才渲染，挂载后不能立刻 `$('#表单')` 并在表单元素上挂属性；
   改为在模块里按表单 id 保存上下文（见 `office_workflows.js` 的 `contexts`）。
 - 流程中心需要“公司统一账号”模式，本地 synthetic 服务无法实测，改用模拟接口做浏览器检查。
+- 合同履约（`legal.js`）的清单“再添加一项”改由 React 在表单内自行加行，并向表单派发 `input` 事件，
+  让宿主照旧作废旧的命令 key；vm 测试的页面序列化放在 `tests/legal_view.js`。
