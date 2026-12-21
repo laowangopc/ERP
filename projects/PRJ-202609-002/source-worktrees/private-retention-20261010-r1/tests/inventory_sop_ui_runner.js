@@ -28,7 +28,7 @@ const context={console,state,esc:escape,confirmCheck:'<input name="confirmed" ty
     const last=dialogs[dialogs.length-1];last.html=form.html=require('./workflow_case_view.js').serializeForm(props);
     title.textContent=last.title;primary.textContent=props.submit||'';note.textContent=(props.notes.find(n=>n.block)||{}).text||'';}}}}
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.inventoryHelpers={s,caseView,caseAction,matchingSubjects,subjectSelect};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.inventoryHelpers={s,caseView,caseAction,matchingSubjects,subjectChoices};\n'+anchor),context);
 const helper=context.inventoryHelpers;
 // 办理详情 is the React page 'workflow-case': serialize its view the way the page renders it.
 const paintCase=()=>{const v=require('./workflow_case_view.js').serialize(helper.caseView());sidebar.html=v.sidebar;footer.html=v.footer;intro.textContent=v.intro;};
@@ -91,7 +91,7 @@ async function sourceClick(){
       {id:'unsupported',kind:'asset_inventory',status:'open',evidence_backed:false},
       {id:'bare-asset',kind:'asset',status:'available',evidence_backed:true}];
     const selected=helper.matchingSubjects(rows,spec);assert.deepEqual(Array.from(selected,row=>row.id),['open','closed']);
-    const html=helper.subjectSelect(selected,'',spec);
+    const html=JSON.stringify(helper.subjectChoices(selected,'',spec));
     assert(html.includes('请选择本次资产盘点批次'));assert(!html.includes('请选择已有员工或行政记录'));
   }else if(scenario==='source'||scenario==='source-leave'){
     await sourceClick();assert.deepEqual(opens,scenario==='source'?['batch/a?x=1']:[]);

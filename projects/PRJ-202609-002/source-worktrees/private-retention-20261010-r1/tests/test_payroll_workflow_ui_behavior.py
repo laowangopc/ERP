@@ -24,7 +24,7 @@ const ctx={console,confirmCheck:'owner-checkbox',testCheck:'synthetic',realData:
  window:{ErpReact:{has:page=>page==='workflow-case-form',unmount(){},mount:(page,host,props)=>{primary.textContent=props.submit;
    note.maxLength=props.fields.find(f=>f.name==='note').maxLength;box.textContent=(props.notes.find(n=>n.block)||{}).text||'';}}}};
 vm.createContext(ctx);
-vm.runInContext(source.replace(anchor,'  globalThis.h10={s,caseAction,matchingSubjects,subjectSelect};\n'+anchor),ctx);
+vm.runInContext(source.replace(anchor,'  globalThis.h10={s,caseAction,matchingSubjects,subjectChoices};\n'+anchor),ctx);
 const h=ctx.h10;h.s.domain='people';
 const steps=['prepare','reconcile','archive'].map(key=>({key,title:key,action:'people.payroll_'+key}));
 const spec={code:'H10-PAYROLL',steps,materials:[]};
@@ -38,7 +38,7 @@ if(['prepare','reconcile','archive'].includes(scenario)){
 }else{
  const rows=[{id:'payroll:one',kind:'people_payroll',label:'月度工资'},{id:'employee:one',kind:'employee',label:'员工'}];
  const selected=h.matchingSubjects(rows,spec);assert.deepEqual(Array.from(selected,r=>r.id),['payroll:one']);
- if(scenario==='subject-copy')assert(h.subjectSelect(selected,'',spec).includes('请选择本次工资资料批次'));
+ if(scenario==='subject-copy')assert(JSON.stringify(h.subjectChoices(selected,'',spec)).includes('请选择本次工资资料批次'));
  else assert.deepEqual(Array.from(h.matchingSubjects(rows,{code:'B-08',steps:[]}),r=>r.id),['employee:one']);
 }
 process.stdout.write(JSON.stringify({result:'PASS',scenario,not_a_browser:true}));

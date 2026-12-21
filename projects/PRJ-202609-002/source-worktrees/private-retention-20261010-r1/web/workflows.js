@@ -97,11 +97,6 @@ const WorkflowUI = (() => {
   function pendingDetail(owner,title){return openDetail(owner,title,'<p role="status">正在读取，请稍候。</p>');}
   function failedDetail(owner,title,action,id){return openDetail(owner,title,`<p role="status">${esc(title)}，请检查连接后重新读取。</p>${btn('重新读取',action,id)}`);}
   const btn = (label, action, value='', primary=false, operation='') => `<button type="button" data-wf="${action}" data-value="${esc(value)}"${operation?` data-operation="${esc(operation)}"`:''}${primary?' class="primary"':''}>${esc(label)}</button>`;
-  const textArea = (label,name,value='',extra='') => `<label>${esc(label)}<textarea name="${name}" aria-label="${esc(label)}" ${extra}>${esc(value)}</textarea></label>`;
-  const fieldInput = (label,name,value='',extra='') => `<label>${esc(label)}<input name="${name}" aria-label="${esc(label)}" value="${esc(value)}" ${extra}></label>`;
-  function materials(spec,values={}) {
-    return spec.materials.map(m => m.kind==='file'?`<p class="note-block">${esc(m.label)}：建立记录后上传原件。</p>`:m.kind==='choice'?`<label>${esc(m.label)}${m.required?'（结案前必选）':'（选填）'}<select name="m-${esc(m.key)}"><option value="">请选择办理情况</option>${(m.choices||[]).map(option=>`<option value="${esc(option)}" ${values[m.key]===option?'selected':''}>${esc(option)}</option>`).join('')}</select></label>`:m.kind==='text' ? textArea(m.label+(m.required?'（结案前必填）':'（选填）'),'m-'+m.key,values[m.key]||'','maxlength="4000"') : fieldInput(m.label+(m.required?'（结案前必填）':'（选填）'),'m-'+m.key,values[m.key]||'',`type="${m.kind==='date'?'date':'number'}" ${m.kind==='money'?'min="0" step="0.01"':''}`)).join('');
-  }
   const values = (spec,form) => Object.fromEntries(spec.materials.filter(m=>m.kind!=='file').map(m=>[m.key,form.get('m-'+m.key)||'']));
   function download(data,name) {
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}));
@@ -175,16 +170,11 @@ const WorkflowUI = (() => {
     showDialog(mode==='edit'?'修改流程草稿':'建立流程草稿','','workflows');
     mountDialog('workflow-template-editor',{mode,spec,actions,linked:['finance','legal'].includes(s.domain)||adminPurchase(spec)});
   }
-  // One source for 办理对象 choices: the React new-case form gets them as data, the
-  // rebind and recurring forms as HTML (subjectSelect).
+  // One source for 办理对象 choices, as data for the React forms (新建办理、重新关联、周期本期).
   function subjectChoices(rows,selected='',spec=null) {
     const person=s.domain==='people'&&(peoplePayroll(spec)||peopleLifecycle(spec));
     const placeholder=s.domain==='people'&&peoplePayroll(spec)?'请选择本次工资资料批次':s.domain==='people'&&peopleLifecycle(spec)?'请选择本次人力办理事项':s.domain==='legal'?(spec&&legalReview(spec)?'请选择本次审查的合同':spec&&legalDocument(spec)?'请选择本次文稿对应的合同':'请选择已核对的履约合同'):s.domain==='finance'?'请选择对应财务事项':s.domain==='admin'&&spec&&adminInventory(spec)?'请选择本次资产盘点批次':s.domain==='admin'&&spec&&adminMeeting(spec)?'请选择有原件留存的会议':s.domain==='admin'&&spec&&adminRenewal(spec)?'请选择期限台账中的具体办理周期':s.domain==='admin'&&spec&&adminPurchase(spec)?'请选择已登记需求明细的采购':s.domain==='admin'&&rows.length&&rows.every(r=>r.kind==='document_archive')?'请选择专用文件档案':'请选择已有员工或行政记录';
     return {placeholder,selected,options:rows.map(r=>({value:r.id,label:(r.label??'')+' · '+codeLabel(r)+' · '+(person?(r.status_label||'待核对'):r.status_label||(r.status==='active'&&s.domain==='people'?'在职':statuses[r.status]||'待核对'))}))};
-  }
-  function subjectSelect(rows,selected='',spec=null) {
-    const choice=subjectChoices(rows,selected,spec);
-    return `<label>办理对象<select name="subject_id" aria-label="办理对象" required><option value="">${esc(choice.placeholder)}</option>${choice.options.map(o=>`<option value="${esc(o.value)}" ${o.value===selected?'selected':''}>${esc(o.label)}</option>`).join('')}</select></label>`;
   }
   const codeLabel = row => row.code || row.id;
 
@@ -1025,10 +1015,11 @@ const WorkflowUI = (() => {
     document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
     return WorkflowRecurringUI.render(domain);
   }
+  // 周期安排的“核对并开始本期”表单（React 页面 'workflow-recurring-form'）的办理对象与材料字段。
   function recurringFields(domain,spec,rows){
     if(domain!==s.domain)throw new Error('请重新打开本期安排。');
-    return (spec.steps.some(step=>(step.action||'record')!=='record')?subjectSelect(matchingSubjects(rows,spec),'',spec):'')+
-      `<div class="field-grid">${materials(spec)}</div>`;
+    const choice=spec.steps.some(step=>(step.action||'record')!=='record')?subjectChoices(matchingSubjects(rows,spec),'',spec):null;
+    return [...(choice?[{kind:'subject',placeholder:choice.placeholder,options:choice.options}]:[]),{kind:'materials',materials:spec.materials}];
   }
   // 会议、续期、采购入口的选择页是 React 页面 'workflow-entry'；月度交接是 'workflow-handover'。
   const caseChoice=(r,status)=>({key:r.id,title:text(r.data.title),status:text(status),button:act('打开核对流程','case',r.id)});

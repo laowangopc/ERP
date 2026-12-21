@@ -50,7 +50,7 @@ const source=fs.readFileSync(path.join(__dirname,'../web/workflows.js'),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,newCaseProps,startDetail,caseView,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectChoices,newCaseProps,startDetail,caseView,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
@@ -59,7 +59,7 @@ async function show(){assert.equal(await helper.showCaseBase(helper.s.case.id),t
   if(['document-choice','custom-document-choice','fulfillment-choice'].includes(scenario)){
     const definition=scenario==='fulfillment-choice'?legacy:scenario==='custom-document-choice'?{...spec,code:'COMPANY-DOCUMENT-CHECK'}:spec;
     const rows=helper.matchingSubjects(subjects,definition);assert.equal(rows.length,1);assert.equal(rows[0].kind,scenario==='fulfillment-choice'?'contract':'contract_document');
-    const choice=helper.subjectSelect(rows,'',definition);assert(!choice.includes('<img'));if(scenario!=='fulfillment-choice'){assert(choice.includes('文稿'));assert(choice.includes('document:'+id));assert(choice.includes('&lt;img'));}
+    const choice=JSON.stringify(helper.subjectChoices(rows,'',definition));if(scenario!=='fulfillment-choice'){assert(choice.includes('文稿'));assert(choice.includes('document:'+id));assert(choice.includes('<img'));}
   }else if(scenario.startsWith('newcase')){
     // The new-case form is the React page workflow-new-case; the host hands it these props.
     const result=await helper.newCaseProps(helper.s.template,helper.startDetail());

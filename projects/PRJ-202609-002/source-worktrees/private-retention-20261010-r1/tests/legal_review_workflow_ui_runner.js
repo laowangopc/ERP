@@ -50,7 +50,7 @@ const source=fs.readFileSync(path.resolve(process.argv[3]),'utf8');
 const anchor='  function sharedAPI(){';
 assert.equal(source.split(anchor).length,2,'Unique actual-module export anchor required');
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectSelect,newCaseProps,startDetail,bindingForm,caseView,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
+vm.runInContext(source.replace(anchor,'  globalThis.actualWorkflowHelpers={s,matchingSubjects,subjectChoices,newCaseProps,startDetail,bindingForm,caseView,showCaseBase,caseAction};\n'+anchor)+'\nglobalThis.ui=WorkflowUI;',context);
 helper=context.actualWorkflowHelpers;helper.s.domain='legal';helper.s.template=template;helper.s.case=caseRow();
 const rendered=()=>html+sidebar.html+footer.html+intro.textContent+note.textContent;
 async function click(action){const button={dataset:{wf:action,value:''},disabled:false,isConnected:true,textContent:'',closest:()=>null};for(const handler of handlers.click)await handler({target:{closest:selector=>selector==='button[data-wf]'?button:null}});assert.equal(button.disabled,false);return button;}
@@ -80,8 +80,8 @@ helper.s.template=reviewTemplate;helper.s.templates=[reviewTemplate];helper.s.ca
     const selected=scenario==='document-control'?spec:scenario==='fulfillment-control'?legacy:scenario==='custom-review-choice'?{...reviewSpec,code:'LOCAL-REVIEW'}:reviewSpec;
     const kind=scenario==='document-control'?'contract_document':scenario==='fulfillment-control'?'contract':'contract_review';
     const rows=helper.matchingSubjects(subjects,selected);assert.equal(rows.length,1);assert.equal(rows[0].kind,kind);
-    const choice=helper.subjectSelect(rows,'',selected);assert(!choice.includes('<img'));
-    if(kind==='contract_review'){assert(choice.includes('review:'+id));assert(choice.includes('审查'));assert(choice.includes('&lt;img'));assert(!choice.includes('履约合同'));}
+    const choice=JSON.stringify(helper.subjectChoices(rows,'',selected));
+    if(kind==='contract_review'){assert(choice.includes('review:'+id));assert(choice.includes('审查'));assert(choice.includes('<img'));assert(!choice.includes('履约合同'));}
   }else if(scenario.startsWith('newcase')){
     // The new-case form is the React page workflow-new-case; the host hands it these props.
     helper.s.template=reviewTemplate;const result=await helper.newCaseProps(reviewTemplate,helper.startDetail());

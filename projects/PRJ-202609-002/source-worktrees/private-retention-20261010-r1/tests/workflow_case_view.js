@@ -76,3 +76,33 @@ function serializeHandover(p){
     `<ol class="wf-history">${p.history.map(h=>`<li>${escape(h.text)}<small>${escape(h.meta)}</small></li>`).join('')}</ol><div class="form-footer">${p.footer.map(button).join('')}</div>`;
 }
 Object.assign(module.exports,{serializeHistory,serializeEntry,serializeHandover});
+// 周期安排 pages (frontend/src/pages/WorkflowRecurring.tsx), driven by web/workflow_recurring.js.
+const rcButton=b=>`<button type="button" data-rc="${escape(b.rc)}" data-id="${escape(b.id||'')}"${b.primary?' class="primary"':''}>${escape(b.label)}</button>`;
+const rcHistory=h=>`<li>${escape(h.text)}<small>${escape(h.meta)}</small></li>`;
+function rcField(f){
+  if(f.kind==='grid')return `<div class="field-grid">${f.fields.map(rcField).join('')}</div>`;
+  if(f.kind==='note')return `<p class="note-block">${escape(f.text)}</p>`;
+  if(f.kind==='input')return `<label>${escape(f.label)}<input name="${escape(f.name)}" type="${f.type}" value="${escape(f.value)}"${f.required?' required':''}></label>`;
+  if(f.kind==='select'||f.kind==='subject'){
+    const name=f.kind==='subject'?'subject_id':f.name,label=f.kind==='subject'?'办理对象':f.label,chosen=f.selected??'';
+    return `<label>${escape(label)}<select name="${escape(name)}">${f.placeholder!==undefined?`<option value="">${escape(f.placeholder)}</option>`:''}${f.options.map(o=>`<option value="${escape(o.value)}"${o.value===chosen?' selected':''}>${escape(o.label)}</option>`).join('')}</select></label>`;
+  }
+  if(f.kind==='materials')return `<div class="field-grid">${f.materials.map(m=>m.kind==='file'?`<p class="note-block">${escape(m.label)}：建立记录后上传原件。</p>`:`<label>${escape(m.label)}<input name="m-${escape(m.key)}"></label>`).join('')}</div>`;
+  throw new Error('unknown recurring field '+f.kind);
+}
+function serializeRecurring(page,p){
+  if(page==='workflow-recurring'){
+    const head=`<section class="wf-controls"><select id="rc-domain">${p.domains.map(d=>`<option value="${d.value}"${d.value===p.domain?' selected':''}>${escape(d.label)}</option>`).join('')}</select>${rcButton({label:'返回流程办理',rc:'back'})}${rcButton({label:'检查到期待办',rc:'refresh'})}</section>`;
+    if(p.state==='loading')return head+'<section class="panel"><p role="status">正在读取周期安排…</p></section>';
+    if(p.state==='error')return head+'<section class="panel"><p role="status">周期安排未读取，请检查连接后重新读取。</p>'+rcButton({label:'重新读取',rc:'reload'})+'</section>';
+    return head+`<section class="panel"><h2>${escape(p.title)}</h2>${p.rows.length?p.rows.map(r=>`<article class="record"><p class="record-title">${escape(r.name)}</p><span class="status">${escape(r.status)}</span><span>${escape(r.cadence)}</span><p class="small muted">${escape(r.meta)}</p>${r.stale?'<p class="small danger">流程版本已变化，请重新核对后继续。</p>':''}${rcButton({label:'查看安排与期次',rc:'schedule',id:r.id})}</article>`).join(''):'<div class="empty"><h3>还没有周期安排</h3>'+rcButton({label:'新增周期安排',rc:'new'})+'</div>'}</section>`;
+  }
+  if(page==='workflow-recurring-schedule')
+    return `<p class="eyebrow">${escape(p.eyebrow)}</p><dl class="summary">${p.summary.map(([l,v])=>`<dt>${escape(l)}</dt><dd>${escape(v)}</dd>`).join('')}</dl>${p.stale?'<p class="note-block">流程版本已变化。</p>':''}<div class="detail-actions">${p.actions.map(rcButton).join('')}</div><ol class="wf-timeline">${p.periods.map(x=>`<li><p><time>${escape(x.due)}</time> · ${escape(x.label)}</p><p>${escape(x.status)}</p>${rcButton({label:'打开本期',rc:'period',id:x.id})}</li>`).join('')}</ol><ol class="wf-history">${p.history.map(rcHistory).join('')}</ol>`;
+  if(page==='workflow-recurring-period')
+    return `<p class="eyebrow">${escape(p.eyebrow)}</p><p>${escape(p.info)}</p><p class="note-block">本期必须重新选择办理对象、核对本期材料。不会沿用上期原件或批准结果。</p>${p.blocked?'<p>本期暂不能开始：请先返回周期安排，核对暂停、停用或流程版本变化。</p>':''}<div class="detail-actions">${p.actions.map(rcButton).join('')}</div>${p.skipped?'<p>已记录本期不办理的说明，不代表业务已经完成。</p>':''}<ol class="wf-history">${p.history.map(rcHistory).join('')}</ol>`;
+  if(page==='workflow-recurring-form')
+    return `<form id="${p.id}"${attrs(p.data)}>${p.lead?`<p>${escape(p.lead)}</p>`:''}${p.fields.map(rcField).join('')}${p.note?'<label>本次核对或操作说明<textarea name="note" required></textarea></label>':''}${p.testCheck?'<label class="check"><input type="checkbox" name="synthetic" required>我确认这里只填写测试资料。</label>':''}${p.confirm?'<label class="check"><input type="checkbox" name="confirmed" required>我已核对以上内容，确认记录本次操作。</label>':''}<div class="form-footer"><button class="primary">${escape(p.submit)}</button>${rcButton(p.back)}</div><div data-rc-retry=""></div></form>`;
+  throw new Error('unknown recurring page '+page);
+}
+module.exports.serializeRecurring=serializeRecurring;

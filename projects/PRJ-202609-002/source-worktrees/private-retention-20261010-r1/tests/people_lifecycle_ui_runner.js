@@ -30,7 +30,7 @@ const context={console,state,esc:escape,realData:false,confirmCheck:'<input name
     const last=dialogs[dialogs.length-1];last.html=form.html=require('./workflow_case_view.js').serializeForm(props);
     title.textContent=last.title;primary.textContent=props.submit||'';note.textContent=(props.notes.find(n=>n.block)||{}).text||'';}}}}
 vm.createContext(context);
-vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,caseView,caseAction,matchingSubjects,subjectSelect,newCaseProps,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
+vm.runInContext(source.replace(anchor,'  globalThis.lifeHelpers={s,caseView,caseAction,matchingSubjects,subjectChoices,newCaseProps,lifecycleHistoryTitle,lifecycleOriginalView};\n'+anchor),context);
 const helper=context.lifeHelpers;
 // 办理详情 is the React page 'workflow-case': serialize its view the way the page renders it.
 const paintCase=()=>{const v=require('./workflow_case_view.js').serialize(helper.caseView());sidebar.html=v.sidebar;footer.html=v.footer;intro.textContent=v.intro;};
@@ -47,8 +47,8 @@ helper.s.closeout={archive_ready:false,unresolved_incident_count:0};
   if(scenario==='selector'){
     const selected=helper.matchingSubjects([...rows,{id:'plain',kind:'employee'}],spec);
     assert.deepEqual(Array.from(selected,row=>row.lifecycle_kind),[kind]);
-    const html=helper.subjectSelect(selected,'',spec);
-    assert(html.includes('请选择本次人力办理事项'));assert(html.includes('合成员工 &lt;svg&gt;'));assert(!html.includes('<svg>'));assert(!html.includes('原生'));
+    const html=JSON.stringify(helper.subjectChoices(selected,'',spec));
+    assert(html.includes('请选择本次人力办理事项'));assert(html.includes('合成员工 <svg>'));assert(!html.includes('原生'));
   }else if(scenario==='create'){
     // The new-case form is the React page workflow-new-case; the host hands it these props.
     const result=await helper.newCaseProps(helper.s.template);assert.deepEqual(reads,['/api/workflows/people/lifecycle-subjects']);
