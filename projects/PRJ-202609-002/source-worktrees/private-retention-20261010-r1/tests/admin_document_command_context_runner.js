@@ -24,8 +24,15 @@ class FormData {
   has(name){return Boolean(this.values[name]);}
 }
 const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const context={console,state,FormData,realData:false,testCheck:'',confirmCheck:'',esc,summary:()=>'',today:()=> '2026-09-14',crypto:{randomUUID:()=> 'synthetic-document-key-'+(++uuid)},command:value=>({key:'incidental-key-'+(++uuid),version:value.version}),
-  $:selector=>selector==='#detail'?detail:forms.get(selector.slice(1))??null,
+// React pages render through this fake bridge: a page's props become the dialog markup, and a
+// form page registers its form the way openDialog does for markup forms.
+const host={};
+const bridge={has:page=>['documents','document-create','document-detail','document-command'].includes(page),unmount(){},
+  mount:(page,target,props)=>{assert.equal(target,host);html=page+':'+JSON.stringify(props);
+    if(page==='document-create')forms.set('doc-create',makeForm('doc-create',undefined));
+    if(page==='document-command')forms.set('doc-command',makeForm('doc-command',props.action));}};
+const context={window:{ErpReact:bridge},console,state,FormData,realData:false,testCheck:'',confirmCheck:'',esc,summary:()=>'',today:()=> '2026-09-14',crypto:{randomUUID:()=> 'synthetic-document-key-'+(++uuid)},command:value=>({key:'incidental-key-'+(++uuid),version:value.version}),
+  $:selector=>selector==='#detail'?detail:selector==='#dialog-body'?host:forms.get(selector.slice(1))??null,
   document:{addEventListener:(name,handler)=>(handlers[name]??=[]).push(handler)},openDialog,notice:(text,error=false)=>notices.push({text,error}),
   showLogin:()=>{state.csrf='';detail.open=false;state.navigationGeneration++;},
   refresh:async()=>{refreshCount++;if(scenario==='refresh-failure-retry'&&refreshCount===1)throw new Error('refresh-network-error');if(scenario==='late-refresh'){refreshDeferred=deferred();await refreshDeferred.promise;}},
