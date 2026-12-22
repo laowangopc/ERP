@@ -2,10 +2,10 @@
 from pathlib import Path
 from tests.admin_legal_test_inputs import _runtime, _pinned
 
-_BANK_BYTES = 21952
-_BANK_SHA256 = '566f9f5e1e3bffa8f034b1ec52dbc7927ca418202fcdba54e58c3a455ba9bf41'
-_RUNNER_BYTES = 6806
-_RUNNER_SHA256 = '199663f37dcb950554ca4696e050f63be7d7e342aca66a9056bcaf1ba37f126e'
+_BANK_BYTES = 17100
+_BANK_SHA256 = '379db60f3bd84a29f522594a84065affbe9f1a1af6a93574a43a18bd93040da2'
+_RUNNER_BYTES = 7185
+_RUNNER_SHA256 = '9e0020a5cc91d5e72aca392e95a9be03c7158ed9c707aa67743979fb87a2f106'
 
 
 def run_root():

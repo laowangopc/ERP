@@ -3,15 +3,26 @@
 // No HTTP listener, browser service, account login, cloud, or automatic approval.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
+const view=require('./finance_view.js');
 const input=JSON.parse(fs.readFileSync(0,'utf8')),calls=[],notices=[],handlers={};
 let html='',dialogTitle='',currentForm=null,hold=false,deferred=null;
 const elements={
  '#content':{innerHTML:''},
  '#detail':{open:false,close(){this.open=false;}},
- '#dialog-body':{insertAdjacentHTML(_where,value){html+=value;}},
+ '#dialog-body':{firstElementChild:null},
 };
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fill(value){
+ html=value;elements['#dialog-body'].firstElementChild={};
+ const match=value.match(/<form id="bank-action" data-action="([^"]+)"/);
+ currentForm=match?{id:'bank-action',dataset:{action:match[1]},values:{},isConnected:true}:null;
+}
+// Stands in for the React bridge: shows the markup of the page the controller mounts.
+const ErpReact={has:()=>true,unmount(){},mount(page,host,props){
+ const value=view.serialize(page,props);if(host===elements['#dialog-body'])fill(value);else host.innerHTML=value;
+}};
 const context=vm.createContext({
+ window:{ErpReact},
  console,URLSearchParams,crypto:{randomUUID},labels:{},state:{page:'bank'},realData:false,
  esc:escape,confirmCheck:'<label>本人确认<input type="checkbox" name="confirmed" required></label>',testCheck:'',
  FinanceAccountsUI:{caption:f=>f.account||'测试经营账户'},
@@ -19,9 +30,7 @@ const context=vm.createContext({
  $:selector=>selector==='#bank-action'?currentForm:elements[selector],
  document:{addEventListener(type,callback){handlers[type]=callback;}},
  openDialog(title,value){
-   dialogTitle=title;html=value;elements['#dialog-body'].innerHTML=value;elements['#detail'].open=true;
-   const match=value.match(/<form id="bank-action" data-action="([^"]+)"/);
-   currentForm=match?{id:'bank-action',dataset:{action:match[1]},values:{},isConnected:true}:null;
+   dialogTitle=title;elements['#detail'].open=true;fill(value);
  },
  FormData:class{constructor(form){this.values=form.values;}get(name){return this.values[name]??null;}
    has(name){return Object.hasOwn(this.values,name);}*[Symbol.iterator](){yield*Object.entries(this.values);}},
@@ -81,7 +90,7 @@ async function submit(form,values){
  assert.equal(html,newer,'late page response must not overwrite the newer page');
  assert.ok(html.includes(input.targetReference));
  await click('match',input.targetId);const stale=currentForm;
- assert.ok(stale&&stale._selection,'real match form captures exact page selection');
+ assert.ok(stale&&stale.dataset.action==='match','real match form is shown for the selected candidate');
  await click('candidate-page',0);
  await submit(stale,{note:'虚构旧页意见不能用于新页',confirmed:'on',amount:'200.00',difference_reason:'虚构不同编号'});
  assert.equal(calls.filter(c=>c.body).length,0,'page switch clears old selection and cannot post stale form');
@@ -91,7 +100,7 @@ async function submit(form,values){
  await submit(searchForm,{query:input.targetReference});
  assert.ok(html.includes('共 <strong>1</strong> 条')&&html.includes(input.targetReference));
  await click('match',input.targetId);
- assert.ok(html.includes('本人确认')&&html.includes('本次匹配金额'));
+ assert.ok(html.includes('name="confirmed" required')&&html.includes('本次匹配金额'));
  const form=currentForm;
  await submit(form,{note:'虚构本人通过查询分页核对51及原件',confirmed:'on',amount:'200.00',
    difference_reason:'虚构银行编号与内部收付款编号已核对'});

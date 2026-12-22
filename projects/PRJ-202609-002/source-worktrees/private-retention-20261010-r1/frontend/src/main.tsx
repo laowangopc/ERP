@@ -16,6 +16,8 @@ import { RenewalCommand, RenewalCreate, RenewalDetail, Renewals } from './pages/
 import { MeetingDetail, MeetingForm, MeetingPeople, Meetings } from './pages/Meetings';
 import { FinanceAccountDetail, FinanceAccountForm, FinanceAccounts } from './pages/FinanceAccounts';
 import { CashAction, Cashbook, CashCorrect, CashDetail, CashNew, CashPurchase, CashUpload } from './pages/Cashbook';
+import { BankAction, BankBatch, BankImports, BankMapping, BankPreview, BankRow, BankUpload } from './pages/Bank';
+import { Reimbursement, ReimbursementAction, ReimbursementEdit, ReimbursementReceipt, Reimbursements, ReimbursementUpload } from './pages/Reimbursements';
 import { ObligationAction, ObligationDetail, ObligationEdit, Obligations, ObligationUpload } from './pages/Obligations';
 import { BillingForm, BillingPreview, BillingUnlink } from './pages/SubscriptionBilling';
 import { DocumentCommand, DocumentCreate, DocumentDetail, Documents } from './pages/DocumentArchive';
@@ -138,6 +140,19 @@ window.ErpReact = createBridge({
   'cash-correct': CashCorrect,
   'cash-upload': CashUpload,
   'cash-action': CashAction,
+  'bank': BankImports,
+  'bank-batch': BankBatch,
+  'bank-row': BankRow,
+  'bank-upload': BankUpload,
+  'bank-mapping': BankMapping,
+  'bank-preview': BankPreview,
+  'bank-action': BankAction,
+  'reimbursements': Reimbursements,
+  'reimbursement-detail': Reimbursement,
+  'reimbursement-edit': ReimbursementEdit,
+  'reimbursement-action': ReimbursementAction,
+  'reimbursement-upload': ReimbursementUpload,
+  'reimbursement-receipt': ReimbursementReceipt,
   'obligations': Obligations,
   'obligation-detail': ObligationDetail,
   'obligation-edit': ObligationEdit,

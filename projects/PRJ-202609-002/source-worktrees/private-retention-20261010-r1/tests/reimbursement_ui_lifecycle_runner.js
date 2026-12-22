@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+const view=require('./finance_view.js');
 const [uiFile,appFile,scenario]=process.argv.slice(2),uiSource=fs.readFileSync(uiFile,'utf8'),appSource=fs.readFileSync(appFile,'utf8');
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 function span(start,end){const a=appSource.indexOf(start),b=appSource.indexOf(end,a);assert(a>=0&&b>a);assert.equal(appSource.indexOf(start,a+1),-1);return appSource.slice(a,b);}
@@ -53,7 +54,12 @@ function select(selector){if(selector==='#intake-form')return null;if(selector==
   if(['#exp-action','#exp-edit','#exp-upload'].includes(selector))return elements.currentForm?.id===selector.slice(1)?elements.currentForm:null;
   return elements[selector.replace(/^#/,'')]||null;
 }
-const context=vm.createContext({state,$:select,Node:{TEXT_NODE:3},labels:{},document:{addEventListener(name,fn){(handlers[name]||=[]).push(fn);},querySelectorAll(selector){return selector==='#exp-lines [data-line]'?elements.currentForm.lines:[];}},
+// Stands in for the React bridge: the page's markup, and the update functions an open form attaches.
+const ErpReact={has:()=>true,unmount(){},mount(page,host,props){
+  host.innerHTML=view.serialize(page,props);const form=elements.currentForm;
+  props.attach?.({candidates(list){const amount=form.querySelector('[name=amount]');amount.max=list[0]?.max;amount.value=view.usable(list[0]);form.querySelector('[name=candidate]').value=list.length?'0':'';}});
+}};
+const context=vm.createContext({state,window:{ErpReact},FinanceAccountsUI:{caption:f=>f.account},$:select,Node:{TEXT_NODE:3},labels:{},document:{addEventListener(name,fn){(handlers[name]||=[]).push(fn);},querySelectorAll(selector){return selector==='#exp-lines [data-line]'?elements.currentForm.lines:[];}},
   console,Date,JSON,Error,URL,encodeURIComponent,setTimeout,clearTimeout,crypto:{randomUUID:()=>crypto.randomUUID()},realData:false,testCheck:'',confirmCheck:'<input name="confirmed" type="checkbox">',
   heading(){},summary:rows=>rows.map(([k,v])=>String(k)+':'+String(v)).join('|'),command:row=>({key:crypto.randomUUID(),version:row.version}),
   notice(message,error=false){notices.push({message,error});},safeFinanceUrl:()=>true,CashUI:{async open(){}},

@@ -27,11 +27,6 @@ const FinanceAccountsUI=(()=>{
     const active=list.filter(row=>row.data.status==='active'),chosen=selected&&active.find(row=>row.id===selected.id);
     return {options:active.map(row=>({id:row.id,key:text(row.data.match_key),version:row.version,label:display(row.data)})),chosen:chosen?.id||'',alias:chosen?'':text(selected?.alias)};
   }
-  // The same picker as markup, for the bank import form until that module moves to React.
-  async function picker(c,selected=null){
-    const {options,chosen,alias}=await choices(c,selected)||{};if(!options)return null;
-    return `<fieldset class="section-gap"><legend>选择资金账户</legend><label>财务账户<select name="account_choice" aria-label="财务账户"><option value="">按原有账户别名登记</option>${options.map(row=>`<option value="${esc(row.id)}" data-match-key="${esc(row.key)}" data-version="${row.version}"${chosen===row.id?' selected':''}>${esc(row.label)}</option>`).join('')}</select></label><label data-legacy-account${chosen?' hidden':''}>账户别名<input name="account" aria-label="账户别名" value="${esc(alias)}" minlength="2" maxlength="80" ${chosen?'disabled':'required'}></label><p class="small muted">新账户请先登记后选择。旧别名保留原样，不会自动合并；暂停的账户不用于新登记。</p></fieldset>`;
-  }
   function values(form){
     const select=form.elements.account_choice;
     if(!select)return {};
@@ -60,13 +55,7 @@ const FinanceAccountsUI=(()=>{
     const hint=action==='new'?'目前仅登记人民币账户。同名账户仍分别管理；账户编号登记后不改。':action==='pause'?'暂停后不再用于新登记，已保存的收付款和银行核对历史不受影响；这不会关闭银行账户。':action==='resume'?'恢复后可以再次选择该账户登记新收付款和银行流水。':'';
     show(labels[action],'finance-account-form',{action,id,version:text(row?.version),fields,hint,testCheck:action==='new'&&testCheck!=='',submit:labels[action]});
   }
-  document.addEventListener('change',event=>{
-    if(event.target.name!=='account_choice')return;
-    const form=event.target.form,label=form.querySelector('[data-legacy-account]'),input=form.elements.account;
-    delete form._key;
-    if(form.closest('.react-page'))return; // AccountPicker shows and hides the alias itself
-    const selected=Boolean(event.target.value);label.hidden=selected;input.disabled=selected;input.required=!selected;
-  });
+  document.addEventListener('change',event=>{if(event.target.name==='account_choice')delete event.target.form._key;});
   document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-finance-account]');if(!button)return;button.disabled=true;const c=scope();
     try{const action=button.dataset.financeAccount;
@@ -87,5 +76,5 @@ const FinanceAccountsUI=(()=>{
     }catch(error){if(currentForm())notice(error.message,true);}finally{if(form.isConnected){form._pending=false;button.disabled=false;}}
   });
   document.addEventListener('input',event=>{const form=event.target.closest('#finance-account-form');if(form&&!form._pending)delete form._key;});
-  return {scope,current,choices,picker,values,caption,listing};
+  return {scope,current,choices,values,caption,listing};
 })();
