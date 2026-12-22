@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | A 提醒与办公流程 | reminders（471ddac）, office_workflows（aa40be6） | 已完成 |
 | B 法务与行政台账 | legal、legal_library、legal_resolution、labor_contracts、seals、documents、renewals、meetings | 已完成 |
-| C 财务 | finance_planning, finance_forecast, finance_forecast_agent, finance_accounts, bank, cashbook, obligations, payroll, payroll_agent, reimbursements, **subscription_billing（已完成，随 renewals 一起）**, purchases, office_money, office_receipts, office_procurement | 待办 |
+| C 财务 | **finance_accounts、cashbook、obligations（已完成）**, finance_planning, finance_forecast, finance_forecast_agent, bank, payroll, payroll_agent, reimbursements, **subscription_billing（已完成，随 renewals 一起）**, purchases, office_money, office_receipts, office_procurement | 进行中 |
 | D 人力 | recruitment, recruitment_agent, private_candidates, private_people, employment, employee_materials, offboarding_settlement, offboarding_expenses, leave_balances, time_policy, time_requests, people_policies | 待办 |
 | E 行政与办公 | assets, stock, service_requests, office, office_work_items, office_attribution, office_review, office_agents, office_contracts, office_sheets, office_inventory, office_business, office_people | 待办 |
 | F 平台外壳（最后） | agent_context, agent_request, harness, erp, erp_attribution, shell, app | 待办 |
@@ -48,3 +48,9 @@
   是单独挂载在 `[data-billing-preview]` 空节点上的页面，字段仍属于外层表单。
 - 会议决议（`meetings.js`）：填写中途去上传原件再返回时，草稿与已选原件改为作为默认值传给表单，
   不再在表单出现后逐个回填。
+- 财务账户选择器：React 表单用 `FinanceAccountsUI.choices()` 取数据、由 `AccountPicker` 绘制；
+  `picker()` 仍返回 HTML，只给尚未迁移的 `bank.js` 用，银行模块迁移后删除。
+- 应收应付（`obligations.js`）的分期增减、来源查找、员工归属联动和可结算资金查找都放在 React 状态里；
+  改变提交内容时向表单派发 `input` 事件，让宿主作废旧的命令 key。
+- 文本框带默认内容时，外层 label 的文字会包含该内容，原有 `aria-label` 必须保留。
+- `tests/browser-cashbook.js` 可在本地复用：用 `tests/seed_cashbook.py` 造数据，改端口与上传文件即可。

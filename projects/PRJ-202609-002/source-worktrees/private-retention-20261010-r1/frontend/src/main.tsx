@@ -14,6 +14,9 @@ import { LaborContractEnd, LaborContractLink, LaborContracts } from './pages/Lab
 import { SealCommand, SealCreate, SealDetail, Seals } from './pages/Seals';
 import { RenewalCommand, RenewalCreate, RenewalDetail, Renewals } from './pages/Renewals';
 import { MeetingDetail, MeetingForm, MeetingPeople, Meetings } from './pages/Meetings';
+import { FinanceAccountDetail, FinanceAccountForm, FinanceAccounts } from './pages/FinanceAccounts';
+import { CashAction, Cashbook, CashCorrect, CashDetail, CashNew, CashPurchase, CashUpload } from './pages/Cashbook';
+import { ObligationAction, ObligationDetail, ObligationEdit, Obligations, ObligationUpload } from './pages/Obligations';
 import { BillingForm, BillingPreview, BillingUnlink } from './pages/SubscriptionBilling';
 import { DocumentCommand, DocumentCreate, DocumentDetail, Documents } from './pages/DocumentArchive';
 import { OfficeFlowCase, OfficeFlowConversation, OfficeFlowForm, OfficeFlowReports, OfficeFlowSource, OfficeWorkflows } from './pages/OfficeWorkflows';
@@ -124,6 +127,22 @@ window.ErpReact = createBridge({
   'document-create': DocumentCreate,
   'document-detail': DocumentDetail,
   'document-command': DocumentCommand,
+  // 财务账户、收付款、应收应付 (web/finance_accounts.js, web/cashbook.js, web/obligations.js).
+  'finance-accounts': FinanceAccounts,
+  'finance-account-detail': FinanceAccountDetail,
+  'finance-account-form': FinanceAccountForm,
+  'cashbook': Cashbook,
+  'cash-detail': CashDetail,
+  'cash-purchase': CashPurchase,
+  'cash-new': CashNew,
+  'cash-correct': CashCorrect,
+  'cash-upload': CashUpload,
+  'cash-action': CashAction,
+  'obligations': Obligations,
+  'obligation-detail': ObligationDetail,
+  'obligation-edit': ObligationEdit,
+  'obligation-action': ObligationAction,
+  'obligation-upload': ObligationUpload,
   // 会议决议 (web/meetings.js).
   'meetings': Meetings,
   'meeting-detail': MeetingDetail,

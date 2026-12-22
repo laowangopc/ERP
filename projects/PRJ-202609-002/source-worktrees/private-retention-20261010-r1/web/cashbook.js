@@ -4,73 +4,97 @@ const CashUI=(()=>{
   const directions={payment:'付款',receipt:'收款',refund_in:'收到退款',refund_out:'退还收款'},states={draft:'待核对',confirmed:'已确认',void:'更正作废'};
   labels.cashbook='收付款记录';
   const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
-  const button=(text,action,id='')=>`<button type="button" data-cash="${action}" data-id="${esc(id)}">${esc(text)}</button>`;
-  const field=(label,name,value='',type='text',attrs='')=>`<label>${esc(label)}<input aria-label="${esc(label)}" name="${name}" value="${esc(value)}" type="${type}" ${attrs}></label>`;
-  const area=(label,name,attrs='')=>`<label>${esc(label)}<textarea aria-label="${esc(label)}" name="${name}" ${attrs}></textarea></label>`;
-  const evidence=items=>`<fieldset class="emp-evidence"><legend>选择本次依据原件</legend>${items.filter(o=>!o.error).map(o=>`<label class="check"><input type="checkbox" name="evidence_ids" value="${esc(o.id)}">${esc(o.filename)}</label>`).join('')}</fieldset>`;
-  const common=items=>field('实际办理日期','occurred_on',day(),'date','required')+area('办理说明','note','required minlength="2" maxlength="1000"')+evidence(items)+confirmCheck;
+  const text=value=>String(value??'');
+  const button=(label,action,id='')=>({label,action,id:text(id)});
+  const headingButton=(label,action)=>`<button type="button" data-cash="${action}" data-id="">${label}</button>`;
+  const field=(label,name,value='',type='text',attrs={})=>({label,name,value:text(value),type,...attrs});
+  const area=(label,name,attrs={})=>({label,name,...attrs});
+  const usable=items=>items.filter(o=>!o.error).map(o=>({id:o.id,filename:text(o.filename)}));
+  // React pages (frontend/src/pages/Cashbook.tsx) lay the data out; this module keeps every read, text,
+  // decision and write. Dialog pages are dropped when the dialog closes.
+  const react=()=>typeof window==='undefined'?undefined:window.ErpReact;
+  const pages=['cash-detail','cash-purchase','cash-new','cash-correct','cash-upload','cash-action'];
+  function mount(page,host,props){if(!host)return false;if(!react()?.has(page)){host.innerHTML='<p role="status">页面资源未能加载，请刷新后重试。</p>';return false;}react().mount(page,host,props);return true;}
+  function show(heading,page,props){openDialog(heading,'');mount(page,$('#dialog-body'),props);}
+  document.addEventListener('close',event=>{if(event.target?.id==='detail'&&!event.target.open)pages.forEach(page=>react()?.unmount(page));},true);
   async function render(){
-    heading('收付款记录','登记已在线下发生的资金事实、上传凭据并核对，不会自动转账。',button('返回财务票据','finance')+'<button type="button" data-bank="list">银行流水导入与核对</button><button type="button" data-finance-account="list">财务账户</button><button type="button" data-obli="list">应收应付与到期跟进</button>'+button('登记收付款','new')+button('导出收付款记录','export'));
+    heading('收付款记录','登记已在线下发生的资金事实、上传凭据并核对，不会自动转账。',headingButton('返回财务票据','finance')+'<button type="button" data-bank="list">银行流水导入与核对</button><button type="button" data-finance-account="list">财务账户</button><button type="button" data-obli="list">应收应付与到期跟进</button>'+headingButton('登记收付款','new')+headingButton('导出收付款记录','export'));
     $('#content').innerHTML='<section class="panel">正在读取收付款记录…</section>';
     try{
       const entries=await api(base+'/entries');if(state.page!=='cashbook')return;s.entries=entries;
-      $('#content').innerHTML=`<section class="panel"><div class="panel-heading"><h2>收付款凭据台账</h2><span>${entries.length} 条</span></div><p class="note-block">更正作废只纠正登记错误，不代表银行撤销或退款。真实退款应另建退款记录并关联原收付款。</p>${entries.map(row=>`<article class="record"><div class="record-main"><p class="record-title">${esc(row.data.facts.party)} · ${directions[row.data.facts.direction]} ${esc(row.data.facts.amount)} 元</p><p>${states[row.data.status]} · ${esc(row.data.facts.occurred_on)} · ${esc(row.data.facts.reference)}</p></div>${button('核对收付款','open',row.id)}</article>`).join('')||'<p>尚未登记流水。先登记实际收付款，再上传银行回单等依据。</p>'}</section>`;
+      mount('cashbook',$('#content'),{rows:entries.map(row=>{const f=row.data.facts;return {id:row.id,title:`${text(f.party)} · ${directions[f.direction]} ${text(f.amount)} 元`,meta:`${states[row.data.status]} · ${text(f.occurred_on)} · ${text(f.reference)}`};})});
     }catch(error){notice(error.message,true);}
   }
   async function open(id){
     const result=await api(base+'/entries/'+id);s.row=result.entry;s.originals=result.originals;s.allocations=result.allocations;
     const d=s.row.data,f={...d.facts,account:FinanceAccountsUI.caption(d.facts,d.account_snapshot)};
-    openDialog(directions[f.direction]+' · '+f.reference,`<section class="wf-case-intro"><p class="eyebrow">${states[d.status]} · ${esc(f.occurred_on)}</p><h3>${esc(f.party)} · ${esc(f.amount)} 元</h3><p>${esc(f.purpose)}</p></section>${summary([['账户别名',f.account],['流水编号',f.reference],['币种','人民币']])}<div class="actions">${button('上传收付款凭据','upload')}${d.status==='draft'?button('确认资金事实','confirm'):''}${d.status==='confirmed'&&['payment','refund_in'].includes(f.direction)?button('分配到采购','allocate'):''}${d.status!=='void'?button('更正作废登记','void'):''}${f.parent_id?button('查看原收付款','open',f.parent_id):''}</div><section class="section-gap"><h3>采购分配及历史</h3>${s.allocations.map(a=>`<article class="wf-material"><p>分配 ${esc(a.data.amount)} 元 · ${a.data.status==='active'?'有效':'已解除，历史保留'}</p><p>${esc(a.data.note)}</p>${a.data.party_exception?`<p>对方关系依据：${esc(a.data.party_exception)}</p>`:''}<div class="actions">${button('查看采购财务核对','purchase',a.data.purchase_id)}${a.data.status==='active'?button('解除这笔分配','release',a.id):''}</div></article>`).join('')||'<p>尚未分配到采购。</p>'}</section><section class="section-gap"><h3>原始凭据</h3>${s.originals.map(o=>o.error?`<p class="danger">${esc(o.error)}</p>`:`<p><a href="${base}/entries/${id}/originals/${encodeURIComponent(o.id)}">${esc(o.filename)}</a> · ${esc(o.reason)}</p>`).join('')||'<p>请先上传银行回单或其他收付款依据，再确认。</p>'}</section><details class="section-gap"><summary>查看办理历史</summary>${d.history.map(h=>`<p>${esc(h.occurred_on)} · ${esc(h.actor)} · ${esc(({confirm:'确认资金事实',void:'更正作废',allocate:'分配到采购',release:'解除分配',correct:'更正重新登记'})[h.action])}：${esc(h.note)}</p>`).join('')}</details>`);
-    correctionHistory();
-  }
-  function correctionHistory(){
-    if(s.row.data.status==='void')$('#dialog-body .actions').insertAdjacentHTML('beforeend',button('更正后重新登记','correct'));
-    const history=s.row.data.corrections||[];
-    if(history.length)$('#dialog-body').insertAdjacentHTML('beforeend',`<details class="section-gap"><summary>查看更正前后事实（${history.length} 次）</summary>${history.map(h=>`<article class="wf-material"><p>${esc(h.correction.occurred_on)} · ${esc(h.correction.actor)} · ${esc(h.correction.note)}</p>${summary([['更正前',h.facts.reference+' · '+h.facts.party+' · '+h.facts.amount+' 元'],['更正后',h.replacement.reference+' · '+h.replacement.party+' · '+h.replacement.amount+' 元']])}</article>`).join('')}</details>`);
+    const names={confirm:'确认资金事实',void:'更正作废',allocate:'分配到采购',release:'解除分配',correct:'更正重新登记'},brief=v=>`${text(v.reference)} · ${text(v.party)} · ${text(v.amount)} 元`;
+    show(directions[f.direction]+' · '+f.reference,'cash-detail',{
+      eyebrow:`${states[d.status]} · ${text(f.occurred_on)}`,title:`${text(f.party)} · ${text(f.amount)} 元`,purpose:text(f.purpose),
+      rows:[['账户别名',text(f.account)],['流水编号',text(f.reference)],['币种','人民币']],
+      actions:[button('上传收付款凭据','upload'),...(d.status==='draft'?[button('确认资金事实','confirm')]:[]),...(d.status==='confirmed'&&['payment','refund_in'].includes(f.direction)?[button('分配到采购','allocate')]:[]),...(d.status!=='void'?[button('更正作废登记','void')]:[]),...(f.parent_id?[button('查看原收付款','open',f.parent_id)]:[]),...(d.status==='void'?[button('更正后重新登记','correct')]:[])],
+      allocations:s.allocations.map(a=>({text:`分配 ${text(a.data.amount)} 元 · ${a.data.status==='active'?'有效':'已解除，历史保留'}`,note:text(a.data.note),exception:a.data.party_exception?'对方关系依据：'+text(a.data.party_exception):'',
+        actions:[button('查看采购财务核对','purchase',a.data.purchase_id),...(a.data.status==='active'?[button('解除这笔分配','release',a.id)]:[])]})),
+      originals:s.originals.map(o=>o.error?{error:text(o.error)}:{href:`${base}/entries/${id}/originals/${encodeURIComponent(o.id)}`,filename:text(o.filename),reason:text(o.reason)}),
+      history:d.history.map(h=>`${text(h.occurred_on)} · ${text(h.actor)} · ${names[h.action]||'更新记录'}：${text(h.note)}`),
+      corrections:(d.corrections||[]).map(h=>({meta:`${text(h.correction.occurred_on)} · ${text(h.correction.actor)} · ${text(h.correction.note)}`,rows:[['更正前',brief(h.facts)],['更正后',brief(h.replacement)]]}))});
   }
   async function purchase(id){
     const [check,detail]=await Promise.all([api(base+'/purchases/'+id),api('/api/admin/purchases/'+id)]);s.check=check;s.purchase=detail.purchase;s.purchaseOriginals=detail.originals;
     const p=s.purchase.data.procurement;
-    openDialog(s.purchase.data.title+' · 财务核对',`<section class="wf-case-intro"><p class="eyebrow">${check.settled_current?'财务核对已确认':p.financial_status==='settled'?'此前结果需重新核对':'财务待核对'}</p><h3>净验收 ${esc(check.expected)} 元 / 净付款 ${esc(check.net_paid)} 元</h3><p>差额 ${esc(check.difference)} 元。核对的是登记事实，不是银行实时余额或会计记账结果。</p></section>${summary([['已分配付款',check.paid+' 元'],['已分配退款',check.refunded+' 元'],['发票分配',check.invoice_amount+' 元'],['合同分配',check.contract_amount+' 元']])}${check.problems.length?`<div class="note-block"><h3>还需处理</h3><ul>${check.problems.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></div>`:''}${check.needs_invoice_exception?(check.settled_current?`<p class="note-block">本次已按本人核准的发票例外确认：${esc(check.last_reconciliation.invoice_exception)}。此记录不代表税务处理结论。</p>`:'<p class="note-block">发票金额未匹配净验收额；请补齐关联，或记录本人核准的例外及依据。例外不代表税务处理结论。</p>'):''}${check.needs_contract_exception?(check.settled_current?`<p class="note-block">本次已按本人核准的合同例外确认：${esc(check.last_reconciliation.contract_exception)}。</p>`:'<p class="note-block">合同金额尚未覆盖净验收额；请补关联，或记录无需合同的核准依据。</p>'):''}<div class="actions">${button('前往收付款台账','list')}${button('查看采购办理','procurement',id)}${['received','archived'].includes(s.purchase.data.status)?button('重新办理验收与退货','reopen-delivery'):''}${p.financial_status==='settled'?button('重开财务核对','reopen'):s.purchase.data.status==='received'?button('确认本次财务核对','reconcile'):''}</div><section class="section-gap"><h3>关联收付款</h3>${check.allocations.map(a=>`<article class="wf-material"><p>${directions[a.direction]} · ${esc(a.reference)} · ${esc(a.amount)} 元</p>${a.problem?`<p class="danger">${esc(a.problem)}</p>`:''}${button('核对收付款','open',a.entry_id)}</article>`).join('')||'<p>尚未分配收付款。</p>'}</section>${check.last_reconciliation?`<details class="section-gap"><summary>查看此前核对依据</summary><p>${esc(check.last_reconciliation.note)}</p><p>发票例外：${esc(check.last_reconciliation.invoice_exception||'无')}</p><p>合同例外：${esc(check.last_reconciliation.contract_exception||'无')}</p></details>`:''}`);
+    const last=check.last_reconciliation,notes=[];
+    if(check.needs_invoice_exception)notes.push(check.settled_current?`本次已按本人核准的发票例外确认：${text(last.invoice_exception)}。此记录不代表税务处理结论。`:'发票金额未匹配净验收额；请补齐关联，或记录本人核准的例外及依据。例外不代表税务处理结论。');
+    if(check.needs_contract_exception)notes.push(check.settled_current?`本次已按本人核准的合同例外确认：${text(last.contract_exception)}。`:'合同金额尚未覆盖净验收额；请补关联，或记录无需合同的核准依据。');
+    show(s.purchase.data.title+' · 财务核对','cash-purchase',{
+      eyebrow:check.settled_current?'财务核对已确认':p.financial_status==='settled'?'此前结果需重新核对':'财务待核对',
+      title:`净验收 ${text(check.expected)} 元 / 净付款 ${text(check.net_paid)} 元`,lead:`差额 ${text(check.difference)} 元。核对的是登记事实，不是银行实时余额或会计记账结果。`,
+      rows:[['已分配付款',check.paid+' 元'],['已分配退款',check.refunded+' 元'],['发票分配',check.invoice_amount+' 元'],['合同分配',check.contract_amount+' 元']],problems:check.problems.map(text),notes,
+      actions:[button('前往收付款台账','list'),button('查看采购办理','procurement',id),...(['received','archived'].includes(s.purchase.data.status)?[button('重新办理验收与退货','reopen-delivery')]:[]),...(p.financial_status==='settled'?[button('重开财务核对','reopen')]:s.purchase.data.status==='received'?[button('确认本次财务核对','reconcile')]:[])],
+      allocations:check.allocations.map(a=>({text:`${directions[a.direction]} · ${text(a.reference)} · ${text(a.amount)} 元`,problem:text(a.problem),entry:text(a.entry_id)})),
+      previous:last?[text(last.note),`发票例外：${text(last.invoice_exception||'无')}`,`合同例外：${text(last.contract_exception||'无')}`]:null});
   }
+  const money={min:'0.01',step:'0.01'};
+  const factFields=(f,date)=>[field('流水编号','reference',f.reference,'text',{minLength:2,maxLength:120}),field('收付款对方','party',f.party,'text',{minLength:2,maxLength:160}),field('实际发生日期',date,f.occurred_on,'date'),field('实际金额（元）','amount',f.amount,'number',money)];
   async function form(action,id=''){
     if(action==='new'){
       const accountScope=FinanceAccountsUI.scope();s.entries=await api(base+'/entries');
       if(!FinanceAccountsUI.current(accountScope))return;
-      const accountPicker=await FinanceAccountsUI.picker(accountScope);if(accountPicker===null)return;
-      openDialog('登记收付款',`<form id="cash-new"><p class="note-block">填写实际发生的金额和流水编号。选择已登记的账户，或沿用旧记录的账户别名；不要填写密码。</p>${accountPicker}<label>资金方向<select aria-label="资金方向" name="direction" id="cash-direction">${Object.entries(directions).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label id="cash-parent-label" hidden>原收付款<select aria-label="原收付款" name="parent_id" id="cash-parent" disabled></select></label><div class="field-grid">${field('流水编号','reference','','text','required minlength="2" maxlength="120"')}${field('收付款对方','party','','text','required minlength="2" maxlength="160"')}${field('实际发生日期','occurred_on',day(),'date','required')}${field('实际金额（元）','amount','','number','required min="0.01" step="0.01"')}</div>${area('业务用途','purpose','required minlength="2" maxlength="500"')}${testCheck}<button class="primary">保存待核对记录</button></form>`);return;
+      const accounts=await FinanceAccountsUI.choices(accountScope);if(accounts===null)return;
+      const parents=direction=>s.entries.filter(r=>r.data.status==='confirmed'&&r.data.facts.direction===direction).map(r=>[r.id,`${text(r.data.facts.reference)} · ${text(r.data.facts.party)} · ${text(r.data.facts.amount)} 元`]);
+      show('登记收付款','cash-new',{accounts,directions:Object.entries(directions),fields:factFields({occurred_on:day()},'occurred_on'),parents:{refund_in:parents('payment'),refund_out:parents('receipt')},testCheck:testCheck!==''});return;
     }
     if(action==='correct'){
       const accountScope=FinanceAccountsUI.scope(),f=s.row.data.facts,entries=await api(base+'/entries');
       if(!FinanceAccountsUI.current(accountScope))return;
-      const accountPicker=await FinanceAccountsUI.picker(accountScope,s.row.data.account_snapshot||{alias:f.account});if(accountPicker===null)return;
+      const accounts=await FinanceAccountsUI.choices(accountScope,s.row.data.account_snapshot||{alias:f.account});if(accounts===null)return;
       const parents=entries.filter(r=>r.id!==s.row.id&&r.data.status==='confirmed'&&['payment','receipt'].includes(r.data.facts.direction));
-      openDialog('更正后重新登记',`<form id="cash-correct"><p class="note-block">旧事实、原件和更正理由都会保留。更正后返回待核对，须重新确认和分配，不会改变实际银行流水。</p>${accountPicker}<label>资金方向<select name="direction" aria-label="资金方向">${Object.entries(directions).map(([k,v])=>`<option value="${k}"${f.direction===k?' selected':''}>${v}</option>`).join('')}</select></label><label>退款对应的原收付款<select name="parent_id" aria-label="退款对应的原收付款"><option value="">非退款不选择</option>${parents.map(r=>`<option value="${r.id}"${f.parent_id===r.id?' selected':''}>${esc(r.data.facts.reference)} · ${esc(r.data.facts.amount)} 元</option>`).join('')}</select></label><div class="field-grid">${field('流水编号','reference',f.reference,'text','required minlength="2" maxlength="120"')}${field('收付款对方','party',f.party,'text','required minlength="2" maxlength="160"')}${field('实际发生日期','fact_occurred_on',f.occurred_on,'date','required')}${field('实际金额（元）','amount',f.amount,'number','required min="0.01" step="0.01"')}</div><label>业务用途<textarea name="purpose" aria-label="业务用途" required minlength="2" maxlength="500">${esc(f.purpose)}</textarea></label>${common(s.originals)}<button class="primary">保存更正并重新核对</button></form>`);return;
+      show('更正后重新登记','cash-correct',{accounts,directions:Object.entries(directions),direction:f.direction,parents:parents.map(r=>[r.id,`${text(r.data.facts.reference)} · ${text(r.data.facts.amount)} 元`]),parent:parents.some(r=>r.id===f.parent_id)?f.parent_id:'',
+        fields:factFields(f,'fact_occurred_on'),purpose:text(f.purpose),day:day(),items:usable(s.originals)});return;
     }
-    if(action==='upload'){
-      openDialog('上传收付款凭据',`<form id="cash-upload"><label>收付款原件<input aria-label="收付款原件" type="file" name="original" accept=".txt,.docx,.pdf,.png,.jpg,.jpeg" required></label>${area('凭据说明','reason','required minlength="2" maxlength="1000"')}<button class="primary">保存收付款凭据</button></form>`);return;
-    }
+    if(action==='upload'){show('上传收付款凭据','cash-upload',{});return;}
     const isPurchase=['reconcile','reopen','reopen-delivery'].includes(action),items=isPurchase?s.purchaseOriginals:s.originals;
     if(!items.some(o=>!o.error)){notice('请先上传并核对本记录的依据原件。',true);return;}
-    let extra='';
+    const say=(value,block=false)=>({text:value,block});
+    let purchases=null,notes=[],fields=[],areas=[];
     if(action==='allocate'){
       await refresh();const eligible=state.records.admin.filter(r=>r.kind==='purchase'&&r.data.procurement&&['ordered','receiving','received'].includes(r.data.status)&&r.data.procurement.financial_status!=='settled');
       if(!eligible.length){notice('没有可分配的采购，请先完成下单或重开财务核对。',true);return;}
-      extra=`<label>目标采购<select aria-label="目标采购" name="purchase_id">${eligible.map(p=>`<option value="${p.id}">${esc(p.data.code)} · ${esc(p.data.title)}</option>`).join('')}</select></label>${field('本次分配金额（元）','amount',s.row.data.facts.amount,'number','required min="0.01" step="0.01"')}${area('对方不一致时的关系依据','party_exception','maxlength="1000"')}`;
+      purchases=eligible.map(p=>[p.id,`${text(p.data.code)} · ${text(p.data.title)}`]);
+      fields=[field('本次分配金额（元）','amount',s.row.data.facts.amount,'number',money)];areas=[area('对方不一致时的关系依据','party_exception',{maxLength:1000})];
     }
-    if(action==='release')extra=`<input name="allocation_id" type="hidden" value="${esc(id)}"><p>解除只释放分配，不改变实际资金事实。已核对的采购需先重开财务核对。</p>`;
-    if(action==='void')extra='<p class="note-block">仅在登记错误时使用。历史和流水编号保留，不能重复建相同流水。此操作不会撤销银行交易；真实退款应另建退款记录。</p>';
-    if(action==='confirm')extra='<p>确认已核对实际收付款及凭据，随后可分配到采购。</p>';
-    if(action==='reconcile')extra=area('发票差额或无票例外依据','invoice_exception',(s.check.needs_invoice_exception?'required minlength="2" ':'')+'maxlength="1000"')+area('无需合同或合同不足的例外依据','contract_exception',(s.check.needs_contract_exception?'required minlength="2" ':'')+'maxlength="1000"')+'<p>确认会同时保存财务核对记录和采购核对状态；不会完成税务申报或记账。</p>';
-    if(action==='reopen')extra='<p class="note-block">重开保留此前核对与归档历史，采购返回财务待核对。之后可解除错误分配并补充凭据。</p>';
-    if(action==='reopen-delivery')extra='<p class="note-block">重新办理后，之前的验收结束、财务结清和归档结果只作为历史保留。登记退货或更正后，须重新结束验收并核对财务；不会撤销银行交易。</p>'+field('本人核准的重开依据','approval_reference','','text','required minlength="2" maxlength="300"');
+    if(action==='release')notes=[say('解除只释放分配，不改变实际资金事实。已核对的采购需先重开财务核对。')];
+    if(action==='void')notes=[say('仅在登记错误时使用。历史和流水编号保留，不能重复建相同流水。此操作不会撤销银行交易；真实退款应另建退款记录。',true)];
+    if(action==='confirm')notes=[say('确认已核对实际收付款及凭据，随后可分配到采购。')];
+    if(action==='reconcile'){
+      const exception=needed=>({maxLength:1000,...(needed?{required:true,minLength:2}:{})});
+      areas=[area('发票差额或无票例外依据','invoice_exception',exception(s.check.needs_invoice_exception)),area('无需合同或合同不足的例外依据','contract_exception',exception(s.check.needs_contract_exception))];
+      notes=[say('确认会同时保存财务核对记录和采购核对状态；不会完成税务申报或记账。')];
+    }
+    if(action==='reopen')notes=[say('重开保留此前核对与归档历史，采购返回财务待核对。之后可解除错误分配并补充凭据。',true)];
+    if(action==='reopen-delivery'){notes=[say('重新办理后，之前的验收结束、财务结清和归档结果只作为历史保留。登记退货或更正后，须重新结束验收并核对财务；不会撤销银行交易。',true)];fields=[field('本人核准的重开依据','approval_reference','','text',{minLength:2,maxLength:300})];}
     const names={'reopen-delivery':'重新办理验收与退货',confirm:'确认资金事实',void:'更正作废登记',allocate:'分配到采购',release:'解除这笔分配',reconcile:'确认本次财务核对',reopen:'重开财务核对'};
-    openDialog(names[action],`<form id="cash-action" data-action="${action}">${extra}${common(items)}<button class="primary">${action==='reopen-delivery'?'确认重新办理验收':'核对并保存资金办理'}</button></form>`);
+    show(names[action],'cash-action',{action,submit:action==='reopen-delivery'?'确认重新办理验收':'核对并保存资金办理',day:day(),items:usable(items),allocation:action==='release'?id:'',purchases,notes,fields,areas});
   }
-  document.addEventListener('change',event=>{
-    if(event.target.id!=='cash-direction')return;const direction=event.target.value,refund=direction.startsWith('refund_'),select=$('#cash-parent');$('#cash-parent-label').hidden=!refund;select.disabled=!refund;select.required=refund;
-    select.innerHTML='<option value="">请选择原收付款</option>'+s.entries.filter(r=>r.data.status==='confirmed'&&r.data.facts.direction===(direction==='refund_in'?'payment':'receipt')).map(r=>`<option value="${r.id}">${esc(r.data.facts.reference)} · ${esc(r.data.facts.party)} · ${esc(r.data.facts.amount)} 元</option>`).join('');
-  });
   document.addEventListener('click',async event=>{
     const b=event.target.closest('[data-cash]');if(!b)return;b.disabled=true;
     try{
