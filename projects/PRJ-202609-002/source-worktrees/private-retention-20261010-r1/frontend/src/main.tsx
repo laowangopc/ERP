@@ -13,6 +13,7 @@ import { LegalResolutionDetail, LegalResolutionForm, LegalResolutions } from './
 import { LaborContractEnd, LaborContractLink, LaborContracts } from './pages/LaborContracts';
 import { SealCommand, SealCreate, SealDetail, Seals } from './pages/Seals';
 import { RenewalCommand, RenewalCreate, RenewalDetail, Renewals } from './pages/Renewals';
+import { MeetingDetail, MeetingForm, MeetingPeople, Meetings } from './pages/Meetings';
 import { BillingForm, BillingPreview, BillingUnlink } from './pages/SubscriptionBilling';
 import { DocumentCommand, DocumentCreate, DocumentDetail, Documents } from './pages/DocumentArchive';
 import { OfficeFlowCase, OfficeFlowConversation, OfficeFlowForm, OfficeFlowReports, OfficeFlowSource, OfficeWorkflows } from './pages/OfficeWorkflows';
@@ -123,6 +124,11 @@ window.ErpReact = createBridge({
   'document-create': DocumentCreate,
   'document-detail': DocumentDetail,
   'document-command': DocumentCommand,
+  // 会议决议 (web/meetings.js).
+  'meetings': Meetings,
+  'meeting-detail': MeetingDetail,
+  'meeting-people': MeetingPeople,
+  'meeting-form': MeetingForm,
   // 续期与办公订阅 (web/renewals.js), 订阅账单 (web/subscription_billing.js).
   'renewals': Renewals,
   'renewal-create': RenewalCreate,
